@@ -403,8 +403,13 @@ class LeadsController extends Controller
             ));
         }
 
-        // Telecallers list (Role 4 in roles_assigned / employees)
-        $telecallers = TelecallerService::getTelecallers();
+        // Telecallers list (Role 4 in roles_assigned / employees) with 10K bucket stats
+        $telecallers = TelecallerService::getTelecallersWithBucketStats();
+        $maxBucketLimit = TelecallerService::MAX_BUCKET_CAPACITY;
+        $totalBucketCapacity = $telecallers->count() * $maxBucketLimit;
+        $totalCurrentAssigned = $telecallers->sum('assigned_count');
+        $totalRemainingBucketCapacity = max(0, $totalBucketCapacity - $totalCurrentAssigned);
+
         $availablePrograms = Program::orderBy('program_short_name')->get();
 
         // Available roles for switcher (strictly user's assigned roles from DB)
@@ -431,6 +436,10 @@ class LeadsController extends Controller
             'followupsScheduled',
             'converted',
             'telecallers',
+            'totalBucketCapacity',
+            'totalCurrentAssigned',
+            'totalRemainingBucketCapacity',
+            'maxBucketLimit',
             'dbAllocations',
             'latestTasks',
             'latestStageTasksByPhone',
