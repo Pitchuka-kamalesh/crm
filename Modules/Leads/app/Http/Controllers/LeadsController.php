@@ -826,7 +826,7 @@ class LeadsController extends Controller
         @ini_set('memory_limit', '1024M');
 
         try {
-            $unallocatedCount = \Modules\Leads\Entities\Lead::where(function ($q) {
+            $unallocatedCount = Lead::where(function ($q) {
                 $q->whereNull('empcode')->orWhere('empcode', '0');
             })->count();
 
@@ -841,14 +841,18 @@ class LeadsController extends Controller
                 ]);
             }
 
+            // In the 15-second background loop, allocate incoming batch (up to 100 leads per tick to keep web requests ultra-fast)
+            $batchSize = (int) $request->input('batch_size', 100);
+            $countToTake = min($unallocatedCount, $batchSize);
+
             // Execute ASC round-robin allocation for pending unallocated leads
             $res = TelecallerService::autoAllocateRoundRobin(
-                $unallocatedCount,
+                $countToTake,
                 auth()->user()?->usercode ?? 'AUTO_15S',
                 $request->ip() ?: '127.0.0.1'
             );
 
-            $res['unallocated_count'] = \Modules\Leads\Entities\Lead::where(function ($q) {
+            $res['unallocated_count'] = Lead::where(function ($q) {
                 $q->whereNull('empcode')->orWhere('empcode', '0');
             })->count();
             $res['telecallers'] = TelecallerService::getTelecallersWithBucketStats();

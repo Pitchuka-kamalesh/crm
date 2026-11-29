@@ -11,7 +11,7 @@ Artisan::command('leads:auto-allocate {--count=0 : Number of leads to allocate (
     $this->info('Starting round-robin lead allocation (10K max bucket)...');
     $count = (int) $this->option('count');
     if ($count <= 0) {
-        $count = \Modules\Leads\Entities\Lead::where(function ($q) {
+        $count = \Modules\Leads\Models\Lead::where(function ($q) {
             $q->whereNull('empcode')->orWhere('empcode', '0');
         })->count();
     }
