@@ -104,7 +104,7 @@ class TelecallerService
                 $tc->assigned_count = $assigned;
                 $tc->bucket_max = self::MAX_BUCKET_CAPACITY;
                 $tc->bucket_remaining = max(0, self::MAX_BUCKET_CAPACITY - $assigned);
-                $tc->is_bucket_full = $assigned >= self::MAX_BUCKET_CAPACITY;
+                $tc->is_bucket_full = false;
                 $tc->bucket_percentage = min(100, round(($assigned / self::MAX_BUCKET_CAPACITY) * 100, 1));
             }
 
@@ -166,18 +166,9 @@ class TelecallerService
         $employee = Employee::where('emp_code', $empCode)->first();
         $employeeName = $employee ? $employee->full_name : $empCode;
 
-        // Check bucket capacity (10,000 max leads per employee)
+        // Employee bucket stats
         $bucketStats = self::getEmployeeBucketStats($empCode);
         $remainingCapacity = $bucketStats['bucket_remaining'];
-
-        if ($remainingCapacity <= 0) {
-            return [
-                'success' => false,
-                'message' => "Allocation blocked: {$employeeName} ({$empCode}) has reached the maximum bucket capacity of 10,000 leads (Current: " . number_format($bucketStats['assigned_count']) . " / 10,000).",
-                'count' => 0,
-                'bucket_full' => true,
-            ];
-        }
 
         $now = now();
 
@@ -370,9 +361,6 @@ class TelecallerService
             default => is_numeric($allotMode) ? (int)$allotMode : $remainingCapacity,
         };
 
-        // Strictly clamp to remaining capacity (10K cap)
-        $takeCount = min($requestedCount, $remainingCapacity);
-
         // Check available in crm.leads
         $avail = Lead::where(function ($q) {
             $q->whereNull('empcode')->orWhere('empcode', '0');
@@ -386,11 +374,11 @@ class TelecallerService
             ];
         }
 
-        $takeCount = min($takeCount, $avail);
+        $takeCount = min($requestedCount, $avail);
         if ($takeCount <= 0) {
             return [
                 'success' => false,
-                'message' => "Employee bucket is already full (10,000 / 10,000 leads).",
+                'message' => "Please choose a valid number of leads to allocate.",
                 'count' => 0,
             ];
         }
@@ -594,18 +582,8 @@ class TelecallerService
             ];
         }
 
-        // Filter eligible telecallers who have remaining capacity in their 10,000 bucket
-        $eligibleTelecallers = $telecallers->filter(fn($tc) => ($tc->bucket_remaining ?? 0) > 0)->values();
+        $eligibleTelecallers = $telecallers;
         $numEligible = $eligibleTelecallers->count();
-
-        if ($numEligible === 0) {
-            return [
-                'success' => false,
-                'message' => 'All active telecallers have reached their maximum bucket capacity of 10,000 leads (100% full). No more leads can be allocated.',
-                'count' => 0,
-                'bucket_full_all' => true,
-            ];
-        }
 
         // Count available unallocated leads in crm.leads
         $availableLeadsCount = Lead::where(function ($q) {
@@ -620,9 +598,7 @@ class TelecallerService
             ];
         }
 
-        // Total available capacity across all eligible telecallers
-        $totalAvailableCapacity = $eligibleTelecallers->sum('bucket_remaining');
-        $countToAllocate = min($count, $availableLeadsCount, $totalAvailableCapacity);
+        $countToAllocate = min($count, $availableLeadsCount);
 
         // Determine start index based on last allocated telecaller
         $lastEmpCode = Cache::get('auto_allocate_last_empcode');
@@ -636,12 +612,10 @@ class TelecallerService
             }
         }
 
-        // Initialize capacity and assignment counts
-        $tempRemCap = [];
+        // Initialize assignment counts
         $assignedPerTc = [];
         foreach ($eligibleTelecallers as $etc) {
             $code = (string) $etc->emp_code;
-            $tempRemCap[$code] = (int) $etc->bucket_remaining;
             $assignedPerTc[$code] = 0;
         }
 
@@ -651,23 +625,11 @@ class TelecallerService
         $currIndex = $startIndex;
 
         for ($l = 0; $l < $countToAllocate; $l++) {
-            $assignedThisLead = false;
-            for ($attempt = 0; $attempt < $numEligible; $attempt++) {
-                $checkIdx = ($currIndex + $attempt) % $numEligible;
-                $emp = (string) $eligibleTelecallers[$checkIdx]->emp_code;
-                if ($tempRemCap[$emp] > 0) {
-                    $leadSequence[] = $checkIdx;
-                    $tempRemCap[$emp]--;
-                    $assignedPerTc[$emp]++;
-                    $currIndex = ($checkIdx + 1) % $numEligible;
-                    $assignedThisLead = true;
-                    break;
-                }
-            }
-            if (!$assignedThisLead) {
-                // All eligible telecallers have reached their 10,000 bucket capacity
-                break;
-            }
+            $checkIdx = $currIndex;
+            $emp = (string) $eligibleTelecallers[$checkIdx]->emp_code;
+            $leadSequence[] = $checkIdx;
+            $assignedPerTc[$emp]++;
+            $currIndex = ($checkIdx + 1) % $numEligible;
         }
 
         // Identify the exact telecaller who received the very last lead
@@ -787,7 +749,7 @@ class TelecallerService
             $numFilled = count($perTelecallerSummary);
             return [
                 'success' => true,
-                'message' => "Successfully auto-allocated " . number_format($allocatedCount) . " leads across {$numFilled} telecaller bucket(s) (10,000 max bucket limit enforced).",
+                'message' => "Successfully auto-allocated " . number_format($allocatedCount) . " leads across {$numFilled} telecaller(s) in sequential round-robin.",
                 'count' => $allocatedCount,
                 'allocated_applis' => $allocatedApplis,
                 'summary' => $perTelecallerSummary,

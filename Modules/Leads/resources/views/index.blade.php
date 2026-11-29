@@ -373,14 +373,6 @@
             border-color: #6ee7b7;
             color: #065f46;
         }
-        .custom-select-option.is-bucket-full {
-            opacity: 0.78;
-            background: #fff1f2;
-        }
-        .custom-select-option.is-bucket-full:hover {
-            background: #ffe4e6;
-        }
-
         .allocation-command-card {
             background: #ffffff;
             border: 1px solid #e2e8f0;
@@ -1995,10 +1987,10 @@
                                 </label>
                                 <div class="custom-select-container" id="customTelecallerDropdown">
                                     <select id="inchargeTelecallerSelect" style="position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0;" required>
-                                        <option value="" data-assigned="0" data-remaining="10000" data-full="0">-- Choose Telecaller --</option>
+                                        <option value="" data-assigned="0">-- Choose Telecaller --</option>
                                         @foreach($telecallers as $tc)
-                                            <option value="{{ $tc->emp_code }}" data-assigned="{{ $tc->assigned_count ?? 0 }}" data-remaining="{{ $tc->bucket_remaining ?? 10000 }}" data-full="{{ !empty($tc->is_bucket_full) ? '1' : '0' }}">
-                                                {{ $tc->full_name }} ({{ $tc->emp_code }}) — {{ number_format($tc->assigned_count ?? 0) }} / 10,000 ({{ !empty($tc->is_bucket_full) ? 'FULL' : number_format($tc->bucket_remaining ?? 0) . ' slots left' }})
+                                            <option value="{{ $tc->emp_code }}" data-assigned="{{ $tc->assigned_count ?? 0 }}">
+                                                {{ $tc->full_name }} ({{ $tc->emp_code }})
                                             </option>
                                         @endforeach
                                     </select>
@@ -2018,21 +2010,15 @@
                                             <span>-- Choose Telecaller --</span>
                                         </div>
                                         @foreach($telecallers as $tc)
-                                            <div class="custom-select-option {{ !empty($tc->is_bucket_full) ? 'is-bucket-full' : '' }}" data-value="{{ $tc->emp_code }}" data-assigned="{{ $tc->assigned_count ?? 0 }}" data-remaining="{{ $tc->bucket_remaining ?? 10000 }}" data-full="{{ !empty($tc->is_bucket_full) ? '1' : '0' }}" onclick="selectCustomOption('inchargeTelecallerSelect', '{{ $tc->emp_code }}', '{{ addslashes($tc->full_name) }} ({{ $tc->emp_code }})', 'customTelecallerDropdown')">
-                                                <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 6px;">
-                                                    <span class="option-name">{{ $tc->full_name }}</span>
-                                                    <span class="option-badge {{ !empty($tc->is_bucket_full) ? 'badge-danger' : 'badge-success' }}" style="{{ !empty($tc->is_bucket_full) ? 'background: #fee2e2; color: #b91c1c; font-weight: 700;' : 'background: #ecfdf5; color: #047857; font-weight: 600;' }}; font-size: 0.72rem; padding: 2px 6px; border-radius: 4px;">
-                                                        {{ number_format($tc->assigned_count ?? 0) }}/10K ({{ !empty($tc->is_bucket_full) ? 'FULL' : number_format($tc->bucket_remaining ?? 0) . ' left' }})
-                                                    </span>
-                                                </div>
+                                            <div class="custom-select-option" data-value="{{ $tc->emp_code }}" data-assigned="{{ $tc->assigned_count ?? 0 }}" onclick="selectCustomOption('inchargeTelecallerSelect', '{{ $tc->emp_code }}', '{{ addslashes($tc->full_name) }}', 'customTelecallerDropdown')">
+                                                <span class="option-name">{{ $tc->full_name }}</span>
                                             </div>
                                         @endforeach
                                     </div>
                                 </div>
-                                <!-- Telecaller 10K Bucket Meter -->
-                                <div id="telecallerBucketMeter" style="display: none; margin-top: 0.45rem; padding: 0.35rem 0.6rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 7px; font-size: 0.73rem;">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;">
-                                        <span id="bucketMeterEmpLabel" style="font-weight: 700; color: #334155;">Bucket (10K Max):</span>
+                                <!-- Telecaller Bucket Meter (Hidden) -->
+                                <div id="telecallerBucketMeter" style="display: none !important;">
+                                </div>
                                         <span id="bucketMeterStatsText" style="font-weight: 700; color: #0f766e;">0 / 10,000</span>
                                     </div>
                                     <div style="width: 100%; height: 5px; background: #e2e8f0; border-radius: 9999px; overflow: hidden;">
@@ -3227,7 +3213,7 @@
                     <span style="font-size: 0.78rem; font-weight: 600; color: #86198f;">Next in Sequence:</span>
                 </div>
                 <div style="font-size: 0.8rem; font-weight: 700; color: #701a75;" id="autoModalNextTelecaller">
-                    {{ $nextName }} @if($nextCode) <span style="font-weight: 500; font-size: 0.72rem; opacity: 0.85;">({{ $nextCode }}) — {{ number_format($nextRemaining) }} slots left</span> @endif
+                    {{ $nextName }} @if($nextCode) <span style="font-weight: 500; font-size: 0.72rem; opacity: 0.85;">({{ $nextCode }})</span> @endif
                 </div>
             </div>
 
@@ -3282,8 +3268,8 @@
                     @foreach($telecallers as $tc)
                         <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 6px; background: #ffffff; border: 1px solid #f1f5f9; border-radius: 6px;">
                             <span style="font-weight: 600; color: #1e293b;">{{ $tc->full_name }} ({{ $tc->emp_code }})</span>
-                            <span style="font-size: 0.72rem; font-weight: 700; color: {{ !empty($tc->is_bucket_full) ? '#dc2626' : '#059669' }};">
-                                {{ number_format($tc->assigned_count ?? 0) }} / 10,000 {{ !empty($tc->is_bucket_full) ? '(FULL)' : '(' . number_format($tc->bucket_remaining ?? 0) . ' slots left)' }}
+                            <span style="font-size: 0.72rem; font-weight: 700; color: #059669;">
+                                {{ number_format($tc->assigned_count ?? 0) }} Assigned
                             </span>
                         </div>
                     @endforeach
@@ -4021,36 +4007,7 @@
         const select = document.getElementById('inchargeTelecallerSelect');
         const meter = document.getElementById('telecallerBucketMeter');
         if (!select || !meter) return;
-
-        const opt = select.options[select.selectedIndex];
-        if (!opt || !opt.value) {
-            meter.style.display = 'none';
-            return;
-        }
-
-        const assigned = parseInt(opt.getAttribute('data-assigned') || '0', 10);
-        const max = 10000;
-        const remaining = Math.max(0, max - assigned);
-        const pct = Math.min(100, Math.round((assigned / max) * 100));
-
-        const statsText = document.getElementById('bucketMeterStatsText');
-        const bar = document.getElementById('bucketMeterProgressBar');
-        const empLabel = document.getElementById('bucketMeterEmpLabel');
-
-        const cleanName = opt.text.split('—')[0].trim();
-        if (empLabel) empLabel.textContent = `${cleanName} Bucket (10K Max):`;
-        if (statsText) {
-            if (assigned >= max) {
-                statsText.innerHTML = `<span style="color: #dc2626; font-weight: 800;">🔴 FULL (${assigned.toLocaleString()} / 10,000) — Limit Reached</span>`;
-            } else {
-                statsText.innerHTML = `<span style="color: #0f766e; font-weight: 700;">${assigned.toLocaleString()} / 10,000</span> <span style="color: #64748b; font-weight: 500;">(${remaining.toLocaleString()} slots left • ${pct}%)</span>`;
-            }
-        }
-        if (bar) {
-            bar.style.width = `${pct}%`;
-            bar.style.backgroundColor = (assigned >= max) ? '#ef4444' : (pct >= 80 ? '#f59e0b' : '#10b981');
-        }
-        meter.style.display = 'block';
+        meter.style.display = 'none';
     }
 
     function validateAutoAllocateInput(input) {
@@ -4462,12 +4419,6 @@
         }
 
         const telecallerText = empSelect.options[empSelect.selectedIndex]?.text || empCode;
-        const selectedOpt = empSelect.options[empSelect.selectedIndex];
-        const isFull = selectedOpt?.getAttribute('data-full') === '1';
-        if (isFull) {
-            alert(`Employee "${telecallerText}" has already reached the maximum bucket capacity of 10,000 leads (100% full). Please choose another telecaller.`);
-            return;
-        }
 
         const nameEl = document.getElementById('allocConfirmTelecallerName');
         const targetEl = document.getElementById('allocConfirmTargetName');
@@ -4537,9 +4488,7 @@
                     for (let i = 0; i < sel.options.length; i++) {
                         if (sel.options[i].value === empCode) {
                             sel.options[i].setAttribute('data-assigned', assigned);
-                            sel.options[i].setAttribute('data-remaining', remaining);
-                            sel.options[i].setAttribute('data-full', isFull ? '1' : '0');
-                            sel.options[i].text = `${tc.full_name} (${empCode}) — ${assigned.toLocaleString()} / 10,000 (${isFull ? 'FULL' : remaining.toLocaleString() + ' slots left'})`;
+                            sel.options[i].text = `${tc.full_name} (${empCode})`;
                             break;
                         }
                     }
