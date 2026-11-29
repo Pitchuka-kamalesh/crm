@@ -381,6 +381,23 @@
             margin-bottom: 0.65rem;
             box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.04);
             transition: all 0.2s ease;
+            overflow-x: auto;
+        }
+
+        .allocation-single-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 0.75rem;
+            width: 100%;
+            flex-wrap: nowrap;
+        }
+
+        .incharge-action-btn-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            flex-shrink: 0;
+            white-space: nowrap;
         }
 
         .incharge-header-wrap {
@@ -1976,13 +1993,13 @@
 
             <!-- LEADS INCHARGE ALLOCATION CONTROL PANEL (Shown on Leads Allocation tab) -->
             @if($activeTab === 'allocation')
-                <div class="allocation-command-card" style="padding: 0.65rem 0.95rem; margin-bottom: 0.65rem;">
-                    <!-- Single-line form: Select Telecaller, Allocation Target, Allocate, Auto Allocate, Download -->
+                <div class="allocation-command-card" style="padding: 0.65rem 0.85rem; margin-bottom: 0.65rem; overflow-x: auto;">
+                    <!-- Single-line form: Select Telecaller, Allocation Target, Allocate, Auto Allocate, 15s Engine, Download -->
                     <form id="leadInchargeAllotForm" onsubmit="event.preventDefault(); openAllocateConfirmModal();" style="margin: 0; padding: 0; width: 100%;">
-                        <div style="display: flex; align-items: flex-end; gap: 0.85rem; width: 100%; flex-wrap: wrap;">
+                        <div class="allocation-single-row" style="display: flex; align-items: flex-end; gap: 0.75rem; width: 100%; flex-wrap: nowrap;">
                             <!-- 1. Select Telecaller -->
-                            <div style="flex: 1 1 240px; min-width: 200px;">
-                                <label for="inchargeTelecallerSelect" class="incharge-label" style="font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem; display: block;">
+                            <div style="flex: 1 1 220px; min-width: 170px;">
+                                <label for="inchargeTelecallerSelect" class="incharge-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem; display: block; white-space: nowrap;">
                                     <span>Select Telecaller<span class="required-dot" style="color: #ef4444; margin-left: 2px;">*</span></span>
                                 </label>
                                 <div class="custom-select-container" id="customTelecallerDropdown">
@@ -2016,21 +2033,12 @@
                                         @endforeach
                                     </div>
                                 </div>
-                                <!-- Telecaller Bucket Meter (Hidden) -->
-                                <div id="telecallerBucketMeter" style="display: none !important;">
-                                </div>
-                                        <span id="bucketMeterStatsText" style="font-weight: 700; color: #0f766e;">0 / 10,000</span>
-                                    </div>
-                                    <div style="width: 100%; height: 5px; background: #e2e8f0; border-radius: 9999px; overflow: hidden;">
-                                        <div id="bucketMeterProgressBar" style="width: 0%; height: 100%; background: #10b981; border-radius: 9999px; transition: width 0.3s ease, background-color 0.3s ease;"></div>
-                                    </div>
-                                </div>
                             </div>
 
-                            <!-- 2. Allocation Target with bucket sizes up to 10K -->
-                            <div style="flex: 1 1 240px; min-width: 200px;">
-                                <label for="inchargeTargetSelect" class="incharge-label" style="font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem; display: block;">
-                                    <span>Allocation Target (10K Cap)<span class="required-dot" style="color: #ef4444; margin-left: 2px;">*</span></span>
+                            <!-- 2. Allocation Target -->
+                            <div style="flex: 1 1 220px; min-width: 170px;">
+                                <label for="inchargeTargetSelect" class="incharge-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem; display: block; white-space: nowrap;">
+                                    <span>Allocation Target<span class="required-dot" style="color: #ef4444; margin-left: 2px;">*</span></span>
                                 </label>
                                 <div class="custom-select-container" id="customTargetDropdown">
                                     <select id="inchargeTargetSelect" style="position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0;" required>
@@ -2041,9 +2049,9 @@
                                         <option value="1000">Bucket: 1,000 Leads</option>
                                         <option value="2500">Bucket: 2,500 Leads</option>
                                         <option value="5000">Bucket: 5,000 Leads</option>
-                                        <option value="10000">Bucket: 10,000 Leads (Fill 10K Max)</option>
-                                        <option value="fill_bucket">Fill Remaining Bucket (Up to 10K)</option>
-                                        <option value="unallocated">All Unallocated Leads (Capped at 10K)</option>
+                                        <option value="10000">Bucket: 10,000 Leads</option>
+                                        <option value="fill_bucket">Fill Remaining Leads</option>
+                                        <option value="unallocated">All Unallocated Leads</option>
                                     </select>
                                     <button type="button" class="custom-select-trigger" id="customTargetTrigger" onclick="toggleCustomDropdown('customTargetDropdown')">
                                         <span class="custom-select-icon">
@@ -2081,21 +2089,21 @@
                                         <div class="custom-select-option" data-value="5000" onclick="selectCustomOption('inchargeTargetSelect', '5000', 'Bucket: 5,000 Leads', 'customTargetDropdown')">
                                             <span>Bucket: 5,000 Leads</span>
                                         </div>
-                                        <div class="custom-select-option" data-value="10000" onclick="selectCustomOption('inchargeTargetSelect', '10000', 'Bucket: 10,000 Leads (Fill 10K Max)', 'customTargetDropdown')">
-                                            <span>Bucket: 10,000 Leads (Fill 10K Max)</span>
+                                        <div class="custom-select-option" data-value="10000" onclick="selectCustomOption('inchargeTargetSelect', '10000', 'Bucket: 10,000 Leads', 'customTargetDropdown')">
+                                            <span>Bucket: 10,000 Leads</span>
                                         </div>
-                                        <div class="custom-select-option" data-value="fill_bucket" onclick="selectCustomOption('inchargeTargetSelect', 'fill_bucket', 'Fill Remaining Bucket (Up to 10K)', 'customTargetDropdown')">
-                                            <span>Fill Remaining Bucket (Up to 10K)</span>
+                                        <div class="custom-select-option" data-value="fill_bucket" onclick="selectCustomOption('inchargeTargetSelect', 'fill_bucket', 'Fill Remaining Leads', 'customTargetDropdown')">
+                                            <span>Fill Remaining Leads</span>
                                         </div>
-                                        <div class="custom-select-option" data-value="unallocated" onclick="selectCustomOption('inchargeTargetSelect', 'unallocated', 'All Unallocated Leads (Capped at 10K)', 'customTargetDropdown')">
-                                            <span>All Unallocated Leads (Capped at 10K)</span>
+                                        <div class="custom-select-option" data-value="unallocated" onclick="selectCustomOption('inchargeTargetSelect', 'unallocated', 'All Unallocated Leads', 'customTargetDropdown')">
+                                            <span>All Unallocated Leads</span>
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- 3. Action Buttons: Allocate, Auto Allocate, Download -->
-                            <div class="incharge-action-btn-group" style="flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px;">
+                            <!-- 3. Action Buttons: Allocate, Auto Allocate, 15s Engine, Download -->
+                            <div class="incharge-action-btn-group" style="flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px; margin-bottom: 1px; white-space: nowrap;">
                                 <button type="submit" id="btnInchargeAllot" class="btn-palette-action btn-palette-allocate" title="Allocate selected or bucket leads to chosen telecaller">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
@@ -2104,15 +2112,15 @@
                                     </svg>
                                     <span>Allocate</span>
                                 </button>
-                                <button type="button" id="btnAutoAllocateTrigger" onclick="openAutoAllocateModal()" class="btn-palette-action btn-palette-auto" title="Auto allocate leads sequentially across all active telecallers in round-robin sequence (10K max per telecaller)">
+                                <button type="button" id="btnAutoAllocateTrigger" onclick="openAutoAllocateModal()" class="btn-palette-action btn-palette-auto" title="Auto allocate leads sequentially across all active telecallers in round-robin sequence">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
                                     </svg>
-                                    <span>Auto Allocate (10K Engine)</span>
+                                    <span>Auto Allocate</span>
                                 </button>
-                                <span id="autoAllocateEngineStatus" title="15-Second Auto Allocation Engine actively distributes incoming leads sequentially in ASC round-robin" style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 700; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 5px 11px; border-radius: 9999px;">
+                                <span id="autoAllocateEngineStatus" title="15-Second Auto Allocation Engine actively distributes incoming leads sequentially in ASC round-robin" style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 700; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 5px 10px; border-radius: 9999px; white-space: nowrap;">
                                     <span style="width: 7px; height: 7px; border-radius: 50%; background: #10b981; display: inline-block;"></span>
-                                    15s Auto-Engine Active
+                                    15s Active
                                 </span>
                                 <button type="button" id="btnDownloadLeadsTrigger" onclick="openLeadDownloadModal()" class="btn-palette-action btn-palette-download" title="Download Leads in PDF or Excel format">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
