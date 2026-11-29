@@ -49,6 +49,20 @@ return Application::configure(basePath: dirname(__DIR__))
             \Modules\Crm\Services\ErrorMonitoringService::recordException($e);
         });
 
+        // Gracefully handle CSRF token mismatch & session expiration
+        $exceptions->render(function (\Illuminate\Session\TokenMismatchException $e, Request $request) {
+            if ($request->expectsJson() || $request->is('api/*') || $request->is('*/autosave')) {
+                return response()->json([
+                    'message' => 'Your session has expired. Please refresh the page.',
+                    'csrf_token' => csrf_token(),
+                ], 419);
+            }
+
+            return redirect()->back()
+                ->withInput($request->except(['_token', 'password', 'pwd']))
+                ->with('error', 'Your session expired due to inactivity. Please try again.');
+        });
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) =>
                 $request->is('api/*') ||
