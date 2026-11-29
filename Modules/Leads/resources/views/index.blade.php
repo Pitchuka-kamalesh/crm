@@ -1925,7 +1925,7 @@
                 <div class="stat-card-modern">
                     <div class="stat-meta">
                         <span class="stat-title">System Bucket Cap</span>
-                        <span class="stat-number" style="color: #4338ca;">{{ number_format($totalBucketCapacity ?? 0) }}</span>
+                        <span class="stat-number" id="statSystemBucketCap" style="color: #4338ca;">{{ number_format($totalBucketCapacity ?? 0) }}</span>
                         <span class="stat-caption">10,000 Leads / Telecaller</span>
                     </div>
                     <div class="stat-icon-disc stat-icon-blue">
@@ -1939,7 +1939,7 @@
                 <div class="stat-card-modern">
                     <div class="stat-meta">
                         <span class="stat-title">Allocated In Buckets</span>
-                        <span class="stat-number" style="color: #0d9488;">{{ number_format($totalCurrentAssigned ?? 0) }}</span>
+                        <span class="stat-number" id="statAllocatedInBuckets" style="color: #0d9488;">{{ number_format($totalCurrentAssigned ?? 0) }}</span>
                         <span class="stat-caption">{{ $telecallers->count() }} Active Telecallers</span>
                     </div>
                     <div class="stat-icon-disc stat-icon-green">
@@ -1954,7 +1954,7 @@
                 <div class="stat-card-modern">
                     <div class="stat-meta">
                         <span class="stat-title">Available Bucket Slots</span>
-                        <span class="stat-number" style="color: #0284c7;">{{ number_format($totalRemainingBucketCapacity ?? 0) }}</span>
+                        <span class="stat-number" id="statAvailableBucketSlots" style="color: #0284c7;">{{ number_format($totalRemainingBucketCapacity ?? 0) }}</span>
                         <span class="stat-caption">Open 10K Bucket Slots</span>
                     </div>
                     <div class="stat-icon-disc stat-icon-purple">
@@ -1968,7 +1968,7 @@
                 <div class="stat-card-modern">
                     <div class="stat-meta">
                         <span class="stat-title">Unallocated Queue</span>
-                        <span class="stat-number" style="color: #b91c1c;">{{ number_format($unallocatedCount ?? 0) }}</span>
+                        <span class="stat-number" id="statUnallocatedQueue" style="color: #b91c1c;">{{ number_format($unallocatedCount ?? 0) }}</span>
                         <span class="stat-caption">Ready for Bucket Allocation</span>
                     </div>
                     <div class="stat-icon-disc stat-icon-amber">
@@ -2124,6 +2124,10 @@
                                     </svg>
                                     <span>Auto Allocate (10K Engine)</span>
                                 </button>
+                                <span id="autoAllocateEngineStatus" title="15-Second Auto Allocation Engine actively distributes incoming leads sequentially in ASC round-robin" style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 700; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 5px 11px; border-radius: 9999px;">
+                                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #10b981; display: inline-block;"></span>
+                                    15s Auto-Engine Active
+                                </span>
                                 <button type="button" id="btnDownloadLeadsTrigger" onclick="openLeadDownloadModal()" class="btn-palette-action btn-palette-download" title="Download Leads in PDF or Excel format">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -4490,6 +4494,105 @@
         submitInchargeAllocation();
     }
 
+    // ===== LIVE 15-SECOND AUTO-ALLOCATION ENGINE =====
+    let isAutoAllocatingQueue = false;
+
+    function updateMetricsAndBuckets(data) {
+        if (!data) return;
+
+        if (data.metrics) {
+            const elTotal = document.getElementById('statTotalLeads');
+            if (elTotal && data.metrics.total_leads !== undefined) elTotal.textContent = Number(data.metrics.total_leads).toLocaleString();
+            
+            const elAssigned = document.getElementById('statAssignedLeads');
+            if (elAssigned && data.metrics.assigned_leads !== undefined) elAssigned.textContent = Number(data.metrics.assigned_leads).toLocaleString();
+
+            const elAllocInBuckets = document.getElementById('statAllocatedInBuckets');
+            if (elAllocInBuckets && data.metrics.assigned_leads !== undefined) elAllocInBuckets.textContent = Number(data.metrics.assigned_leads).toLocaleString();
+        }
+
+        if (data.unallocated_count !== undefined) {
+            const elUnalloc = document.getElementById('statUnallocatedQueue');
+            if (elUnalloc) elUnalloc.textContent = Number(data.unallocated_count).toLocaleString();
+
+            const elPending = document.getElementById('statPendingLeads');
+            if (elPending) elPending.textContent = Number(data.unallocated_count).toLocaleString();
+        }
+
+        // Dynamically update telecaller dropdown options and bucket stats
+        if (data.telecallers && Array.isArray(data.telecallers)) {
+            const sel = document.getElementById('inchargeTelecallerSelect');
+            if (sel) {
+                let totalRemainingCap = 0;
+                let totalCurrentAssigned = 0;
+
+                data.telecallers.forEach(tc => {
+                    const empCode = String(tc.emp_code);
+                    const assigned = parseInt(tc.assigned_count || '0', 10);
+                    const remaining = Math.max(0, 10000 - assigned);
+                    const isFull = assigned >= 10000;
+                    totalCurrentAssigned += assigned;
+                    totalRemainingCap += remaining;
+
+                    for (let i = 0; i < sel.options.length; i++) {
+                        if (sel.options[i].value === empCode) {
+                            sel.options[i].setAttribute('data-assigned', assigned);
+                            sel.options[i].setAttribute('data-remaining', remaining);
+                            sel.options[i].setAttribute('data-full', isFull ? '1' : '0');
+                            sel.options[i].text = `${tc.full_name} (${empCode}) — ${assigned.toLocaleString()} / 10,000 (${isFull ? 'FULL' : remaining.toLocaleString() + ' slots left'})`;
+                            break;
+                        }
+                    }
+                });
+
+                const elAvailSlots = document.getElementById('statAvailableBucketSlots');
+                if (elAvailSlots) elAvailSlots.textContent = Number(totalRemainingCap).toLocaleString();
+
+                const elAllocInBuckets = document.getElementById('statAllocatedInBuckets');
+                if (elAllocInBuckets) elAllocInBuckets.textContent = Number(totalCurrentAssigned).toLocaleString();
+
+                updateTelecallerBucketMeter();
+            }
+        }
+    }
+
+    function triggerAutoQueueCheck() {
+        if (isAutoAllocatingQueue) return;
+        const modalOpen = document.getElementById('wizardModal')?.classList.contains('active') ||
+                          document.getElementById('allocateConfirmModal')?.classList.contains('active') ||
+                          document.getElementById('autoAllocateModal')?.classList.contains('active');
+        if (modalOpen) return;
+
+        // Perform 15s queue auto-allocation if on allocation tab or overview
+        isAutoAllocatingQueue = true;
+        fetch('{{ route("leads.autoAllocateQueue") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success && data.allocated_count > 0) {
+                showToast(`⚡ 15s Auto-Engine: Allocated ${data.allocated_count.toLocaleString()} new lead(s) equally across telecallers in 10K bucket round-robin!`, 'success');
+                fetchLeadsTable(currentPage, false);
+                updateMetricsAndBuckets(data);
+            } else {
+                if (!currentSearchTerm.trim()) {
+                    fetchLeadsTable(currentPage, false);
+                }
+            }
+        })
+        .catch(err => {
+            console.warn('15s auto-allocate check notice:', err);
+        })
+        .finally(() => {
+            isAutoAllocatingQueue = false;
+        });
+    }
+
     // Attach listeners on initial document load
     document.addEventListener('DOMContentLoaded', () => {
         attachPaginationListeners();
@@ -4500,12 +4603,9 @@
             updateTelecallerBucketMeter();
         }
 
-        // Optional Live polling: check for new candidate registrations every 15 seconds
+        // Automatic 15-second loop: checks and distributes incoming leads across telecallers sequentially
         setInterval(() => {
-            const modalOpen = document.getElementById('wizardModal')?.classList.contains('active');
-            if (!modalOpen && !currentSearchTerm.trim()) {
-                fetchLeadsTable(currentPage, false);
-            }
+            triggerAutoQueueCheck();
         }, 15000);
     });
 

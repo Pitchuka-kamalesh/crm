@@ -20,6 +20,7 @@ Route::middleware(['auth', 'role:1,2,3,4'])->group(function () {
 
     Route::post('/leads/allocate', [LeadsController::class, 'allocate'])->name('leads.allocate');
     Route::post('/leads/auto-allocate', [LeadsController::class, 'autoAllocate'])->name('leads.autoAllocate');
+    Route::post('/leads/auto-allocate-queue', [LeadsController::class, 'autoAllocateQueue'])->name('leads.autoAllocateQueue');
     Route::post('/leads/log-task', [LeadsController::class, 'logTask'])->name('leads.logTask');
     Route::post('/leads/{applinano}/update-stage', [LeadsController::class, 'updateStage'])->name('leads.updateStage');
     Route::post('/leads/{applinano}/update-status', [LeadsController::class, 'updateStatus'])->name('leads.updateStatus');

@@ -817,6 +817,54 @@ class LeadsController extends Controller
     }
 
     /**
+     * Automatically allocate unallocated queue leads across telecallers in ASC round-robin sequence (15s automated loop).
+     */
+    public function autoAllocateQueue(Request $request): \Illuminate\Http\JsonResponse
+    {
+        @ini_set('max_execution_time', '300');
+        @set_time_limit(300);
+        @ini_set('memory_limit', '1024M');
+
+        try {
+            $unallocatedCount = \Modules\Leads\Entities\Lead::where(function ($q) {
+                $q->whereNull('empcode')->orWhere('empcode', '0');
+            })->count();
+
+            if ($unallocatedCount <= 0) {
+                return response()->json([
+                    'success' => true,
+                    'allocated_count' => 0,
+                    'unallocated_count' => 0,
+                    'message' => 'No unallocated leads pending in queue.',
+                    'metrics' => TelecallerService::getMetrics(),
+                    'telecallers' => TelecallerService::getTelecallersWithBucketStats(),
+                ]);
+            }
+
+            // Execute ASC round-robin allocation for pending unallocated leads
+            $res = TelecallerService::autoAllocateRoundRobin(
+                $unallocatedCount,
+                auth()->user()?->usercode ?? 'AUTO_15S',
+                $request->ip() ?: '127.0.0.1'
+            );
+
+            $res['unallocated_count'] = \Modules\Leads\Entities\Lead::where(function ($q) {
+                $q->whereNull('empcode')->orWhere('empcode', '0');
+            })->count();
+            $res['telecallers'] = TelecallerService::getTelecallersWithBucketStats();
+
+            return response()->json($res);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('LeadsController autoAllocateQueue error: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Auto queue allocation failed: ' . $e->getMessage(),
+                'allocated_count' => 0,
+            ], 500);
+        }
+    }
+
+    /**
      * Directly log a telecaller task / note for a lead.
      */
     public function logTask(Request $request)

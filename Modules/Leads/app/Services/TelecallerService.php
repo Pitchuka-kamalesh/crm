@@ -50,7 +50,7 @@ class TelecallerService
                 $query->where('role_id', $telecallerRoleId);
             }
 
-            return $query->orderBy('full_name')->get();
+            return $query->orderBy('emp_code', 'asc')->orderBy('full_name', 'asc')->get();
         } catch (\Throwable $e) {
             Log::error('Error fetching telecallers: ' . $e->getMessage());
             return collect();
@@ -58,12 +58,12 @@ class TelecallerService
     }
 
     /**
-     * Get all active telecallers enriched with 10K bucket capacity statistics.
+     * Get all active telecallers enriched with 10K bucket capacity statistics, strictly sorted ASC.
      */
     public static function getTelecallersWithBucketStats(): Collection
     {
         try {
-            $telecallers = self::getTelecallers();
+            $telecallers = self::getTelecallers()->sortBy('emp_code', SORT_NATURAL)->values();
             if ($telecallers->isEmpty()) {
                 return collect();
             }
@@ -636,61 +636,45 @@ class TelecallerService
             }
         }
 
-        // Waterfilling round-robin allocation algorithm strictly capping each at their 10K bucket limit
+        // Initialize capacity and assignment counts
+        $tempRemCap = [];
         $assignedPerTc = [];
-        $remCap = [];
         foreach ($eligibleTelecallers as $etc) {
             $code = (string) $etc->emp_code;
+            $tempRemCap[$code] = (int) $etc->bucket_remaining;
             $assignedPerTc[$code] = 0;
-            $remCap[$code] = (int) $etc->bucket_remaining;
         }
 
-        $remaining = $countToAllocate;
-        $orderedIndices = [];
-        for ($i = 0; $i < $numEligible; $i++) {
-            $orderedIndices[] = ($startIndex + $i) % $numEligible;
-        }
+        // Strictly ASC sequential round-robin lead allocation
+        // Ensures if 3 TCs (TC1, TC2, TC3) get 15 leads (5, 5, 5), the 16th lead goes strictly to TC1 (5+1), 17th to TC2, etc.
+        $leadSequence = [];
+        $currIndex = $startIndex;
 
-        while ($remaining > 0 && !empty($orderedIndices)) {
-            $numActive = count($orderedIndices);
-            $chunk = intdiv($remaining, $numActive);
-
-            if ($chunk === 0) {
-                // Distribute remainder 1 by 1 in sequential round-robin order
-                foreach ($orderedIndices as $idx) {
-                    if ($remaining <= 0) break;
-                    $emp = (string) $eligibleTelecallers[$idx]->emp_code;
-                    if ($assignedPerTc[$emp] < $remCap[$emp]) {
-                        $assignedPerTc[$emp]++;
-                        $remaining--;
-                    }
-                }
-                break;
-            }
-
-            $nextOrdered = [];
-            $progress = false;
-            foreach ($orderedIndices as $idx) {
-                $emp = (string) $eligibleTelecallers[$idx]->emp_code;
-                $space = $remCap[$emp] - $assignedPerTc[$emp];
-                if ($space > 0) {
-                    $take = min($chunk, $space, $remaining);
-                    if ($take > 0) {
-                        $assignedPerTc[$emp] += $take;
-                        $remaining -= $take;
-                        $progress = true;
-                    }
-                    if ($assignedPerTc[$emp] < $remCap[$emp]) {
-                        $nextOrdered[] = $idx;
-                    }
+        for ($l = 0; $l < $countToAllocate; $l++) {
+            $assignedThisLead = false;
+            for ($attempt = 0; $attempt < $numEligible; $attempt++) {
+                $checkIdx = ($currIndex + $attempt) % $numEligible;
+                $emp = (string) $eligibleTelecallers[$checkIdx]->emp_code;
+                if ($tempRemCap[$emp] > 0) {
+                    $leadSequence[] = $checkIdx;
+                    $tempRemCap[$emp]--;
+                    $assignedPerTc[$emp]++;
+                    $currIndex = ($checkIdx + 1) % $numEligible;
+                    $assignedThisLead = true;
+                    break;
                 }
             }
-
-            if (!$progress) {
+            if (!$assignedThisLead) {
+                // All eligible telecallers have reached their 10,000 bucket capacity
                 break;
             }
-            $orderedIndices = $nextOrdered;
         }
+
+        // Identify the exact telecaller who received the very last lead
+        $lastAllocatedIdx = !empty($leadSequence) ? end($leadSequence) : null;
+        $nextCalculatedLastEmpCode = ($lastAllocatedIdx !== null && isset($eligibleTelecallers[$lastAllocatedIdx])) 
+            ? (string) $eligibleTelecallers[$lastAllocatedIdx]->emp_code 
+            : null;
 
         $now = now();
         $allocatedCount = 0;
@@ -782,8 +766,6 @@ class TelecallerService
                         'bucket_remaining' => max(0, self::MAX_BUCKET_CAPACITY - $newBucketCount),
                         'is_full' => $newBucketCount >= self::MAX_BUCKET_CAPACITY,
                     ];
-                    $lastAllocatedEmpCode = $targetEmpCode;
-
                     if (count($allocatedApplis) < 50 && !empty($res->sample_leads)) {
                         $samples = json_decode($res->sample_leads, true) ?: [];
                         foreach ($samples as $sRef) {
@@ -794,7 +776,9 @@ class TelecallerService
                 }
             }
 
-            if ($lastAllocatedEmpCode) {
+            // Strictly update the round-robin pointer to the exact telecaller who received the final lead
+            if ($allocatedCount > 0 && $nextCalculatedLastEmpCode) {
+                $lastAllocatedEmpCode = $nextCalculatedLastEmpCode;
                 Cache::forever('auto_allocate_last_empcode', $lastAllocatedEmpCode);
             }
 
