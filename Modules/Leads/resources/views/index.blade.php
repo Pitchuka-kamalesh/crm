@@ -1928,69 +1928,6 @@
             </div>
             @endif
 
-            <!-- 4 BUCKET METRIC STAT CARDS (Shown on Allocation Tab) -->
-            @if($activeTab === 'allocation')
-            <div class="telecaller-stats-row" style="margin-bottom: 0.85rem;">
-                <div class="stat-card-modern">
-                    <div class="stat-meta">
-                        <span class="stat-title">System Bucket Cap</span>
-                        <span class="stat-number" id="statSystemBucketCap" style="color: #4338ca;">{{ number_format($totalBucketCapacity ?? 0) }}</span>
-                        <span class="stat-caption">10,000 Leads / Telecaller</span>
-                    </div>
-                    <div class="stat-icon-disc stat-icon-blue">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
-                        </svg>
-                    </div>
-                </div>
-
-                <div class="stat-card-modern">
-                    <div class="stat-meta">
-                        <span class="stat-title">Allocated In Buckets</span>
-                        <span class="stat-number" id="statAllocatedInBuckets" style="color: #0d9488;">{{ number_format($totalCurrentAssigned ?? 0) }}</span>
-                        <span class="stat-caption">{{ $telecallers->count() }} Active Telecallers</span>
-                    </div>
-                    <div class="stat-icon-disc stat-icon-green">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="9" cy="7" r="4"></circle>
-                            <polyline points="16 11 18 13 22 9"></polyline>
-                        </svg>
-                    </div>
-                </div>
-
-                <div class="stat-card-modern">
-                    <div class="stat-meta">
-                        <span class="stat-title">Available Bucket Slots</span>
-                        <span class="stat-number" id="statAvailableBucketSlots" style="color: #0284c7;">{{ number_format($totalRemainingBucketCapacity ?? 0) }}</span>
-                        <span class="stat-caption">Open 10K Bucket Slots</span>
-                    </div>
-                    <div class="stat-icon-disc stat-icon-purple">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <polyline points="12 6 12 12 16 14"></polyline>
-                        </svg>
-                    </div>
-                </div>
-
-                <div class="stat-card-modern">
-                    <div class="stat-meta">
-                        <span class="stat-title">Unallocated Queue</span>
-                        <span class="stat-number" id="statUnallocatedQueue" style="color: #b91c1c;">{{ number_format($unallocatedCount ?? 0) }}</span>
-                        <span class="stat-caption">Ready for Bucket Allocation</span>
-                    </div>
-                    <div class="stat-icon-disc stat-icon-amber">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <line x1="12" y1="8" x2="12" y2="12"></line>
-                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                        </svg>
-                    </div>
-                </div>
-            </div>
-            @endif
-
             <!-- LEADS INCHARGE ALLOCATION CONTROL PANEL (Shown on Leads Allocation tab) -->
             @if($activeTab === 'allocation')
                 <div class="allocation-command-card" style="padding: 0.65rem 0.85rem; margin-bottom: 0.65rem; overflow-x: auto;">
