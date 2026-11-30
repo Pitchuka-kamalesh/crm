@@ -3051,6 +3051,213 @@
     </div>
 </div>
 
+<!-- ================= STUDENT STAGE PARTICULARS DETAIL MODAL (ALLOTTED LEADS & TRACKING) ================= -->
+<div id="studentStageDetailModal" class="stage-detail-modal-backdrop" style="display: none;" onclick="if(event.target.id==='studentStageDetailModal') closeStudentStageModal()">
+    <div class="stage-detail-modal-card">
+        <!-- Modal Header Bar -->
+        <div class="stage-detail-modal-header" style="padding: 1.15rem 1.5rem; background: #ffffff; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <span id="modalStageIcon" style="font-size: 1.25rem;">📝</span>
+                <div>
+                    <h3 id="modalStageTitle" style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0f172a;">Registration Form Details</h3>
+                    <div id="modalStageSubtitle" style="font-size: 0.76rem; color: #64748b; font-weight: 500; margin-top: 2px;">Candidate Assessment</div>
+                </div>
+            </div>
+            <button type="button" class="reg-modal-close-icon-btn" onclick="closeStudentStageModal()" title="Close (Esc)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Modal Body: Stage Content (dynamically populated) -->
+        <div id="modalStageBody" class="stage-detail-modal-body">
+            <!-- Dynamically populated based on clicked stage -->
+        </div>
+
+        <!-- Modal Footer Bar -->
+        <div class="stage-detail-modal-footer">
+            <div style="font-size: 0.78rem; color: #64748b; display: flex; align-items: center; gap: 6px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <span id="modalStageFooterNote">Candidate counseling particulars and telecaller logs.</span>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button type="button" class="btn-stage-modal-close" onclick="closeStudentStageModal()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                    <span>Close</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .stage-detail-modal-backdrop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(15, 23, 42, 0.65);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        z-index: 99999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.25rem;
+        animation: stageFadeIn 0.2s ease-out;
+    }
+    @keyframes stageFadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+    .stage-detail-modal-card {
+        background: #ffffff;
+        border-radius: 18px;
+        max-width: 880px;
+        width: 100%;
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
+        border: 1px solid #e2e8f0;
+        overflow: hidden;
+        animation: stageSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes stageSlideUp {
+        from { transform: translateY(20px) scale(0.98); opacity: 0; }
+        to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .reg-modal-close-icon-btn {
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        color: #64748b;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.15s ease;
+    }
+    .reg-modal-close-icon-btn:hover {
+        background: #fee2e2;
+        border-color: #fca5a5;
+        color: #ef4444;
+        transform: scale(1.05);
+    }
+    .stage-detail-modal-body {
+        padding: 1.5rem 1.75rem;
+        overflow-y: auto;
+        flex: 1;
+        min-height: 300px;
+        max-height: calc(90vh - 170px);
+    }
+    .stage-detail-modal-footer {
+        padding: 0.95rem 1.5rem;
+        background: #f8fafc;
+        border-top: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .btn-stage-modal-close {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 8px !important;
+        height: 38px !important;
+        min-width: 100px !important;
+        padding: 0 1.25rem !important;
+        border: 1px solid #0f172a !important;
+        background: #0f172a !important;
+        color: #ffffff !important;
+        border-radius: 8px !important;
+        font-size: 0.84rem !important;
+        font-weight: 700 !important;
+        cursor: pointer !important;
+        transition: all 0.18s ease-in-out !important;
+    }
+    .btn-stage-modal-close:hover {
+        background: #1e293b !important;
+        color: #ffffff !important;
+    }
+    .stage-info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 1rem;
+    }
+    .stage-info-card {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 0.75rem 0.95rem;
+    }
+    .stage-info-card .card-lbl {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        color: #64748b;
+        margin-bottom: 4px;
+        display: block;
+    }
+    .stage-info-card .card-val {
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: #0f172a;
+        display: block;
+        word-break: break-word;
+    }
+    .stage-info-card .card-val.font-mono {
+        font-family: 'JetBrains Mono', monospace;
+    }
+    .badge-paid {
+        background: #dcfce7;
+        color: #15803d;
+        border: 1px solid #86efac;
+        padding: 3px 9px;
+        border-radius: 6px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        display: inline-block;
+    }
+    .badge-fee-due {
+        background: #fee2e2;
+        color: #b91c1c;
+        border: 1px solid #fca5a5;
+        padding: 3px 9px;
+        border-radius: 6px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        display: inline-block;
+    }
+    .academic-card-block {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        overflow: hidden;
+        margin-bottom: 1rem;
+    }
+    .academic-card-header {
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 0.65rem 1rem;
+        font-weight: 700;
+        font-size: 0.85rem;
+        color: #334155;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+</style>
+
 <!-- ================= ADD LEAD INPUT MODAL ================= -->
 <div class="wizard-overlay" id="addLeadModal" onclick="if(event.target.id==='addLeadModal') closeAddLeadModal()">
     <div class="wizard-modal-box" style="max-width: 520px;">
@@ -3584,6 +3791,14 @@
         }
     }
 
+    let activeDurationInputId = 'modalCallDuration';
+
+    function getActiveDurationInput() {
+        return document.getElementById(activeDurationInputId) 
+            || document.getElementById('stageModalCallDuration') 
+            || document.getElementById('modalCallDuration');
+    }
+
     function initDurationRoller() {
         if (durationRollerState.initialized) return;
         buildRollerColumn('rollerColHrs', 23, 'hrs');
@@ -3593,9 +3808,11 @@
 
         document.addEventListener('click', (e) => {
             const pop = document.getElementById('durationRollerPopover');
-            const wrap = document.getElementById('durationInputWrap');
             if (!pop || !pop.classList.contains('open')) return;
-            if (!pop.contains(e.target) && (!wrap || !wrap.contains(e.target))) {
+            const wrap = document.getElementById('durationInputWrap');
+            const stageWrap = document.getElementById('stageDurationInputWrap');
+            const isClickInWrap = (wrap && wrap.contains(e.target)) || (stageWrap && stageWrap.contains(e.target));
+            if (!pop.contains(e.target) && !isClickInWrap) {
                 closeDurationRoller();
             }
         });
@@ -3626,14 +3843,14 @@
         if (preview) preview.textContent = `${padTwo(hrs)}:${padTwo(mins)}:${padTwo(secs)}`;
 
         if (updateInput) {
-            const input = document.getElementById('modalCallDuration');
+            const input = getActiveDurationInput();
             if (input) input.value = formatDurationText(hrs, mins, secs);
         }
     }
 
     function positionDurationRoller() {
         const pop = document.getElementById('durationRollerPopover');
-        const input = document.getElementById('modalCallDuration');
+        const input = getActiveDurationInput();
         if (!pop || !input) return;
         const rect = input.getBoundingClientRect();
         const popHeight = 254;
@@ -3644,9 +3861,12 @@
         pop.style.left = `${leftPos}px`;
     }
 
-    function openDurationRoller() {
+    function openDurationRoller(targetInputId) {
+        if (targetInputId) {
+            activeDurationInputId = targetInputId;
+        }
         initDurationRoller();
-        const input = document.getElementById('modalCallDuration');
+        const input = getActiveDurationInput();
         const parsed = parseDurationText(input ? input.value : '5 mins');
         durationRollerState.hrs = parsed.hrs;
         durationRollerState.mins = parsed.mins;
@@ -3667,13 +3887,16 @@
         if (pop) pop.classList.remove('open');
     }
 
-    function toggleDurationRoller(e) {
+    function toggleDurationRoller(e, targetInputId) {
         if (e) e.stopPropagation();
+        if (targetInputId) {
+            activeDurationInputId = targetInputId;
+        }
         const pop = document.getElementById('durationRollerPopover');
         if (pop && pop.classList.contains('open')) {
             closeDurationRoller();
         } else {
-            openDurationRoller();
+            openDurationRoller(targetInputId);
         }
     }
 
@@ -4559,8 +4782,826 @@
             document.querySelectorAll('.custom-select-container.is-open').forEach(c => {
                 c.classList.remove('is-open');
             });
+            if (typeof window.closeStudentStageModal === 'function') {
+                window.closeStudentStageModal();
+            }
         }
     });
+
+    // ================= STUDENT STAGE PARTICULARS DETAIL MODAL CONTROLLER =================
+    window.currentModalStudentData = null;
+    window.currentModalActiveStage = 'registration';
+
+    window.openStudentStageModal = function(leadKey, stage) {
+        stage = stage || 'registration';
+        let row = document.getElementById('student-row-' + leadKey);
+        if (!row) {
+            row = document.querySelector(`tr[data-student*='"leadKey":"${leadKey}"']`);
+        }
+        if (!row) {
+            row = document.querySelector(`tr[data-student*="${leadKey}"]`);
+        }
+        if (!row) {
+            console.error('Lead row not found for leadKey: ' + leadKey);
+            return;
+        }
+
+        const rawData = row.getAttribute('data-student');
+        if (!rawData) {
+            console.error('Student data payload missing on row for leadKey: ' + leadKey);
+            return;
+        }
+
+        try {
+            const student = JSON.parse(rawData);
+            window.currentModalStudentData = student;
+            window.currentModalActiveStage = stage;
+
+            const iconEl = document.getElementById('modalStageIcon');
+            const titleEl = document.getElementById('modalStageTitle');
+            const subTitleEl = document.getElementById('modalStageSubtitle');
+            const footerNoteEl = document.getElementById('modalStageFooterNote');
+            const body = document.getElementById('modalStageBody');
+
+            const safe = function(val, def) {
+                if (def === undefined) def = '-';
+                return (val !== undefined && val !== null && String(val).trim() !== '' && String(val).trim() !== 'null') ? val : def;
+            };
+
+            // Determine stage completion and mapped task name
+            let isStageCompleted = false;
+            let mappedStageName = 'Telecaller Stage';
+            let stageLabel = 'Stage Assessment';
+
+            if (stage === 'registration') {
+                isStageCompleted = student.isRegistered === true;
+                mappedStageName = 'Register Form completed';
+                stageLabel = 'Register Form';
+            } else if (stage === 'personal') {
+                isStageCompleted = Boolean(student.personal && student.personal.isFilled);
+                mappedStageName = 'Personal Details completed';
+                stageLabel = 'Personal Details';
+            } else if (stage === 'academic') {
+                isStageCompleted = Boolean(student.academic && student.academic.isFilled);
+                mappedStageName = 'Academic Info completed';
+                stageLabel = 'Academic Info';
+            } else if (stage === 'docs' || stage === 'application') {
+                isStageCompleted = Boolean(student.docs && student.docs.isUploaded);
+                mappedStageName = 'Document Upload completed';
+                stageLabel = 'Document Upload';
+            } else if (stage === 'fee' || stage === 'payment') {
+                isStageCompleted = Boolean(student.fee && (student.fee.status || '').toLowerCase().includes('paid'));
+                mappedStageName = 'Fee Payment completed';
+                stageLabel = 'Fee Payment';
+            } else if (stage === 'slot' || stage === 'vsat') {
+                isStageCompleted = Boolean(student.slot && (student.slot.isDone || student.slot.isBooked || student.slot.isFilled));
+                mappedStageName = 'Exam Slot Booking completed';
+                stageLabel = 'Exam Slot Booking';
+            }
+
+            // Current Local Datetime ISO for input prefill
+            const now = new Date();
+            const padZ = (n) => String(n).padStart(2, '0');
+            const currentLocalIso = `${now.getFullYear()}-${padZ(now.getMonth() + 1)}-${padZ(now.getDate())}T${padZ(now.getHours())}:${padZ(now.getMinutes())}`;
+
+            // Telecaller recorded task data
+            const tc = student.telecaller || {};
+            const tcCallPerson = safe(tc.callPerson, 'Student / Candidate');
+            const tcCallDateTime = safe(tc.callDateTime, '30-11-2026 08:21 PM');
+            const tcCallDuration = safe(tc.callDuration, '5 mins');
+            const tcRemarks = safe(tc.remarks, '-');
+
+            // Build Telecaller Calling Particulars Widget
+            let telecallerWidgetHtml = `
+                <div class="stage-telecaller-widget" style="margin-top: 1.5rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1.25rem 1.35rem; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+                    <!-- Header -->
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.95rem; border-bottom: 1px dashed #cbd5e1; padding-bottom: 0.65rem;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span style="font-size: 1.15rem;">📞</span>
+                            <span style="font-size: 0.86rem; font-weight: 800; color: #1e293b; text-transform: uppercase; letter-spacing: 0.04em;">Telecaller Calling Particulars</span>
+                        </div>
+                        <span class="${isStageCompleted ? 'badge-paid' : 'badge-fee-due'}" style="font-size: 0.72rem; padding: 2px 8px;">
+                            ${isStageCompleted ? '✓ ' + stageLabel + ' Completed' : '⏳ ' + stageLabel + ' Pending'}
+                        </span>
+                    </div>
+            `;
+
+            if (isStageCompleted) {
+                // BLOCK INPUTS: Stage was completed, lock all inputs for this particular step
+                telecallerWidgetHtml += `
+                    <!-- Stage Locked Banner -->
+                    <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 9px; padding: 0.7rem 1rem; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 1rem;">
+                        <div style="display: flex; align-items: center; gap: 8px; color: #166534; font-size: 0.82rem; font-weight: 700;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                            <span>Stage Completed: Telecaller inputs are locked for ${stageLabel}.</span>
+                        </div>
+                        <span class="badge-paid" style="font-size: 0.72rem;">✓ Inputs Blocked</span>
+                    </div>
+
+                    <!-- Locked Form Fields -->
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.85rem;">
+                        <div>
+                            <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">Stage Call Person</label>
+                            <select id="stageModalCallPerson" class="incharge-select" disabled style="height: 38px; font-size: 0.82rem; width: 100%; background: #f1f5f9; cursor: not-allowed; opacity: 0.85; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 10px; font-weight: 600; color: #334155;">
+                                <option value="${tcCallPerson}" selected>${tcCallPerson}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">Stage Call Date &amp; Time</label>
+                            <input type="text" id="stageModalCallTime" class="incharge-input" disabled value="${tcCallDateTime}" style="height: 38px; font-size: 0.82rem; width: 100%; background: #f1f5f9; cursor: not-allowed; opacity: 0.85; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 10px; font-family: 'JetBrains Mono', monospace; font-weight: 600; color: #2563eb;">
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">Call Duration</label>
+                            <input type="text" id="stageModalCallDuration" class="incharge-input" disabled value="${tcCallDuration}" style="height: 38px; font-size: 0.82rem; width: 100%; background: #f1f5f9; cursor: not-allowed; opacity: 0.85; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 10px; font-family: 'JetBrains Mono', monospace; font-weight: 700; color: #059669;">
+                        </div>
+                        <div style="grid-column: 1 / -1;">
+                            <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">Telecaller Calling Remarks</label>
+                            <textarea id="stageModalRemarks" class="remarks-textarea" disabled rows="2" style="width: 100%; background: #f1f5f9; cursor: not-allowed; opacity: 0.85; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; resize: none; color: #334155;">${tcRemarks !== '-' ? tcRemarks : 'No calling remarks recorded.'}</textarea>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 0.85rem;">
+                        <span style="font-size: 0.76rem; color: #64748b; font-weight: 600;">Telecaller inputs locked because this stage is completed.</span>
+                        <button type="button" class="tele-btn-action" disabled style="background: #e2e8f0; color: #94a3b8; border: 1px solid #cbd5e1; cursor: not-allowed; padding: 0.45rem 1rem; border-radius: 7px; font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                            <span>Locked</span>
+                        </button>
+                    </div>
+                `;
+            } else {
+                // ACTIVE INPUTS: Stage is incomplete, allow telecaller to log call & update stage
+                telecallerWidgetHtml += `
+                    <!-- Active Form Fields -->
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.85rem;">
+                        <div>
+                            <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">
+                                Stage Call Person <span style="color: #ef4444;">*</span>
+                            </label>
+                            <select id="stageModalCallPerson" class="incharge-select incharge-input-no-icon" style="height: 38px; font-size: 0.82rem; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 10px; background: #ffffff;">
+                                <option value="Student / Candidate" ${tcCallPerson === 'Student / Candidate' ? 'selected' : ''}>Student / Candidate</option>
+                                <option value="Father" ${tcCallPerson === 'Father' ? 'selected' : ''}>Father</option>
+                                <option value="Mother" ${tcCallPerson === 'Mother' ? 'selected' : ''}>Mother</option>
+                                <option value="Guardian" ${tcCallPerson === 'Guardian' ? 'selected' : ''}>Guardian</option>
+                                <option value="Brother / Sister" ${tcCallPerson === 'Brother / Sister' ? 'selected' : ''}>Brother / Sister</option>
+                                <option value="Other Family Member" ${tcCallPerson === 'Other Family Member' ? 'selected' : ''}>Other Family Member</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">
+                                Stage Call Date &amp; Time
+                            </label>
+                            <input type="datetime-local" id="stageModalCallTime" class="incharge-input incharge-input-no-icon" value="${currentLocalIso}" style="height: 38px; font-size: 0.82rem; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 10px; background: #ffffff;">
+                        </div>
+                        <div>
+                            <label for="stageModalCallDuration" style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">
+                                Call Duration
+                            </label>
+                            <div class="duration-input-wrap" id="stageDurationInputWrap" style="position: relative; width: 100%;">
+                                <input type="text" id="stageModalCallDuration" class="incharge-input incharge-input-no-icon" style="height: 38px; font-size: 0.82rem; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding-right: 2.2rem; cursor: pointer; background: #ffffff; font-family: inherit; font-weight: 600; color: #0f172a;" placeholder="e.g. 5 mins" value="${tcCallDuration && tcCallDuration !== '-' ? tcCallDuration : '5 mins'}" onfocus="openDurationRoller('stageModalCallDuration')" onclick="openDurationRoller('stageModalCallDuration')">
+                                <button type="button" class="duration-roller-trigger" onclick="toggleDurationRoller(event, 'stageModalCallDuration')" title="Select call duration">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <polyline points="12 6 12 12 16 14"></polyline>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div style="grid-column: 1 / -1;">
+                            <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">
+                                Telecaller Calling Remarks
+                            </label>
+                            <textarea id="stageModalRemarks" class="remarks-textarea" rows="2" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; background: #ffffff; resize: vertical;" placeholder="Enter counseling remarks, callback details, or discussion notes...">${tcRemarks !== '-' ? tcRemarks : ''}</textarea>
+                        </div>
+                    </div>
+
+                    <!-- Action Button -->
+                    <div style="display: flex; justify-content: flex-end; margin-top: 0.85rem;">
+                        <button type="button" class="tele-btn-action tele-btn-wizard" onclick="saveStageModalUpdate('${student.leadKey}', '${mappedStageName}')" style="height: 38px; padding: 0 1.4rem; font-weight: 700; display: inline-flex; align-items: center; gap: 7px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                                <polyline points="7 3 7 8 15 8"></polyline>
+                            </svg>
+                            <span>Save Stage Status</span>
+                        </button>
+                    </div>
+                `;
+            }
+
+            // Previous Telecaller History Section
+            telecallerWidgetHtml += `
+                    <!-- Telecaller Previous History -->
+                    <div style="margin-top: 1.25rem; border-top: 1px solid #e2e8f0; padding-top: 0.85rem;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.65rem;">
+                            <div style="display: flex; align-items: center; gap: 7px; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #1e293b;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <polyline points="12 6 12 12 14 14"></polyline>
+                                </svg>
+                                <span>Previous Telecaller History</span>
+                            </div>
+                            <span id="stageModalHistoryCount" style="font-size: 0.7rem; font-weight: 700; color: #475569; background: #e2e8f0; padding: 1px 7px; border-radius: 999px;">...</span>
+                        </div>
+                        <div id="stageModalHistoryList" style="display: flex; flex-direction: column; gap: 0.45rem; max-height: 190px; overflow-y: auto;">
+                            <div style="font-size: 0.74rem; color: #94a3b8; padding: 0.35rem 0;">Loading history...</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            let mainContentHtml = '';
+
+            if (stage === 'registration') {
+                if (iconEl) iconEl.textContent = '📝';
+                if (titleEl) titleEl.textContent = 'Registration Form Details';
+                if (subTitleEl) subTitleEl.textContent = 'Candidate Assessment & Basic Profile';
+                if (footerNoteEl) footerNoteEl.textContent = 'Verified candidate registration form particulars.';
+
+                const isReg = student.isRegistered === true;
+                mainContentHtml = `
+                    <div class="stage-info-grid">
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Application Number</span>
+                            <span class="card-val font-mono" style="color: #1e40af; font-weight: 700;">${safe(student.appliNo)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Student Full Name</span>
+                            <span class="card-val" style="font-weight: 700;">${safe(student.name)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Primary Mobile Number</span>
+                            <span class="card-val font-mono">+91 ${safe(student.phone)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Email Address</span>
+                            <span class="card-val">${safe(student.email)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Campus Applied</span>
+                            <span class="card-val" style="color: #4338ca; font-weight: 700;">${safe(student.campus)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Program Level / Program</span>
+                            <span class="card-val">${safe(student.programLevel)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Branch / Specialization</span>
+                            <span class="card-val">${safe(student.branch)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Registration Date</span>
+                            <span class="card-val font-mono">${safe(student.regDate)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Registration Status</span>
+                            <span class="card-val">
+                                ${isReg 
+                                    ? '<span class="badge-paid">✓ Completed / Registered</span>' 
+                                    : '<span class="badge-fee-due">⏳ Pending Registration</span>'}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            } else if (stage === 'personal') {
+                if (iconEl) iconEl.textContent = '👤';
+                if (titleEl) titleEl.textContent = 'Personal Details';
+                if (subTitleEl) subTitleEl.textContent = 'Candidate Family, Identity, and Residential Particulars';
+                if (footerNoteEl) footerNoteEl.textContent = 'Candidate family, identity, and residential particulars.';
+
+                const per = student.personal || {};
+                mainContentHtml = `
+                    ${!per.isFilled ? `
+                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.75rem 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 1rem;">
+                            <span style="font-size: 0.84rem; color: #64748b;">Candidate personal particulars have not been submitted yet.</span>
+                            <span class="badge-fee-due">⏳ Personal Details Pending</span>
+                        </div>
+                    ` : ''}
+                    <div class="stage-info-grid">
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Application Number</span>
+                            <span class="card-val font-mono" style="color: #1e40af; font-weight: 700;">${safe(student.appliNo)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Student Full Name</span>
+                            <span class="card-val" style="font-weight: 700;">${safe(student.name)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Father / Guardian Name</span>
+                            <span class="card-val">${safe(per.parentName)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Parent Mobile Number</span>
+                            <span class="card-val font-mono">${per.parentPhone && per.parentPhone !== '-' ? '+91 ' + safe(per.parentPhone) : '-'}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Date of Birth</span>
+                            <span class="card-val">${safe(per.dob)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Gender</span>
+                            <span class="card-val">${safe(per.gender)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Caste Category</span>
+                            <span class="card-val">${safe(per.caste)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Village / Street</span>
+                            <span class="card-val">${safe(per.village)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">City / Mandal</span>
+                            <span class="card-val">${safe(per.city)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">District</span>
+                            <span class="card-val">${safe(per.district)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">State</span>
+                            <span class="card-val">${safe(per.state)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">PIN Code</span>
+                            <span class="card-val font-mono">${safe(per.pincode)}</span>
+                        </div>
+                        <div class="stage-info-card" style="grid-column: 1 / -1;">
+                            <span class="card-lbl">Referred By / Portal Channel</span>
+                            <span class="card-val">${safe(per.referredBy)}</span>
+                        </div>
+                    </div>
+                `;
+            } else if (stage === 'academic') {
+                if (iconEl) iconEl.textContent = '🎓';
+                if (titleEl) titleEl.textContent = 'Academic Details';
+                if (subTitleEl) subTitleEl.textContent = 'Candidate Qualification, School/College Records & Scores';
+                if (footerNoteEl) footerNoteEl.textContent = 'Candidate qualification, school/college records, and score particulars.';
+
+                const aca = student.academic || {};
+                const hasTenthMarks = aca.tenthMarks && aca.tenthMarks !== '-' && aca.tenthMarks !== 'null';
+                const hasInterMarks = aca.interMarks && aca.interMarks !== '-' && aca.interMarks !== 'null';
+                const tenthBadge = hasTenthMarks 
+                    ? `<span class="badge-paid">${safe(aca.tenthMarks)}</span>` 
+                    : `<span class="badge-fee-due" style="background: #f8fafc; color: #64748b; border: 1px solid #cbd5e1; font-weight: 600;">Not Filled</span>`;
+                const interBadge = hasInterMarks 
+                    ? `<span class="badge-paid">${safe(aca.interMarks)}</span>` 
+                    : `<span class="badge-fee-due" style="background: #f8fafc; color: #64748b; border: 1px solid #cbd5e1; font-weight: 600;">Not Filled</span>`;
+                const tenthScoreVal = hasTenthMarks 
+                    ? `<span class="card-val font-mono" style="color: #15803d; font-weight: 700;">${safe(aca.tenthMarks)}</span>` 
+                    : `<span class="card-val" style="color: #64748b;">-</span>`;
+                const interScoreVal = hasInterMarks 
+                    ? `<span class="card-val font-mono" style="color: #15803d; font-weight: 700;">${safe(aca.interMarks)}</span>` 
+                    : `<span class="card-val" style="color: #64748b;">-</span>`;
+
+                mainContentHtml = `
+                    <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+                        ${!aca.isFilled ? `
+                            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.75rem 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                                <span style="font-size: 0.84rem; color: #64748b;">Academic qualification records have not been submitted by the candidate yet.</span>
+                                <span class="badge-fee-due">⏳ Details Pending</span>
+                            </div>
+                        ` : ''}
+
+                        <!-- Class 10 / Secondary Section -->
+                        <div class="academic-card-block">
+                            <div class="academic-card-header">
+                                <span style="display: flex; align-items: center; gap: 8px;">
+                                    <span>🏫</span>
+                                    <span>Class 10 / Secondary School Particulars</span>
+                                </span>
+                                ${tenthBadge}
+                            </div>
+                            <div style="padding: 1rem 1.15rem;">
+                                <div class="stage-info-grid">
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">School Name</span>
+                                        <span class="card-val" style="font-weight: 700;">${safe(aca.tenthSchool)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Board of Education</span>
+                                        <span class="card-val">${safe(aca.tenthBoard)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">School City / Location</span>
+                                        <span class="card-val">${safe(aca.tenthCity)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Passing Year</span>
+                                        <span class="card-val font-mono">${safe(aca.tenthYear)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Score / CGPA</span>
+                                        ${tenthScoreVal}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Class 12 / Intermediate Section -->
+                        <div class="academic-card-block">
+                            <div class="academic-card-header">
+                                <span style="display: flex; align-items: center; gap: 8px;">
+                                    <span>🏛️</span>
+                                    <span>Class 12 / Intermediate / PU-2 Particulars</span>
+                                </span>
+                                ${interBadge}
+                            </div>
+                            <div style="padding: 1rem 1.15rem;">
+                                <div class="stage-info-grid">
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">College / Junior College</span>
+                                        <span class="card-val" style="font-weight: 700;">${safe(aca.interCollege)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Study Board</span>
+                                        <span class="card-val">${safe(aca.interBoard)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">College City</span>
+                                        <span class="card-val">${safe(aca.interCity)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Passing Year</span>
+                                        <span class="card-val font-mono">${safe(aca.interYear)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Score / Percentage</span>
+                                        ${interScoreVal}
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Result Status</span>
+                                        <span class="card-val">${safe(aca.interStatus)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        ${aca.ugCollege && aca.ugCollege !== '-' ? `
+                        <!-- Undergraduate Degree Section -->
+                        <div class="academic-card-block">
+                            <div class="academic-card-header">
+                                <span style="display: flex; align-items: center; gap: 8px;">
+                                    <span>🎓</span>
+                                    <span>Undergraduate Degree Particulars</span>
+                                </span>
+                                <span class="badge-paid">${safe(aca.ugMarks)}</span>
+                            </div>
+                            <div style="padding: 1rem 1.15rem;">
+                                <div class="stage-info-grid">
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">College Name</span>
+                                        <span class="card-val" style="font-weight: 700;">${safe(aca.ugCollege)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">University / Board</span>
+                                        <span class="card-val">${safe(aca.ugUniversity)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Passing Year</span>
+                                        <span class="card-val font-mono">${safe(aca.ugYear)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Score / CGPA</span>
+                                        <span class="card-val font-mono" style="color: #15803d; font-weight: 700;">${safe(aca.ugMarks)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        ` : ''}
+
+                        ${aca.pgCollege && aca.pgCollege !== '-' ? `
+                        <!-- Postgraduate Degree Section -->
+                        <div class="academic-card-block">
+                            <div class="academic-card-header">
+                                <span style="display: flex; align-items: center; gap: 8px;">
+                                    <span>🏛️</span>
+                                    <span>Postgraduate (PG / Master's) Degree Particulars</span>
+                                </span>
+                                <span class="badge-paid">${safe(aca.pgMarks)}</span>
+                            </div>
+                            <div style="padding: 1rem 1.15rem;">
+                                <div class="stage-info-grid">
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">PG College Name</span>
+                                        <span class="card-val" style="font-weight: 700;">${safe(aca.pgCollege)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">University / Board</span>
+                                        <span class="card-val">${safe(aca.pgUniversity)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Passing Year</span>
+                                        <span class="card-val font-mono">${safe(aca.pgYear)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Score / CGPA</span>
+                                        <span class="card-val font-mono" style="color: #15803d; font-weight: 700;">${safe(aca.pgMarks)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+            } else if (stage === 'docs' || stage === 'application') {
+                if (iconEl) iconEl.textContent = '📁';
+                if (titleEl) titleEl.textContent = 'Document Uploads & Certificates';
+                if (subTitleEl) subTitleEl.textContent = 'Candidate Verified Certificate and Document Uploads';
+                if (footerNoteEl) footerNoteEl.textContent = 'Candidate certificate and identity document records.';
+
+                const doc = student.docs || {};
+                const isUploaded = doc.isUploaded === true;
+
+                mainContentHtml = `
+                    <div class="stage-info-grid">
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Application Number</span>
+                            <span class="card-val font-mono" style="color: #1e40af; font-weight: 700;">${safe(student.appliNo)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Student Full Name</span>
+                            <span class="card-val" style="font-weight: 700;">${safe(student.name)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">10th Class Memo</span>
+                            <span class="card-val">${doc.tenthDoc && doc.tenthDoc !== '-' ? '<span class="badge-paid">✓ ' + safe(doc.tenthDoc) + '</span>' : '<span style="color: #94a3b8;">-</span>'}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">12th / Inter Memo</span>
+                            <span class="card-val">${doc.interDoc && doc.interDoc !== '-' ? '<span class="badge-paid">✓ ' + safe(doc.interDoc) + '</span>' : '<span style="color: #94a3b8;">-</span>'}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Aadhar Card</span>
+                            <span class="card-val">${doc.aadharDoc && doc.aadharDoc !== '-' ? '<span class="badge-paid">✓ ' + safe(doc.aadharDoc) + '</span>' : '<span style="color: #94a3b8;">-</span>'}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Transfer Certificate</span>
+                            <span class="card-val">${doc.transferDoc && doc.transferDoc !== '-' ? '<span class="badge-paid">✓ ' + safe(doc.transferDoc) + '</span>' : '<span style="color: #94a3b8;">-</span>'}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Upload Status</span>
+                            <span class="card-val">
+                                ${isUploaded 
+                                    ? '<span class="badge-paid">✓ Uploaded & Completed</span>' 
+                                    : '<span class="badge-fee-due">⏳ Documents Pending</span>'}
+                            </span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Upload Date & Time</span>
+                            <span class="card-val">${safe(doc.uploadDate, '-')}</span>
+                        </div>
+                    </div>
+                `;
+            } else if (stage === 'fee' || stage === 'payment') {
+                if (iconEl) iconEl.textContent = '💳';
+                if (titleEl) titleEl.textContent = 'Fee Payment Details';
+                if (subTitleEl) subTitleEl.textContent = 'Application Fee Payment & Verification Records';
+                if (footerNoteEl) footerNoteEl.textContent = 'Fee payment and transaction verification particulars.';
+
+                const pay = student.payment || student.fee || {};
+                const isPaid = (pay.status || '').toLowerCase().includes('paid');
+                const statusBadge = isPaid 
+                    ? `<span class="badge-paid">✓ ${safe(pay.status, 'Paid & Verified')}</span>` 
+                    : `<span class="badge-fee-due">✕ ${safe(pay.status, 'Fee Due / Unpaid')}</span>`;
+
+                mainContentHtml = `
+                    <div class="stage-info-grid">
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Application Number</span>
+                            <span class="card-val font-mono" style="color: #1e40af; font-weight: 700;">${safe(student.appliNo)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Student Full Name</span>
+                            <span class="card-val" style="font-weight: 700;">${safe(student.name)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Payment Status</span>
+                            <span class="card-val">${statusBadge}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Fee Payable</span>
+                            <span class="card-val font-mono" style="font-weight: 700; color: #0f172a;">₹ ${safe(pay.feePayable, '1,200.00')}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Amount Paid</span>
+                            <span class="card-val font-mono" style="font-weight: 700; color: ${isPaid ? '#15803d' : '#b91c1c'};">₹ ${safe(pay.amountPaid, '0.00')}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Transaction Reference</span>
+                            <span class="card-val font-mono" style="color: #4338ca;">${safe(pay.txnId)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Payment Method</span>
+                            <span class="card-val">${safe(pay.payType, 'Online (PayU Payment Gateway)')}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Transaction Date & Time</span>
+                            <span class="card-val">${safe(pay.txnDate)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Applied Coupon</span>
+                            <span class="card-val font-mono" style="color: #059669; font-weight: 700;">${safe(pay.coupon, 'None')} (₹ ${safe(pay.couponAmount, '0.00')})</span>
+                        </div>
+                    </div>
+                `;
+            } else if (stage === 'slot' || stage === 'vsat') {
+                if (iconEl) iconEl.textContent = '📅';
+                if (titleEl) titleEl.textContent = 'Exam Slot & Schedule Details';
+                if (subTitleEl) subTitleEl.textContent = 'V-SAT Examination Slot Particulars';
+
+                const slot = student.slot || {};
+                const isDone = slot.isDone === true || slot.isBooked === true || slot.isFilled === true;
+
+                if (footerNoteEl) {
+                    footerNoteEl.textContent = isDone 
+                        ? 'Candidate examination slot booking and schedule particulars.' 
+                        : 'Candidate examination schedule is pending.';
+                }
+
+                mainContentHtml = `
+                    <div class="stage-info-grid">
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Application Number</span>
+                            <span class="card-val font-mono" style="color: #1e40af; font-weight: 700;">${safe(student.appliNo)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Student Full Name</span>
+                            <span class="card-val" style="font-weight: 700;">${safe(student.name)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Exam Slot Selected</span>
+                            <span class="card-val font-mono" style="color: #4338ca; font-weight: 700;">${safe(slot.slotName, '-')}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Examination Date</span>
+                            <span class="card-val font-mono">${safe(slot.examDate, '-')}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Booking Status</span>
+                            <span class="card-val">
+                                ${isDone 
+                                    ? '<span class="badge-paid">✓ ' + (slot.slotName && slot.slotName.includes('Exempted') ? 'Exempted' : 'Booked / Confirmed') + '</span>' 
+                                    : '<span class="badge-fee-due">⏳ Slot Pending</span>'}
+                            </span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Exam Status / Score</span>
+                            <span class="card-val">${safe(slot.examStatus, '-')}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Hall Ticket Reference</span>
+                            <span class="card-val font-mono" style="color: #1e40af; font-weight: 700;">${safe(slot.hallTicket, '-')}</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (body) {
+                body.innerHTML = mainContentHtml + telecallerWidgetHtml;
+            }
+
+            const modalEl = document.getElementById('studentStageDetailModal');
+            if (modalEl) {
+                modalEl.style.display = 'flex';
+                document.body.style.overflow = 'hidden';
+            }
+
+            // Immediately load previous history for this student
+            loadStageModalHistory(student.appliNo, student.phone);
+
+        } catch (e) {
+            console.error('Error opening student stage modal:', e);
+        }
+    };
+
+    window.closeStudentStageModal = function() {
+        closeDurationRoller();
+        const modalEl = document.getElementById('studentStageDetailModal');
+        if (modalEl) {
+            modalEl.style.display = 'none';
+        }
+        document.body.style.overflow = '';
+    };
+
+    // Load previous history asynchronously for the stage modal
+    function loadStageModalHistory(applinano, phone) {
+        const list = document.getElementById('stageModalHistoryList');
+        const countEl = document.getElementById('stageModalHistoryCount');
+        if (!list) return;
+
+        const targetAppli = (applinano && applinano !== '-' && applinano !== '0') ? applinano : '0';
+        const cleanPhone = (phone && phone !== '-' && phone !== '0') ? phone : '';
+        const url = `/leads/${encodeURIComponent(targetAppli)}/history?phone=${encodeURIComponent(cleanPhone)}`;
+
+        fetch(url, { headers: { 'Accept': 'application/json' } })
+            .then(res => res.ok ? res.json() : null)
+            .then(data => {
+                if (!data || !data.success || !Array.isArray(data.history) || data.history.length === 0) {
+                    list.innerHTML = '<div style="font-size: 0.75rem; color: #94a3b8; font-style: italic; padding: 0.4rem 0;">No previous history records logged for this candidate.</div>';
+                    if (countEl) countEl.textContent = '0';
+                    return;
+                }
+
+                if (countEl) countEl.textContent = String(data.history.length);
+                list.innerHTML = data.history.map(item => `
+                    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.55rem 0.8rem; font-size: 0.76rem; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
+                            <span style="font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 5px;">
+                                <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #2563eb;"></span>
+                                ${escapeHistoryHtml(item.stage_name)}
+                            </span>
+                            <span style="font-size: 0.7rem; color: #64748b; font-family: 'JetBrains Mono', monospace;">
+                                ${escapeHistoryHtml(item.stage_calltime)} &bull; ${escapeHistoryHtml(item.stage_call_duration)}
+                            </span>
+                        </div>
+                        <div style="margin-top: 0.25rem; color: #475569; font-size: 0.73rem;">
+                            <strong>Person:</strong> ${escapeHistoryHtml(item.stage_callperson)}${item.stage_remark ? ` &nbsp;|&nbsp; <strong>Remarks:</strong> ${escapeHistoryHtml(item.stage_remark)}` : ''}
+                        </div>
+                    </div>
+                `).join('');
+            })
+            .catch(() => {
+                list.innerHTML = '<div style="font-size: 0.75rem; color: #94a3b8; font-style: italic; padding: 0.4rem 0;">No history records available.</div>';
+                if (countEl) countEl.textContent = '0';
+            });
+    }
+
+    // Save stage update from inside the interactive stage modal
+    window.saveStageModalUpdate = function(leadKey, stageName) {
+        const student = window.currentModalStudentData;
+        if (!student) return;
+
+        const callPersonVal = document.getElementById('stageModalCallPerson')?.value || 'Student / Candidate';
+        const callTimeVal = document.getElementById('stageModalCallTime')?.value || '';
+        const callDurationVal = document.getElementById('stageModalCallDuration')?.value || '5 mins';
+        const remarksVal = document.getElementById('stageModalRemarks')?.value || '';
+
+        const targetAppli = (student.appliNo && student.appliNo !== '-' && student.appliNo !== '0') 
+            ? student.appliNo 
+            : (student.phone || leadKey);
+
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') 
+            || document.querySelector('input[name="_token"]')?.value;
+
+        const btn = event?.currentTarget || document.activeElement;
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<span>Saving...</span>';
+        }
+
+        fetch(`/leads/${encodeURIComponent(targetAppli)}/update-stage`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                stage_name: stageName,
+                stage_callperson: callPersonVal,
+                stage_calltime: callTimeVal,
+                call_duration: callDurationVal,
+                remarks: remarksVal
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                if (typeof showToast === 'function') {
+                    showToast(`✓ ${stageName} saved successfully!`);
+                }
+                closeStudentStageModal();
+                if (typeof fetchLeadsTable === 'function') {
+                    fetchLeadsTable(1, false);
+                } else {
+                    window.location.reload();
+                }
+            } else {
+                if (typeof showToast === 'function') {
+                    showToast(data.message || 'Update failed', true);
+                } else {
+                    alert(data.message || 'Update failed');
+                }
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<span>Save Stage Status</span>';
+                }
+            }
+        })
+        .catch(err => {
+            console.error('Error saving stage status:', err);
+            if (typeof showToast === 'function') {
+                showToast('Network error updating stage.', true);
+            }
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<span>Save Stage Status</span>';
+            }
+        });
+    };
 </script>
 </body>
 </html>

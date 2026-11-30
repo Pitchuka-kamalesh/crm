@@ -346,6 +346,11 @@ class LeadsController extends Controller
             })->all();
             $stageEligibilityMap = TelecallerService::getStageEligibilityMap($pageApplinos);
 
+            $studentByAppli = collect();
+            $studentByPhone = collect();
+            $latestTaskByPhone = collect();
+            $latestTaskByAppli = collect();
+
             try {
                 $pagePhones = $leads->getCollection()
                     ->pluck('phoneno')
@@ -358,6 +363,22 @@ class LeadsController extends Controller
                     array_map(fn ($v) => trim((string) $v), $pageApplinos),
                     fn (string $v) => $v !== '' && $v !== '0'
                 )));
+
+                if (!empty($cleanApplinos) || !empty($pagePhones)) {
+                    $pageStudents = CrmStudentRegistration::with([
+                        'personalInfo', 'academicDetails', 'payDetail', 'uploads', 'examSchedule', 'program', 'branch', 'campus', 'receipt'
+                    ])->where(function ($q) use ($cleanApplinos, $pagePhones) {
+                        if (!empty($cleanApplinos)) {
+                            $q->whereIn('applinano', $cleanApplinos);
+                        }
+                        if (!empty($pagePhones)) {
+                            $q->orWhereIn('phoneno', $pagePhones);
+                        }
+                    })->get();
+
+                    $studentByAppli = $pageStudents->keyBy('applinano');
+                    $studentByPhone = $pageStudents->keyBy('phoneno');
+                }
 
                 if (!empty($pagePhones) || !empty($cleanApplinos)) {
                     $pageTasks = TelecallerLeadTask::where(function ($q) use ($pagePhones, $cleanApplinos) {
@@ -373,7 +394,7 @@ class LeadsController extends Controller
 
                     $latestTasks = $pageTasks->groupBy('applino');
 
-                    $stageNames = ['Telecaller Stage', 'Register Form', 'Payment Stage', 'Personal Details', 'Academic Details'];
+                    $stageNames = ['Telecaller Stage', 'Register Form', 'Register Form completed', 'Payment Stage', 'Payment Stage completed', 'Fee Payment completed', 'Personal Details', 'Personal Details completed', 'Academic Details', 'Academic Info completed'];
                     $stageTasks = $pageTasks->filter(fn ($t) => in_array(trim((string) $t->stage_name), $stageNames, true));
 
                     $latestStageTasksByPhone = $stageTasks
@@ -384,6 +405,9 @@ class LeadsController extends Controller
                         ->filter(fn ($t) => !empty($t->applino) && $t->applino !== '0')
                         ->unique('applino')
                         ->keyBy('applino');
+
+                    $latestTaskByPhone = $pageTasks->filter(fn ($t) => !empty($t->phoneno))->unique('phoneno')->keyBy('phoneno');
+                    $latestTaskByAppli = $pageTasks->filter(fn ($t) => !empty($t->applino) && $t->applino !== '0')->unique('applino')->keyBy('applino');
                 }
             } catch (\Throwable $e) {}
         }
@@ -396,6 +420,10 @@ class LeadsController extends Controller
                 'latestTasks',
                 'latestStageTasksByPhone',
                 'latestStageTasksByAppli',
+                'latestTaskByPhone',
+                'latestTaskByAppli',
+                'studentByAppli',
+                'studentByPhone',
                 'activeTab',
                 'stageEligibilityMap',
                 'examScheduledPhones',
@@ -444,6 +472,10 @@ class LeadsController extends Controller
             'latestTasks',
             'latestStageTasksByPhone',
             'latestStageTasksByAppli',
+            'latestTaskByPhone',
+            'latestTaskByAppli',
+            'studentByAppli',
+            'studentByPhone',
             'stageEligibilityMap',
             'availablePrograms',
             'availableRoles',
