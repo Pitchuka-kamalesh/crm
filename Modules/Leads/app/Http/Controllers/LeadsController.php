@@ -403,8 +403,13 @@ class LeadsController extends Controller
             ));
         }
 
-        // Telecallers list (Role 4 in roles_assigned / employees)
-        $telecallers = TelecallerService::getTelecallers();
+        // Telecallers list (Role 4 in roles_assigned / employees) with 10K bucket stats
+        $telecallers = TelecallerService::getTelecallersWithBucketStats();
+        $maxBucketLimit = TelecallerService::MAX_BUCKET_CAPACITY;
+        $totalBucketCapacity = $telecallers->count() * $maxBucketLimit;
+        $totalCurrentAssigned = $telecallers->sum('assigned_count');
+        $totalRemainingBucketCapacity = max(0, $totalBucketCapacity - $totalCurrentAssigned);
+
         $availablePrograms = Program::orderBy('program_short_name')->get();
 
         // Available roles for switcher (strictly user's assigned roles from DB)
@@ -431,6 +436,10 @@ class LeadsController extends Controller
             'followupsScheduled',
             'converted',
             'telecallers',
+            'totalBucketCapacity',
+            'totalCurrentAssigned',
+            'totalRemainingBucketCapacity',
+            'maxBucketLimit',
             'dbAllocations',
             'latestTasks',
             'latestStageTasksByPhone',
@@ -804,6 +813,58 @@ class LeadsController extends Controller
                 ], 500);
             }
             return redirect()->back()->with('error', 'Auto allocation failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Automatically allocate unallocated queue leads across telecallers in ASC round-robin sequence (15s automated loop).
+     */
+    public function autoAllocateQueue(Request $request): \Illuminate\Http\JsonResponse
+    {
+        @ini_set('max_execution_time', '300');
+        @set_time_limit(300);
+        @ini_set('memory_limit', '1024M');
+
+        try {
+            $unallocatedCount = Lead::where(function ($q) {
+                $q->whereNull('empcode')->orWhere('empcode', '0');
+            })->count();
+
+            if ($unallocatedCount <= 0) {
+                return response()->json([
+                    'success' => true,
+                    'allocated_count' => 0,
+                    'unallocated_count' => 0,
+                    'message' => 'No unallocated leads pending in queue.',
+                    'metrics' => TelecallerService::getMetrics(),
+                    'telecallers' => TelecallerService::getTelecallersWithBucketStats(),
+                ]);
+            }
+
+            // In the 15-second background loop, allocate incoming batch (up to 100 leads per tick to keep web requests ultra-fast)
+            $batchSize = (int) $request->input('batch_size', 100);
+            $countToTake = min($unallocatedCount, $batchSize);
+
+            // Execute ASC round-robin allocation for pending unallocated leads
+            $res = TelecallerService::autoAllocateRoundRobin(
+                $countToTake,
+                auth()->user()?->usercode ?? 'AUTO_15S',
+                $request->ip() ?: '127.0.0.1'
+            );
+
+            $res['unallocated_count'] = Lead::where(function ($q) {
+                $q->whereNull('empcode')->orWhere('empcode', '0');
+            })->count();
+            $res['telecallers'] = TelecallerService::getTelecallersWithBucketStats();
+
+            return response()->json($res);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('LeadsController autoAllocateQueue error: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Auto queue allocation failed: ' . $e->getMessage(),
+                'allocated_count' => 0,
+            ], 500);
         }
     }
 

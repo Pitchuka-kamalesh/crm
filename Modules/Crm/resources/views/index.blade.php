@@ -1662,65 +1662,16 @@
             @elseif(($activeTab ?? '') === 'couponinfo')
                 <!-- TAB: COUPON INFO (PAYMENT & COUPON TRACKING) -->
 
-                <!-- 1. EARLY BIRD COUPON TIERS STATUS STRIP (finance.couponinfo) -->
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
-                    @php
-                        $tiers = [
-                            ['code' => '27EARLYB100', 'name' => 'Tier 1 (First 100 Members)', 'range' => '0 - 100', 'total' => 100, 'discount' => 5000],
-                            ['code' => '27EARLYB200', 'name' => 'Tier 2 (Next 200 Members)', 'range' => '100 - 300', 'total' => 200, 'discount' => 3000],
-                            ['code' => '27EARLYB500', 'name' => 'Tier 3 (Next 500 Members)', 'range' => '300 - 800', 'total' => 500, 'discount' => 2000],
-                            ['code' => '27EARLYB50',  'name' => 'Tier 4 (Reserve 50 Members)', 'range' => '800 - 850', 'total' => 50, 'discount' => 1000],
-                        ];
-                    @endphp
-
-                    @foreach($tiers as $t)
-                        @php
-                            $batchObj = $couponBatches->firstWhere('couponsno', $t['code']);
-                            $curr = $batchObj ? $batchObj->coupcurrcount : 0;
-                            $tot = $batchObj ? $batchObj->coupcount : $t['total'];
-                            $isComplete = ($curr >= $tot);
-                            $isActive = !$isComplete && ($loop->first || ($tiers[$loop->index - 1] ?? null) && ($couponBatches->firstWhere('couponsno', $tiers[$loop->index - 1]['code'])->coupcurrcount ?? 0) >= ($couponBatches->firstWhere('couponsno', $tiers[$loop->index - 1]['code'])->coupcount ?? 1));
-                        @endphp
-                        <div style="background: #ffffff; border: 1.5px solid {{ $isActive ? '#10b981' : ($isComplete ? '#cbd5e1' : '#e2e8f0') }}; border-radius: 12px; padding: 1rem; position: relative; box-shadow: {{ $isActive ? '0 4px 12px rgba(16, 185, 129, 0.15)' : 'none' }};">
-                            @if($isActive)
-                                <span style="position: absolute; top: 8px; right: 8px; background: #10b981; color: #fff; font-size: 0.68rem; font-weight: 700; padding: 2px 6px; border-radius: 4px;">● ACTIVE</span>
-                            @elseif($isComplete)
-                                <span style="position: absolute; top: 8px; right: 8px; background: #94a3b8; color: #fff; font-size: 0.68rem; font-weight: 700; padding: 2px 6px; border-radius: 4px;">COMPLETED</span>
-                            @else
-                                <span style="position: absolute; top: 8px; right: 8px; background: #e2e8f0; color: #64748b; font-size: 0.68rem; font-weight: 700; padding: 2px 6px; border-radius: 4px;">UPCOMING</span>
-                            @endif
-
-                            <div style="font-size: 0.75rem; color: #64748b; font-weight: 700; text-transform: uppercase;">{{ $t['name'] }}</div>
-                            <div style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin: 4px 0; font-family: 'JetBrains Mono', monospace;">{{ $t['code'] }}</div>
-                            <div style="font-size: 0.8rem; color: #059669; font-weight: 700; margin-bottom: 6px;">- ₹ {{ number_format($t['discount']) }} Concession</div>
-                            
-                            <!-- Progress Bar -->
-                            <div style="height: 6px; background: #f1f5f9; border-radius: 999px; overflow: hidden; margin-top: 6px;">
-                                <div style="height: 100%; width: {{ $tot > 0 ? min(100, round(($curr / $tot) * 100)) : 0 }}%; background: {{ $isComplete ? '#94a3b8' : '#10b981' }};"></div>
-                            </div>
-                            <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: #64748b; margin-top: 4px;">
-                                <span>Claimed: <strong>{{ $curr }}</strong> / {{ $tot }}</span>
-                                <span>Members: {{ $t['range'] }}</span>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-
                 <!-- 2. COUPON MANAGEMENT & APPLICANTS LEDGER -->
                 <div class="content-card">
                     <div class="card-header-bar" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
                         <div>
                             <div class="card-title" style="display: flex; align-items: center; gap: 7px;">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--theme-accent, #2563eb);"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="13" y1="5" x2="13" y2="19" stroke-dasharray="2"/></svg>
-                                <span>Coupon Management &amp; Fee Concessions Ledger (finance.couponinfo)</span>
+                                <span>Student Personal Coupon Generation</span>
                             </div>
-                            <div class="card-subtitle">Manage Default Early Bird Tiers (up to 800 members) and Personal Coupons (Derived from 8 Digits of Application No + P1 Suffix, e.g. 27000005P1)</div>
+                            <div class="card-subtitle">Manage candidate personal fee concessions (stored in finance.couponinfo_personal)</div>
                         </div>
-                        <button type="button" class="btn-action-sm btn-verify" onclick="openPersonalCouponModal()" style="height: 40px; padding: 0 1.25rem; font-size: 0.85rem; font-weight: 700; color: #ffffff; border: none; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="13" y1="5" x2="13" y2="19" stroke-dasharray="2"/></svg>
-                            <span>Generate Personal Coupon (e.g. 27000005P1)</span>
-                        </button>
                     </div>
                     <!-- Search Toolbar with Live Search -->
                     <div style="padding: 1.25rem 1.5rem; background: #ffffff; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
@@ -1772,7 +1723,8 @@
 
                                         // Lookup real payment details or calculate
                                         $payRecord = $payDetails->get($appliNo);
-                                        $persCouponObj = $personalCoupons->get($appliNo)
+                                        $persCouponObj = ($personalCouponsByAppli->get($appliNo) ?? null)
+                                            ?? $personalCoupons->firstWhere('applino', $appliNo)
                                             ?? $personalCoupons->firstWhere('couponsno', $expectedPersonalCode)
                                             ?? $personalCoupons->first(fn($c) => !empty($c->couponsno) && str_contains($c->couponsno, $last7))
                                             ?? $personalCoupons->firstWhere('couponsno', $last8);
@@ -1859,22 +1811,24 @@
                                         </td>
                                         <td style="text-align: center;">
                                             <div style="display: flex; gap: 6px; justify-content: center;">
-                                                <button type="button" 
-                                                        class="btn-action-sm btn-verify" 
-                                                        onclick="openPaymentWizard(this)" 
-                                                        data-payload="{{ base64_encode(json_encode($paymentPayload)) }}"
-                                                        title="View Official Payment Receipt"
-                                                        style="height: 32px; padding: 0 12px; font-size: 0.82rem; font-weight: 700; background: #1e40af; color: #ffffff; border: none; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; box-shadow: 0 2px 4px rgba(30, 64, 175, 0.2);">
-                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-                                                    <span>Receipt</span>
-                                                </button>
-                                                @if(!$personalCoupon)
+                                                @if($personalCoupon)
                                                     <button type="button" 
-                                                            class="btn-action-sm" 
+                                                            class="btn-action-sm btn-verify" 
+                                                            onclick="openPaymentWizard(this)" 
+                                                            data-payload="{{ base64_encode(json_encode($paymentPayload)) }}"
+                                                            title="View Official Payment Receipt"
+                                                            style="height: 32px; padding: 0 14px; font-size: 0.82rem; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                                                        <span>Receipt</span>
+                                                    </button>
+                                                @else
+                                                    <button type="button" 
+                                                            class="btn-action-sm btn-verify" 
                                                             onclick="openPersonalCouponModal('{{ $appliNo }}', '{{ $expectedPersonalCode }}', '{{ $std->crmid ?? \App\Services\CrmIdService::getOrGenerateByAppli($appliNo) }}', '{{ addslashes($candidateName) }}', '{{ $programName }}')"
-                                                            style="height: 32px; width: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: #e0e7ff; color: #4338ca; border: 1px solid #c7d2fe; border-radius: 6px; cursor: pointer;"
-                                                            title="Generate Personal Coupon">
-                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="13" y1="5" x2="13" y2="19" stroke-dasharray="2"/></svg>
+                                                            title="Generate Personal Coupon"
+                                                            style="height: 32px; padding: 0 14px; font-size: 0.82rem; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="13" y1="5" x2="13" y2="19" stroke-dasharray="2"/></svg>
+                                                        <span>Coupon</span>
                                                     </button>
                                                 @endif
                                             </div>

@@ -347,6 +347,32 @@
         /* ==========================================================================
            LEADS INCHARGE TELECALLER & STEP ALLOCATION COMMAND CARD (CLEAN MODERN UI)
            ========================================================================== */
+        .btn-bucket-preset {
+            padding: 0.35rem 0.75rem;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #334155;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .btn-bucket-preset:hover {
+            background: #e0e7ff;
+            border-color: #a5b4fc;
+            color: #4338ca;
+        }
+        .btn-bucket-preset.btn-bucket-fill {
+            background: #ecfdf5;
+            border-color: #a7f3d0;
+            color: #047857;
+        }
+        .btn-bucket-preset.btn-bucket-fill:hover {
+            background: #d1fae5;
+            border-color: #6ee7b7;
+            color: #065f46;
+        }
         .allocation-command-card {
             background: #ffffff;
             border: 1px solid #e2e8f0;
@@ -355,6 +381,23 @@
             margin-bottom: 0.65rem;
             box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.04);
             transition: all 0.2s ease;
+            overflow: visible !important;
+        }
+
+        .allocation-single-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 0.75rem;
+            width: 100%;
+            flex-wrap: nowrap;
+        }
+
+        .incharge-action-btn-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            flex-shrink: 0;
+            white-space: nowrap;
         }
 
         .incharge-header-wrap {
@@ -1887,20 +1930,20 @@
 
             <!-- LEADS INCHARGE ALLOCATION CONTROL PANEL (Shown on Leads Allocation tab) -->
             @if($activeTab === 'allocation')
-                <div class="allocation-command-card" style="padding: 0.65rem 0.95rem; margin-bottom: 0.65rem;">
-                    <!-- Single-line form: Select Telecaller, Allocation Target, Allocate, Auto Allocate, Download -->
+                <div class="allocation-command-card" style="padding: 0.65rem 0.85rem; margin-bottom: 0.65rem; overflow: visible !important;">
+                    <!-- Single-line form: Select Telecaller, Allocation Target, Allocate, Auto Allocate, 15s Engine, Download -->
                     <form id="leadInchargeAllotForm" onsubmit="event.preventDefault(); openAllocateConfirmModal();" style="margin: 0; padding: 0; width: 100%;">
-                        <div style="display: flex; align-items: flex-end; gap: 0.85rem; width: 100%; flex-wrap: wrap;">
+                        <div class="allocation-single-row" style="display: flex; align-items: flex-end; gap: 0.75rem; width: 100%; flex-wrap: nowrap;">
                             <!-- 1. Select Telecaller -->
-                            <div style="flex: 1 1 240px; min-width: 200px;">
-                                <label for="inchargeTelecallerSelect" class="incharge-label" style="font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem; display: block;">
+                            <div style="flex: 1 1 220px; min-width: 170px;">
+                                <label for="inchargeTelecallerSelect" class="incharge-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem; display: block; white-space: nowrap;">
                                     <span>Select Telecaller<span class="required-dot" style="color: #ef4444; margin-left: 2px;">*</span></span>
                                 </label>
                                 <div class="custom-select-container" id="customTelecallerDropdown">
                                     <select id="inchargeTelecallerSelect" style="position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0;" required>
-                                        <option value="">-- Choose Telecaller --</option>
+                                        <option value="" data-assigned="0">-- Choose Telecaller --</option>
                                         @foreach($telecallers as $tc)
-                                            <option value="{{ $tc->emp_code }}">
+                                            <option value="{{ $tc->emp_code }}" data-assigned="{{ $tc->assigned_count ?? 0 }}">
                                                 {{ $tc->full_name }} ({{ $tc->emp_code }})
                                             </option>
                                         @endforeach
@@ -1921,18 +1964,17 @@
                                             <span>-- Choose Telecaller --</span>
                                         </div>
                                         @foreach($telecallers as $tc)
-                                            <div class="custom-select-option" data-value="{{ $tc->emp_code }}" onclick="selectCustomOption('inchargeTelecallerSelect', '{{ $tc->emp_code }}', '{{ addslashes($tc->full_name) }} ({{ $tc->emp_code }})', 'customTelecallerDropdown')">
+                                            <div class="custom-select-option" data-value="{{ $tc->emp_code }}" data-assigned="{{ $tc->assigned_count ?? 0 }}" onclick="selectCustomOption('inchargeTelecallerSelect', '{{ $tc->emp_code }}', '{{ addslashes($tc->full_name) }}', 'customTelecallerDropdown')">
                                                 <span class="option-name">{{ $tc->full_name }}</span>
-                                                <span class="option-badge">{{ $tc->emp_code }}</span>
                                             </div>
                                         @endforeach
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- 2. Allocation Target with bucket sizes 100, 300, 500, 1000 -->
-                            <div style="flex: 1 1 240px; min-width: 200px;">
-                                <label for="inchargeTargetSelect" class="incharge-label" style="font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem; display: block;">
+                            <!-- 2. Allocation Target -->
+                            <div style="flex: 1 1 220px; min-width: 170px;">
+                                <label for="inchargeTargetSelect" class="incharge-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem; display: block; white-space: nowrap;">
                                     <span>Allocation Target<span class="required-dot" style="color: #ef4444; margin-left: 2px;">*</span></span>
                                 </label>
                                 <div class="custom-select-container" id="customTargetDropdown">
@@ -1941,7 +1983,11 @@
                                         <option value="100">Bucket: 100 Leads</option>
                                         <option value="300">Bucket: 300 Leads</option>
                                         <option value="500">Bucket: 500 Leads</option>
-                                        <option value="1000">Bucket: 1000 Leads</option>
+                                        <option value="1000">Bucket: 1,000 Leads</option>
+                                        <option value="2500">Bucket: 2,500 Leads</option>
+                                        <option value="5000">Bucket: 5,000 Leads</option>
+                                        <option value="10000">Bucket: 10,000 Leads</option>
+                                        <option value="fill_bucket">Fill Remaining Leads</option>
                                         <option value="unallocated">All Unallocated Leads</option>
                                     </select>
                                     <button type="button" class="custom-select-trigger" id="customTargetTrigger" onclick="toggleCustomDropdown('customTargetDropdown')">
@@ -1971,8 +2017,20 @@
                                         <div class="custom-select-option" data-value="500" onclick="selectCustomOption('inchargeTargetSelect', '500', 'Bucket: 500 Leads', 'customTargetDropdown')">
                                             <span>Bucket: 500 Leads</span>
                                         </div>
-                                        <div class="custom-select-option" data-value="1000" onclick="selectCustomOption('inchargeTargetSelect', '1000', 'Bucket: 1000 Leads', 'customTargetDropdown')">
-                                            <span>Bucket: 1000 Leads</span>
+                                        <div class="custom-select-option" data-value="1000" onclick="selectCustomOption('inchargeTargetSelect', '1000', 'Bucket: 1,000 Leads', 'customTargetDropdown')">
+                                            <span>Bucket: 1,000 Leads</span>
+                                        </div>
+                                        <div class="custom-select-option" data-value="2500" onclick="selectCustomOption('inchargeTargetSelect', '2500', 'Bucket: 2,500 Leads', 'customTargetDropdown')">
+                                            <span>Bucket: 2,500 Leads</span>
+                                        </div>
+                                        <div class="custom-select-option" data-value="5000" onclick="selectCustomOption('inchargeTargetSelect', '5000', 'Bucket: 5,000 Leads', 'customTargetDropdown')">
+                                            <span>Bucket: 5,000 Leads</span>
+                                        </div>
+                                        <div class="custom-select-option" data-value="10000" onclick="selectCustomOption('inchargeTargetSelect', '10000', 'Bucket: 10,000 Leads', 'customTargetDropdown')">
+                                            <span>Bucket: 10,000 Leads</span>
+                                        </div>
+                                        <div class="custom-select-option" data-value="fill_bucket" onclick="selectCustomOption('inchargeTargetSelect', 'fill_bucket', 'Fill Remaining Leads', 'customTargetDropdown')">
+                                            <span>Fill Remaining Leads</span>
                                         </div>
                                         <div class="custom-select-option" data-value="unallocated" onclick="selectCustomOption('inchargeTargetSelect', 'unallocated', 'All Unallocated Leads', 'customTargetDropdown')">
                                             <span>All Unallocated Leads</span>
@@ -1981,8 +2039,8 @@
                                 </div>
                             </div>
 
-                            <!-- 3. Action Buttons: Allocate, Auto Allocate, Download -->
-                            <div class="incharge-action-btn-group" style="flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px;">
+                            <!-- 3. Action Buttons: Allocate, Auto Allocate, 15s Engine, Download -->
+                            <div class="incharge-action-btn-group" style="flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px; margin-bottom: 1px; white-space: nowrap;">
                                 <button type="submit" id="btnInchargeAllot" class="btn-palette-action btn-palette-allocate" title="Allocate selected or bucket leads to chosen telecaller">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
@@ -1997,6 +2055,10 @@
                                     </svg>
                                     <span>Auto Allocate</span>
                                 </button>
+                                <span id="autoAllocateEngineStatus" title="15-Second Auto Allocation Engine actively distributes incoming leads sequentially in ASC round-robin" style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 700; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 5px 10px; border-radius: 9999px; white-space: nowrap;">
+                                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #10b981; display: inline-block;"></span>
+                                    15s Active
+                                </span>
                                 <button type="button" id="btnDownloadLeadsTrigger" onclick="openLeadDownloadModal()" class="btn-palette-action btn-palette-download" title="Download Leads in PDF or Excel format">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -3042,7 +3104,7 @@
 
 <!-- ================= AUTO ALLOCATE MODAL WIDGET ================= -->
 <div class="wizard-overlay" id="autoAllocateModal" onclick="if(event.target.id==='autoAllocateModal') closeAutoAllocateModal()">
-    <div class="wizard-modal-box" style="max-width: 540px; border-radius: 14px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);">
+    <div class="wizard-modal-box" style="max-width: 580px; border-radius: 14px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);">
         <div class="wizard-modal-header" style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); padding: 1.15rem 1.5rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1);">
             <div style="display: flex; align-items: center; gap: 10px;">
                 <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; color: #fff;">
@@ -3051,25 +3113,35 @@
                     </svg>
                 </div>
                 <div>
-                    <div class="candidate-header-name" style="color: #ffffff; font-size: 1.05rem; font-weight: 700;">Auto Allocate Leads</div>
-                    <div class="candidate-header-sub" style="color: #c7d2fe; font-size: 0.76rem;">Sequential Round-Robin Distribution Engine</div>
+                    <div class="candidate-header-name" style="color: #ffffff; font-size: 1.05rem; font-weight: 700;">Auto Allocate Leads (10K Bucket Engine)</div>
+                    <div class="candidate-header-sub" style="color: #c7d2fe; font-size: 0.76rem;">Sequential Round-Robin Distribution with 10,000 Capacity Limit per Employee</div>
                 </div>
             </div>
             <button type="button" class="btn-close-modal" onclick="closeAutoAllocateModal()" title="Close" style="color: #ffffff; opacity: 0.8; font-size: 1.25rem;">✕</button>
         </div>
         
         <form id="autoAllocateForm" onsubmit="event.preventDefault(); executeAutoAllocate();" style="padding: 1.4rem 1.6rem; background: #ffffff;">
-            <!-- Summary stats row -->
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.85rem 1rem; text-align: center;">
-                    <div style="font-size: 0.74rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; margin-bottom: 4px;">Total Telecallers</div>
-                    <div style="font-size: 1.5rem; font-weight: 800; color: #1e293b; line-height: 1.2;" id="autoModalTelecallerCount">{{ $telecallers->count() }}</div>
-                    <div style="font-size: 0.72rem; color: #10b981; font-weight: 600; margin-top: 3px;">Active & Ready</div>
+            <!-- Summary stats row (4 cards) -->
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.65rem; margin-bottom: 1.15rem;">
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 0.65rem 0.5rem; text-align: center;">
+                    <div style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 2px;">Telecallers</div>
+                    <div style="font-size: 1.25rem; font-weight: 800; color: #1e293b; line-height: 1.2;" id="autoModalTelecallerCount">{{ $telecallers->count() }}</div>
+                    <div style="font-size: 0.66rem; color: #10b981; font-weight: 600;">Active</div>
                 </div>
-                <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 0.85rem 1rem; text-align: center;">
-                    <div style="font-size: 0.74rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #3b82f6; margin-bottom: 4px;">Available To Allocate</div>
-                    <div style="font-size: 1.5rem; font-weight: 800; color: #1d4ed8; line-height: 1.2;" id="autoModalAvailableCount">{{ $unallocatedCount }}</div>
-                    <div style="font-size: 0.72rem; color: #64748b; margin-top: 3px;">Unallocated Leads</div>
+                <div style="background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 9px; padding: 0.65rem 0.5rem; text-align: center;">
+                    <div style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: #7c3aed; margin-bottom: 2px;">Max Bucket</div>
+                    <div style="font-size: 1.25rem; font-weight: 800; color: #6d28d9; line-height: 1.2;">10,000</div>
+                    <div style="font-size: 0.66rem; color: #7c3aed; font-weight: 600;">Per Employee</div>
+                </div>
+                <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 9px; padding: 0.65rem 0.5rem; text-align: center;">
+                    <div style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: #059669; margin-bottom: 2px;">Bucket Slots</div>
+                    <div style="font-size: 1.25rem; font-weight: 800; color: #047857; line-height: 1.2;" id="autoModalAvailableCapacity">{{ number_format($totalRemainingBucketCapacity ?? 0) }}</div>
+                    <div style="font-size: 0.66rem; color: #059669; font-weight: 600;">Available</div>
+                </div>
+                <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 9px; padding: 0.65rem 0.5rem; text-align: center;">
+                    <div style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: #2563eb; margin-bottom: 2px;">In Queue</div>
+                    <div style="font-size: 1.25rem; font-weight: 800; color: #1d4ed8; line-height: 1.2;" id="autoModalAvailableCount">{{ $unallocatedCount ?? 0 }}</div>
+                    <div style="font-size: 0.66rem; color: #2563eb; font-weight: 600;">Unallocated</div>
                 </div>
             </div>
 
@@ -3077,8 +3149,10 @@
             @php
                 $nextName = $nextTelecallerInfo['next_telecaller']?->full_name ?? ($nextTelecallerInfo['next_telecaller']?->emp_code ?? 'None');
                 $nextCode = $nextTelecallerInfo['next_telecaller']?->emp_code ?? '';
+                $nextRemaining = $nextTelecallerInfo['next_telecaller']?->bucket_remaining ?? 10000;
+                $maxAllocatable = min($unallocatedCount ?? 0, $totalRemainingBucketCapacity ?? 0);
             @endphp
-            <div style="background: #fdf4ff; border: 1px solid #f0abfc; border-radius: 8px; padding: 0.7rem 0.95rem; margin-bottom: 1.25rem; display: flex; align-items: center; justify-content: space-between;">
+            <div style="background: #fdf4ff; border: 1px solid #f0abfc; border-radius: 8px; padding: 0.65rem 0.95rem; margin-bottom: 1.15rem; display: flex; align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #c026d3;"></span>
                     <span style="font-size: 0.78rem; font-weight: 600; color: #86198f;">Next in Sequence:</span>
@@ -3088,10 +3162,25 @@
                 </div>
             </div>
 
+            <!-- Quick Preset Buttons -->
+            <div style="margin-bottom: 0.9rem;">
+                <label style="display: block; font-size: 0.73rem; font-weight: 700; color: #475569; margin-bottom: 0.35rem; text-transform: uppercase; letter-spacing: 0.5px;">
+                    Quick Bucket Size Presets:
+                </label>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    <button type="button" class="btn-bucket-preset" onclick="setAutoAllocatePreset(500)">+500</button>
+                    <button type="button" class="btn-bucket-preset" onclick="setAutoAllocatePreset(1000)">+1,000</button>
+                    <button type="button" class="btn-bucket-preset" onclick="setAutoAllocatePreset(2500)">+2,500</button>
+                    <button type="button" class="btn-bucket-preset" onclick="setAutoAllocatePreset(5000)">+5,000</button>
+                    <button type="button" class="btn-bucket-preset" onclick="setAutoAllocatePreset(10000)">+10,000 (10K)</button>
+                    <button type="button" class="btn-bucket-preset btn-bucket-fill" onclick="setAutoAllocatePreset('max')">⚡ Fill Buckets (Max {{ number_format($maxAllocatable) }})</button>
+                </div>
+            </div>
+
             <!-- Input to specify count to allocate -->
-            <div style="margin-bottom: 1.25rem;">
+            <div style="margin-bottom: 1.15rem;">
                 <label for="autoAllocateCountInput" style="display: block; font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 0.4rem;">
-                    Number of Students to Allocate <span class="required-dot">*</span>
+                    Number of Students to Allocate <span class="required-dot" style="color: #ef4444;">*</span>
                 </label>
                 <div style="position: relative;">
                     <input 
@@ -3099,21 +3188,38 @@
                         id="autoAllocateCountInput" 
                         name="count" 
                         min="1" 
-                        max="{{ $unallocatedCount }}" 
-                        placeholder="Enter number (Max {{ $unallocatedCount }})" 
+                        max="{{ $maxAllocatable }}" 
+                        placeholder="Enter number (Max {{ number_format($maxAllocatable) }})" 
                         class="incharge-input incharge-input-no-icon" 
                         style="height: 42px; font-size: 0.92rem; font-weight: 600; padding: 0.5rem 0.85rem; border: 2px solid #cbd5e1; border-radius: 8px; width: 100%; box-sizing: border-box;"
                         required
                         oninput="validateAutoAllocateInput(this)"
                     >
-                    <button type="button" onclick="document.getElementById('autoAllocateCountInput').value = {{ $unallocatedCount }}; validateAutoAllocateInput(document.getElementById('autoAllocateCountInput'));" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 0.72rem; font-weight: 700; background: #e0e7ff; color: #4338ca; border: none; border-radius: 5px; padding: 4px 8px; cursor: pointer;">
-                        MAX
+                    <button type="button" onclick="setAutoAllocatePreset('max');" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 0.72rem; font-weight: 700; background: #e0e7ff; color: #4338ca; border: none; border-radius: 5px; padding: 4px 8px; cursor: pointer;">
+                        MAX ({{ number_format($maxAllocatable) }})
                     </button>
                 </div>
                 <div id="autoAllocateValidationMsg" style="font-size: 0.75rem; color: #64748b; margin-top: 5px;">
-                    Enter a count between 1 and {{ $unallocatedCount }}. Leads are distributed sequentially in continuous round-robin fashion.
+                    Enter a count between 1 and {{ number_format($maxAllocatable) }}. Leads are distributed sequentially in continuous round-robin fashion, capping each telecaller at 10,000 leads.
                 </div>
             </div>
+
+            <!-- Telecaller Buckets Breakdown Drawer -->
+            <details style="margin-bottom: 1.15rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.76rem;">
+                <summary style="font-weight: 700; color: #334155; cursor: pointer; user-select: none;">
+                    View Telecaller Bucket Statuses ({{ $telecallers->count() }} Employees)
+                </summary>
+                <div style="max-height: 160px; overflow-y: auto; margin-top: 0.5rem; display: flex; flex-direction: column; gap: 4px;">
+                    @foreach($telecallers as $tc)
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 6px; background: #ffffff; border: 1px solid #f1f5f9; border-radius: 6px;">
+                            <span style="font-weight: 600; color: #1e293b;">{{ $tc->full_name }} ({{ $tc->emp_code }})</span>
+                            <span style="font-size: 0.72rem; font-weight: 700; color: #059669;">
+                                {{ number_format($tc->assigned_count ?? 0) }} Assigned
+                            </span>
+                        </div>
+                    @endforeach
+                </div>
+            </details>
 
             <!-- Live distribution preview -->
             <div id="autoAllocatePreviewBox" style="display: none; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 0.7rem 0.85rem; margin-bottom: 1.25rem; font-size: 0.78rem; color: #334155;">
@@ -3131,6 +3237,11 @@
                         <path d="M12 2a10 10 0 0 1 10 10"></path>
                     </svg>
                     <span id="autoAllocateBtnText">Allocate Leads Now</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
                 </button>
             </div>
         </form>
@@ -3825,6 +3936,25 @@
         }
     }
 
+    function setAutoAllocatePreset(val) {
+        const input = document.getElementById('autoAllocateCountInput');
+        const maxAvail = parseInt(input?.getAttribute('max') || '0', 10);
+        if (!input) return;
+        if (val === 'max') {
+            input.value = maxAvail;
+        } else {
+            input.value = Math.min(val, maxAvail);
+        }
+        validateAutoAllocateInput(input);
+    }
+
+    function updateTelecallerBucketMeter() {
+        const select = document.getElementById('inchargeTelecallerSelect');
+        const meter = document.getElementById('telecallerBucketMeter');
+        if (!select || !meter) return;
+        meter.style.display = 'none';
+    }
+
     function validateAutoAllocateInput(input) {
         const max = parseInt(input.getAttribute('max') || '0', 10);
         const val = parseInt(input.value || '0', 10);
@@ -3845,7 +3975,7 @@
         } else if (val > max) {
             if (msg) {
                 msg.style.color = '#ef4444';
-                msg.textContent = `Count cannot exceed the ${max} unallocated leads available.`;
+                msg.textContent = `Count cannot exceed ${max.toLocaleString()} (the remaining capacity of 10K buckets across active telecallers).`;
             }
             if (btn) btn.disabled = true;
             if (preview) preview.style.display = 'none';
@@ -3853,19 +3983,12 @@
         } else {
             if (msg) {
                 msg.style.color = '#10b981';
-                msg.textContent = `✓ Ready. ${val} lead(s) will be allocated across ${telecallerCount} active telecaller(s).`;
+                msg.textContent = `✓ Ready. ${val.toLocaleString()} lead(s) will be automatically distributed across telecaller buckets (Max 10,000 leads per employee).`;
             }
             if (btn) btn.disabled = false;
 
             if (preview && previewText && telecallerCount > 0) {
-                const basePerTc = Math.floor(val / telecallerCount);
-                const remainder = val % telecallerCount;
-                let previewDesc = `<strong>Distribution Plan:</strong> Base of ${basePerTc} lead(s) per telecaller`;
-                if (remainder > 0) {
-                    previewDesc += `, plus +1 extra lead for the first ${remainder} telecaller(s) starting from next in sequence.`;
-                } else {
-                    previewDesc += ` evenly across all telecallers.`;
-                }
+                let previewDesc = `<strong>10K Bucket Engine:</strong> Distributing ${val.toLocaleString()} leads sequentially in round-robin fashion. Each active telecaller receives leads up to their 10,000 max bucket limit. Telecallers whose buckets are full (10,000 leads) are automatically skipped.`;
                 previewText.innerHTML = previewDesc;
                 preview.style.display = 'block';
             }
@@ -4241,6 +4364,7 @@
         }
 
         const telecallerText = empSelect.options[empSelect.selectedIndex]?.text || empCode;
+
         const nameEl = document.getElementById('allocConfirmTelecallerName');
         const targetEl = document.getElementById('allocConfirmTargetName');
         if (nameEl) nameEl.textContent = telecallerText;
@@ -4266,16 +4390,116 @@
         submitInchargeAllocation();
     }
 
+    // ===== LIVE 15-SECOND AUTO-ALLOCATION ENGINE =====
+    let isAutoAllocatingQueue = false;
+
+    function updateMetricsAndBuckets(data) {
+        if (!data) return;
+
+        if (data.metrics) {
+            const elTotal = document.getElementById('statTotalLeads');
+            if (elTotal && data.metrics.total_leads !== undefined) elTotal.textContent = Number(data.metrics.total_leads).toLocaleString();
+            
+            const elAssigned = document.getElementById('statAssignedLeads');
+            if (elAssigned && data.metrics.assigned_leads !== undefined) elAssigned.textContent = Number(data.metrics.assigned_leads).toLocaleString();
+
+            const elAllocInBuckets = document.getElementById('statAllocatedInBuckets');
+            if (elAllocInBuckets && data.metrics.assigned_leads !== undefined) elAllocInBuckets.textContent = Number(data.metrics.assigned_leads).toLocaleString();
+        }
+
+        if (data.unallocated_count !== undefined) {
+            const elUnalloc = document.getElementById('statUnallocatedQueue');
+            if (elUnalloc) elUnalloc.textContent = Number(data.unallocated_count).toLocaleString();
+
+            const elPending = document.getElementById('statPendingLeads');
+            if (elPending) elPending.textContent = Number(data.unallocated_count).toLocaleString();
+        }
+
+        // Dynamically update telecaller dropdown options and bucket stats
+        if (data.telecallers && Array.isArray(data.telecallers)) {
+            const sel = document.getElementById('inchargeTelecallerSelect');
+            if (sel) {
+                let totalRemainingCap = 0;
+                let totalCurrentAssigned = 0;
+
+                data.telecallers.forEach(tc => {
+                    const empCode = String(tc.emp_code);
+                    const assigned = parseInt(tc.assigned_count || '0', 10);
+                    const remaining = Math.max(0, 10000 - assigned);
+                    const isFull = assigned >= 10000;
+                    totalCurrentAssigned += assigned;
+                    totalRemainingCap += remaining;
+
+                    for (let i = 0; i < sel.options.length; i++) {
+                        if (sel.options[i].value === empCode) {
+                            sel.options[i].setAttribute('data-assigned', assigned);
+                            sel.options[i].text = `${tc.full_name} (${empCode})`;
+                            break;
+                        }
+                    }
+                });
+
+                const elAvailSlots = document.getElementById('statAvailableBucketSlots');
+                if (elAvailSlots) elAvailSlots.textContent = Number(totalRemainingCap).toLocaleString();
+
+                const elAllocInBuckets = document.getElementById('statAllocatedInBuckets');
+                if (elAllocInBuckets) elAllocInBuckets.textContent = Number(totalCurrentAssigned).toLocaleString();
+
+                updateTelecallerBucketMeter();
+            }
+        }
+    }
+
+    function triggerAutoQueueCheck() {
+        if (isAutoAllocatingQueue) return;
+        const modalOpen = document.getElementById('wizardModal')?.classList.contains('active') ||
+                          document.getElementById('allocateConfirmModal')?.classList.contains('active') ||
+                          document.getElementById('autoAllocateModal')?.classList.contains('active');
+        if (modalOpen) return;
+
+        // Perform 15s queue auto-allocation if on allocation tab or overview
+        isAutoAllocatingQueue = true;
+        fetch('{{ route("leads.autoAllocateQueue") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success && data.allocated_count > 0) {
+                showToast(`⚡ 15s Auto-Engine: Allocated ${data.allocated_count.toLocaleString()} new lead(s) equally across telecallers in 10K bucket round-robin!`, 'success');
+                fetchLeadsTable(currentPage, false);
+                updateMetricsAndBuckets(data);
+            } else {
+                if (!currentSearchTerm.trim()) {
+                    fetchLeadsTable(currentPage, false);
+                }
+            }
+        })
+        .catch(err => {
+            console.warn('15s auto-allocate check notice:', err);
+        })
+        .finally(() => {
+            isAutoAllocatingQueue = false;
+        });
+    }
+
     // Attach listeners on initial document load
     document.addEventListener('DOMContentLoaded', () => {
         attachPaginationListeners();
 
-        // Optional Live polling: check for new candidate registrations every 15 seconds
+        const empSel = document.getElementById('inchargeTelecallerSelect');
+        if (empSel) {
+            empSel.addEventListener('change', updateTelecallerBucketMeter);
+            updateTelecallerBucketMeter();
+        }
+
+        // Automatic 15-second loop: checks and distributes incoming leads across telecallers sequentially
         setInterval(() => {
-            const modalOpen = document.getElementById('wizardModal')?.classList.contains('active');
-            if (!modalOpen && !currentSearchTerm.trim()) {
-                fetchLeadsTable(currentPage, false);
-            }
+            triggerAutoQueueCheck();
         }, 15000);
     });
 

@@ -9,6 +9,8 @@ use Modules\Crm\Models\Program;
 use Modules\Crm\Models\CrmStudentRegistration;
 use Modules\Crm\Models\StudentRegistration;
 use Modules\Finance\Models\Coupous as CouponInfo;
+use Modules\Finance\Models\CouponInfoPersonal;
+use Modules\Finance\Services\CouponService;
 use Modules\Finance\Models\PayDetail;
 use Modules\Finance\Models\ReceiptDetail;
 use Modules\Leads\Models\Lead;
@@ -278,9 +280,12 @@ class CrmController extends Controller
             ];
         }
 
-        // Fetch coupon batches, personal coupons, and pay details via Eloquent
+        // Fetch coupon batches (DEFAULT only from finance.couponinfo)
         $couponBatches = CouponInfo::where('coupontype', 'DEFAULT')->orderBy('id', 'asc')->get();
-        $personalCoupons = CouponInfo::where('coupontype', 'PERSONAL')->get()->keyBy('applino');
+        // Fetch personal coupons strictly from finance.couponinfo_personal
+        CouponService::ensurePersonalCouponsSynced();
+        $personalCoupons = CouponInfoPersonal::all();
+        $personalCouponsByAppli = $personalCoupons->filter(fn($c) => !empty($c->applino))->keyBy('applino');
         $payDetails = PayDetail::all()->keyBy('applino');
 
         $kpiService = app(KpiAnalyticsService::class);
@@ -337,6 +342,7 @@ class CrmController extends Controller
             'leadAssignments',
             'couponBatches',
             'personalCoupons',
+            'personalCouponsByAppli',
             'payDetails',
             'paidAppNos',
             'kpiTotal',
