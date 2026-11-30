@@ -3,7 +3,9 @@
 namespace Modules\Finance\Services;
 
 use Modules\Finance\Models\Coupous as CouponInfo;
+use Modules\Finance\Models\CouponInfoPersonal;
 use Modules\Crm\Services\CrmIdService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class CouponService
@@ -12,6 +14,89 @@ class CouponService
      * Default Application Fee (INR).
      */
     public const DEFAULT_ADMISSION_FEE = 1200.00;
+
+    /**
+     * Ensure finance.couponinfo_personal table schema and synchronize any personal coupons.
+     * Guarantees strict separation:
+     * - finance.couponinfo carries DEFAULT coupons only
+     * - finance.couponinfo_personal carries PERSONAL coupons only
+     */
+    public static function ensurePersonalCouponsSynced(): void
+    {
+        try {
+            // 1. Ensure applino and crmid columns exist on finance.couponinfo_personal
+            try {
+                DB::statement("ALTER TABLE finance.couponinfo_personal ADD COLUMN IF NOT EXISTS applino VARCHAR(50);");
+                DB::statement("ALTER TABLE finance.couponinfo_personal ADD COLUMN IF NOT EXISTS crmid VARCHAR(50);");
+                DB::statement("ALTER TABLE finance.couponinfo ADD COLUMN IF NOT EXISTS applino VARCHAR(50);");
+                DB::statement("ALTER TABLE finance.couponinfo ADD COLUMN IF NOT EXISTS crmid VARCHAR(50);");
+            } catch (\Throwable $e) {}
+
+            // 2. Check if any PERSONAL coupons still reside in finance.couponinfo
+            $personalInDefault = DB::table('finance.couponinfo')
+                ->where(function ($q) {
+                    $q->where('coupontype', 'PERSONAL')
+                      ->orWhere('coupontype', 'personal')
+                      ->orWhere('coupontype', 2);
+                })
+                ->get();
+
+            if ($personalInDefault->isNotEmpty()) {
+                foreach ($personalInDefault as $row) {
+                    $sno = $row->couponsno;
+                    $existsInPersonal = DB::table('finance.couponinfo_personal')
+                        ->where('couponsno', $sno)
+                        ->exists();
+
+                    $applino = $row->applino ?? null;
+                    $crmid = $row->crmid ?? null;
+                    if (!$applino && preg_match('/App\s*#([A-Za-z0-9_-]+)/i', $row->couponname ?? '', $mApp)) {
+                        $applino = $mApp[1];
+                    }
+                    if (!$crmid && preg_match('/Personal Concession for\s+([A-Za-z0-9_-]+)/i', $row->couponname ?? '', $mCrm)) {
+                        $crmid = $mCrm[1];
+                    }
+
+                    if (!$existsInPersonal) {
+                        DB::table('finance.couponinfo_personal')->insert([
+                            'couponyear' => $row->couponyear ?? '2026-27',
+                            'campuscode' => $row->campuscode ?? 'VAD',
+                            'coupontype' => 'PERSONAL',
+                            'coupstartdate' => $row->coupstartdate ?? null,
+                            'couponname' => $row->couponname ?? '',
+                            'discountamount' => $row->discountamount ?? 500,
+                            'coupstdcount' => $row->coupstdcount ?? 1,
+                            'coupstatus' => $row->coupstatus ?? 'ACTIVE',
+                            'coupclosedate' => $row->coupclosedate ?? null,
+                            'log_userid' => $row->log_userid ?? 'SYSTEM',
+                            'log_ipaddress' => $row->log_ipaddress ?? '127.0.0.1',
+                            'log_timestamp' => $row->log_timestamp ?? now(),
+                            'discount' => $row->discount ?? 0.00,
+                            'couponsno' => $sno,
+                            'coupcount' => $row->coupcount ?? 1,
+                            'coupcurrcount' => $row->coupcurrcount ?? 0,
+                            'coucharcount' => $row->coucharcount ?? strlen($sno),
+                            'couponcodestart' => $row->couponcodestart ?? $sno,
+                            'currentcouponcode' => $row->currentcouponcode ?? $sno,
+                            'applino' => $applino,
+                            'crmid' => $crmid,
+                        ]);
+                    }
+                }
+
+                // Delete PERSONAL records from finance.couponinfo so couponinfo only carries DEFAULT
+                DB::table('finance.couponinfo')
+                    ->where(function ($q) {
+                        $q->where('coupontype', 'PERSONAL')
+                          ->orWhere('coupontype', 'personal')
+                          ->orWhere('coupontype', 2);
+                    })
+                    ->delete();
+            }
+        } catch (\Throwable $e) {
+            Log::warning('[CouponService] ensurePersonalCouponsSynced warning: ' . $e->getMessage());
+        }
+    }
 
     /**
      * Get the currently active tiered default / early-bird coupon via Eloquent.
@@ -83,14 +168,16 @@ class CouponService
     }
 
     /**
-     * Get personal coupon for a student based on application number via Eloquent.
+     * Get personal coupon for a student based on application number via Eloquent (finance.couponinfo_personal).
      * Looks up personal coupon by application number or formatted coupon code (e.g. 27000005P1).
      */
-    public static function getPersonalCouponForStudent(string $applino): ?CouponInfo
+    public static function getPersonalCouponForStudent(string $applino): ?CouponInfoPersonal
     {
         if (empty($applino)) {
             return null;
         }
+
+        self::ensurePersonalCouponsSynced();
 
         $applino = trim($applino);
         $formattedCode = self::formatPersonalCouponCode($applino);
@@ -100,9 +187,9 @@ class CouponService
         $eightDigits = (str_starts_with($clean, '20') && strlen($clean) === 10) ? substr($clean, 2) : $last8;
 
         try {
-            return CouponInfo::where('coupontype', 'PERSONAL')
-                ->where(function ($q) use ($formattedCode, $clean, $last7, $last8, $eightDigits, $applino) {
-                    $q->where('couponsno', $formattedCode)
+            return CouponInfoPersonal::where(function ($q) use ($formattedCode, $clean, $last7, $last8, $eightDigits, $applino) {
+                    $q->where('applino', $applino)
+                      ->orWhere('couponsno', $formattedCode)
                       ->orWhere('couponsno', $eightDigits . 'P1')
                       ->orWhere('couponsno', $eightDigits)
                       ->orWhere('couponsno', $last8)
@@ -120,13 +207,15 @@ class CouponService
     }
 
     /**
-     * Generate a personal coupon for an applicant by the CRM Incharge via Eloquent.
+     * Generate a personal coupon for an applicant by the CRM Incharge via Eloquent into finance.couponinfo_personal.
      * Enforces that the personal discount cross-checks the student's remaining amount
      * after applying the default early-bird coupon on the ₹1,200 admission fee.
      * Application number: e.g. 2027000005 -> formatted coupon: 27000005P1.
      */
     public static function generatePersonalCoupon(string $applino, float $discountAmount, string $userId = 'SYSTEM', string $ip = '127.0.0.1'): array
     {
+        self::ensurePersonalCouponsSynced();
+
         $applino = trim($applino);
         $student = CrmIdService::findStudentByAppliOrCrmId($applino);
         if ($student) {
@@ -153,10 +242,12 @@ class CouponService
             $discountAmount = $maxAllowedPersonal;
         }
 
-        // Check if personal coupon already exists for this candidate via Eloquent
-        $existing = CouponInfo::where('coupontype', 'PERSONAL')
-            ->where(function ($q) use ($couponCode, $clean, $last7, $last8, $eightDigits) {
-                $q->where('couponsno', $couponCode)
+        // Check if personal coupon already exists for this candidate in finance.couponinfo_personal
+        $existing = CouponInfoPersonal::where(function ($q) use ($couponCode, $applino, $clean, $last7, $last8, $eightDigits) {
+                if (!empty($applino)) {
+                    $q->where('applino', $applino);
+                }
+                $q->orWhere('couponsno', $couponCode)
                   ->orWhere('couponsno', $eightDigits . 'P1')
                   ->orWhere('couponsno', $eightDigits)
                   ->orWhere('couponsno', $last8)
@@ -175,6 +266,8 @@ class CouponService
                 'currentcouponcode' => $couponCode,
                 'discountamount' => $discountAmount,
                 'coupstatus' => 'ACTIVE',
+                'applino' => $applino,
+                'crmid' => $crmId,
                 'log_userid' => $userId,
                 'log_ipaddress' => $ip,
                 'log_timestamp' => now(),
@@ -185,14 +278,14 @@ class CouponService
                 'code' => $couponCode,
                 'discount' => $discountAmount,
                 'crmid' => $crmId,
-                'message' => "Personal coupon [{$couponCode}] updated to ₹" . number_format($discountAmount) . " for {$crmId} (App #{$applino})!",
+                'message' => "Personal coupon [{$couponCode}] updated to ₹" . number_format($discountAmount) . " for {$crmId} (App #{$applino}) in finance.couponinfo_personal!",
             ];
         }
 
-        // Insert new personal coupon with code = e.g. 261106333P1 via Eloquent
-        $newId = (CouponInfo::max('id') ?? 0) + 1;
+        // Insert new personal coupon into finance.couponinfo_personal via Eloquent
+        $newId = (CouponInfoPersonal::max('id') ?? 0) + 1;
 
-        CouponInfo::create([
+        CouponInfoPersonal::create([
             'id' => $newId,
             'couponsno' => $couponCode,
             'couponyear' => '2026-27',
@@ -208,6 +301,8 @@ class CouponService
             'couponcodestart' => $couponCode,
             'currentcouponcode' => $couponCode,
             'coupstatus' => 'ACTIVE',
+            'applino' => $applino,
+            'crmid' => $crmId,
             'log_userid' => $userId,
             'log_ipaddress' => $ip,
             'log_timestamp' => now(),
@@ -218,7 +313,7 @@ class CouponService
             'code' => $couponCode,
             'discount' => $discountAmount,
             'crmid' => $crmId,
-            'message' => "Personal coupon [{$couponCode}] generated successfully for {$crmId} (App #{$applino}) with ₹" . number_format($discountAmount) . " concession (Remaining after ₹" . number_format($defAmount) . " default tier)!",
+            'message' => "Personal coupon [{$couponCode}] generated successfully for {$crmId} (App #{$applino}) with ₹" . number_format($discountAmount) . " concession (Remaining after ₹" . number_format($defAmount) . " default tier) in finance.couponinfo_personal!",
         ];
     }
 
@@ -231,11 +326,13 @@ class CouponService
     }
 
     /**
-     * Validate and apply a personal coupon entered by the candidate on Stage 1 via Eloquent.
+     * Validate and apply a personal coupon entered by the candidate on Stage 1 via Eloquent (finance.couponinfo_personal).
      * Enforces all checks: existence, status, application number match, and remaining balance cap.
      */
     public static function validateAndApplyPersonalCoupon(string $code, string $applino = ''): array
     {
+        self::ensurePersonalCouponsSynced();
+
         $code = strtoupper(trim($code));
         $applino = trim($applino);
 
@@ -250,10 +347,9 @@ class CouponService
             ];
         }
 
-        // Look up coupon in finance.couponinfo via Eloquent
+        // Look up coupon in finance.couponinfo_personal via Eloquent
         $formattedCode = self::formatPersonalCouponCode($code);
-        $coupon = CouponInfo::where('coupontype', 'PERSONAL')
-            ->where(function ($q) use ($code, $formattedCode) {
+        $coupon = CouponInfoPersonal::where(function ($q) use ($code, $formattedCode) {
                 $q->where('couponsno', $code)
                   ->orWhere('couponsno', $formattedCode);
             })
@@ -262,7 +358,7 @@ class CouponService
         if (!$coupon) {
             return [
                 'success' => false,
-                'message' => "Personal coupon [{$code}] not found in database. Please verify the code or contact admissions.",
+                'message' => "Personal coupon [{$code}] not found in finance.couponinfo_personal. Please verify the code or contact admissions.",
             ];
         }
 
@@ -457,8 +553,7 @@ class CouponService
         }
 
         if ($perCode) {
-            CouponInfo::where('couponsno', $perCode)
-                ->where('coupontype', 'PERSONAL')
+            CouponInfoPersonal::where('couponsno', $perCode)
                 ->update([
                     'coupcurrcount' => 1,
                     'coupstatus' => 'USED',

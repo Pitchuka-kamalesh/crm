@@ -1668,9 +1668,9 @@
                         <div>
                             <div class="card-title" style="display: flex; align-items: center; gap: 7px;">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--theme-accent, #2563eb);"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="13" y1="5" x2="13" y2="19" stroke-dasharray="2"/></svg>
-                                <span>Coupon Management &amp; Fee Concessions Ledger (finance.couponinfo)</span>
+                                <span>Coupon Management &amp; Fee Concessions Ledger</span>
                             </div>
-                            <div class="card-subtitle">Manage Default Early Bird Tiers (up to 800 members) and Personal Coupons (Derived from 8 Digits of Application No + P1 Suffix, e.g. 27000005P1)</div>
+                            <div class="card-subtitle">Default Early Bird Tiers (stored in finance.couponinfo) &amp; Personal Coupons (stored in finance.couponinfo_personal)</div>
                         </div>
                         <button type="button" class="btn-action-sm btn-verify" onclick="openPersonalCouponModal()" style="height: 40px; padding: 0 1.25rem; font-size: 0.85rem; font-weight: 700; color: #ffffff; border: none; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -1728,7 +1728,8 @@
 
                                         // Lookup real payment details or calculate
                                         $payRecord = $payDetails->get($appliNo);
-                                        $persCouponObj = $personalCoupons->get($appliNo)
+                                        $persCouponObj = ($personalCouponsByAppli->get($appliNo) ?? null)
+                                            ?? $personalCoupons->firstWhere('applino', $appliNo)
                                             ?? $personalCoupons->firstWhere('couponsno', $expectedPersonalCode)
                                             ?? $personalCoupons->first(fn($c) => !empty($c->couponsno) && str_contains($c->couponsno, $last7))
                                             ?? $personalCoupons->firstWhere('couponsno', $last8);
