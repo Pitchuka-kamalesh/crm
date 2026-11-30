@@ -1668,15 +1668,10 @@
                         <div>
                             <div class="card-title" style="display: flex; align-items: center; gap: 7px;">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--theme-accent, #2563eb);"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="13" y1="5" x2="13" y2="19" stroke-dasharray="2"/></svg>
-                                <span>Coupon Management &amp; Fee Concessions Ledger</span>
+                                <span>Student Personal Coupon Generation</span>
                             </div>
-                            <div class="card-subtitle">Default Early Bird Tiers (stored in finance.couponinfo) &amp; Personal Coupons (stored in finance.couponinfo_personal)</div>
+                            <div class="card-subtitle">Manage candidate personal fee concessions (stored in finance.couponinfo_personal)</div>
                         </div>
-                        <button type="button" class="btn-action-sm btn-verify" onclick="openPersonalCouponModal()" style="height: 40px; padding: 0 1.25rem; font-size: 0.85rem; font-weight: 700; color: #ffffff; border: none; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="13" y1="5" x2="13" y2="19" stroke-dasharray="2"/></svg>
-                            <span>Generate Personal Coupon (e.g. 27000005P1)</span>
-                        </button>
                     </div>
                     <!-- Search Toolbar with Live Search -->
                     <div style="padding: 1.25rem 1.5rem; background: #ffffff; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
@@ -1816,22 +1811,24 @@
                                         </td>
                                         <td style="text-align: center;">
                                             <div style="display: flex; gap: 6px; justify-content: center;">
-                                                <button type="button" 
-                                                        class="btn-action-sm btn-verify" 
-                                                        onclick="openPaymentWizard(this)" 
-                                                        data-payload="{{ base64_encode(json_encode($paymentPayload)) }}"
-                                                        title="View Official Payment Receipt"
-                                                        style="height: 32px; padding: 0 12px; font-size: 0.82rem; font-weight: 700; background: #1e40af; color: #ffffff; border: none; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; box-shadow: 0 2px 4px rgba(30, 64, 175, 0.2);">
-                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-                                                    <span>Receipt</span>
-                                                </button>
-                                                @if(!$personalCoupon)
+                                                @if($personalCoupon)
                                                     <button type="button" 
-                                                            class="btn-action-sm" 
+                                                            class="btn-action-sm btn-verify" 
+                                                            onclick="openPaymentWizard(this)" 
+                                                            data-payload="{{ base64_encode(json_encode($paymentPayload)) }}"
+                                                            title="View Official Payment Receipt"
+                                                            style="height: 32px; padding: 0 14px; font-size: 0.82rem; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                                                        <span>Receipt</span>
+                                                    </button>
+                                                @else
+                                                    <button type="button" 
+                                                            class="btn-action-sm btn-verify" 
                                                             onclick="openPersonalCouponModal('{{ $appliNo }}', '{{ $expectedPersonalCode }}', '{{ $std->crmid ?? \App\Services\CrmIdService::getOrGenerateByAppli($appliNo) }}', '{{ addslashes($candidateName) }}', '{{ $programName }}')"
-                                                            style="height: 32px; width: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: #e0e7ff; color: #4338ca; border: 1px solid #c7d2fe; border-radius: 6px; cursor: pointer;"
-                                                            title="Generate Personal Coupon">
-                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="13" y1="5" x2="13" y2="19" stroke-dasharray="2"/></svg>
+                                                            title="Generate Personal Coupon"
+                                                            style="height: 32px; padding: 0 14px; font-size: 0.82rem; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="13" y1="5" x2="13" y2="19" stroke-dasharray="2"/></svg>
+                                                        <span>Coupon</span>
                                                     </button>
                                                 @endif
                                             </div>
