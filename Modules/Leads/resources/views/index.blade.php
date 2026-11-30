@@ -381,7 +381,7 @@
             margin-bottom: 0.65rem;
             box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.04);
             transition: all 0.2s ease;
-            overflow-x: auto;
+            overflow: visible !important;
         }
 
         .allocation-single-row {
@@ -1930,7 +1930,7 @@
 
             <!-- LEADS INCHARGE ALLOCATION CONTROL PANEL (Shown on Leads Allocation tab) -->
             @if($activeTab === 'allocation')
-                <div class="allocation-command-card" style="padding: 0.65rem 0.85rem; margin-bottom: 0.65rem; overflow-x: auto;">
+                <div class="allocation-command-card" style="padding: 0.65rem 0.85rem; margin-bottom: 0.65rem; overflow: visible !important;">
                     <!-- Single-line form: Select Telecaller, Allocation Target, Allocate, Auto Allocate, 15s Engine, Download -->
                     <form id="leadInchargeAllotForm" onsubmit="event.preventDefault(); openAllocateConfirmModal();" style="margin: 0; padding: 0; width: 100%;">
                         <div class="allocation-single-row" style="display: flex; align-items: flex-end; gap: 0.75rem; width: 100%; flex-wrap: nowrap;">
