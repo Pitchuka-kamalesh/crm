@@ -1708,13 +1708,22 @@
                             <tbody>
                                 @forelse($allStudents as $idx => $std)
                                     @php
+                                        // Exclude PhD / Doctoral students safeguard
+                                        $progLvl = strtoupper(trim((string)($std->programlevel ?? '')));
+                                        $stdCrmIdCheck = strtoupper(trim((string)($std->crmid ?? '')));
+                                        $pNameCheck = strtoupper(trim((string)($std->program?->program_name ?? '')));
+                                        $pShortCheck = strtoupper(trim((string)($std->program?->program_short_name ?? '')));
+                                        if (str_contains($progLvl, 'PHD') || str_contains($progLvl, 'DOCTOR') || str_starts_with($stdCrmIdCheck, 'PHD') || str_contains($pNameCheck, 'PHD') || str_contains($pShortCheck, 'PHD') || str_contains($pNameCheck, 'DOCTOR')) {
+                                            continue;
+                                        }
+
                                         $appliNo = $std->application_no ?? $std->applinano ?? ('20' . str_pad($idx + 10001, 8, '0', STR_PAD_LEFT));
                                         $expectedPersonalCode = \App\Services\CouponService::formatPersonalCouponCode($appliNo);
                                         $last7 = strlen($appliNo) >= 7 ? substr($appliNo, -7) : $appliNo;
                                         $last8 = strlen($appliNo) >= 8 ? substr($appliNo, -8) : $appliNo;
-                                        $candidateName = $std->student_name ?? $std->name ?? 'Candidate';
-                                        $phone = $std->mobile ?? $std->phoneno ?? '';
-                                        $email = $std->personal_email ?? $std->emailid ?? ($phone ? $phone . '@student.vignan.ac.in' : 'student@vignan.ac.in');
+                                        $candidateName = $std->personalInfo?->name ?? $std->student_name ?? $std->name ?? 'Candidate';
+                                        $phone = $std->personalInfo?->phoneno ?? $std->mobile ?? $std->phoneno ?? '';
+                                        $email = $std->personalInfo?->emailid ?? $std->personal_email ?? $std->emailid ?? ($phone ? $phone . '@student.vignan.ac.in' : 'student@vignan.ac.in');
                                         $programName = $std->program?->program_short_name ?? $std->program?->program_name ?? $std->programlevel ?? $std->branch?->branch_short_name ?? 'B.Tech';
                                         $stdCrmId = $std->crmid ?: \App\Services\CrmIdService::getOrGenerateByAppli($appliNo);
                                         $regulation = $std->regulation ?? 'R25';
@@ -1723,6 +1732,11 @@
 
                                         // Lookup real payment details or calculate
                                         $payRecord = $payDetails->get($appliNo);
+                                        $receiptRecord = isset($receiptDetails) ? $receiptDetails->get($appliNo) : null;
+                                        if (!$receiptRecord && method_exists($std, 'receipt')) {
+                                            $receiptRecord = $std->receipt;
+                                        }
+
                                         $persCouponObj = ($personalCouponsByAppli->get($appliNo) ?? null)
                                             ?? $personalCoupons->firstWhere('applino', $appliNo)
                                             ?? $personalCoupons->firstWhere('couponsno', $expectedPersonalCode)
@@ -1739,8 +1753,27 @@
                                         $totalDiscount = min($baseFee, $defaultDiscount + $personalDiscount);
                                         $paidAmount = $payRecord?->paidamount ?? max(0, $baseFee - $totalDiscount);
 
-                                        $isPaid = ($std->stage1 === 'paid' || ($payRecord && $payRecord->txnstatus === 'success'));
-                                        $receiptNo = 'REC-2026-' . str_pad($idx + 101, 5, '0', STR_PAD_LEFT);
+                                        $hasReceipt = !empty($receiptRecord);
+                                        $isPaid = $hasReceipt || ($payRecord && (strtolower((string)$payRecord->txnstatus) === 'success' || (float)($payRecord->paidamount ?? 0) > 0)) || in_array(strtolower((string)$std->stage4), ['paid', 'completed']) || ($std->stage1 === 'paid');
+
+                                        if ($receiptRecord) {
+                                            $receiptNo = $receiptRecord->receiptno;
+                                            $baseFee = (float)($receiptRecord->feepayable ?? $baseFee);
+                                            if ((float)($receiptRecord->defcouponamount ?? 0) > 0) {
+                                                $defaultDiscount = (float)$receiptRecord->defcouponamount;
+                                            }
+                                            if ((float)($receiptRecord->percouponamount ?? 0) > 0) {
+                                                $personalDiscount = (float)$receiptRecord->percouponamount;
+                                            }
+                                            $totalDiscount = min($baseFee, $defaultDiscount + $personalDiscount);
+                                            $paidAmount = max(0, $baseFee - $totalDiscount);
+                                            $paymentMode = $receiptRecord->paytype ?: ($payRecord?->paytype ?? 'Online (PayU)');
+                                            $dateTimeFormatted = $receiptRecord->receiptdatetime ? \Carbon\Carbon::parse($receiptRecord->receiptdatetime)->format('d M Y, h:i A') : ($receiptRecord->txndatetime ? \Carbon\Carbon::parse($receiptRecord->txndatetime)->format('d M Y, h:i A') : $dateTimeFormatted);
+                                        } else {
+                                            $receiptNo = 'REC-2026-' . str_pad($idx + 101, 5, '0', STR_PAD_LEFT);
+                                            $paymentMode = $payRecord?->paytype ?? 'PayU Online Gateway';
+                                        }
+
                                         $transactionId = $payRecord?->txncrmid ?? ('TXN-VU-' . strtoupper(substr(sha1($appliNo), 0, 10)));
                                         $bankRef = $payRecord?->txnpayuid ?? ('PAY_' . strtoupper(substr(md5($appliNo . 'vignan'), 0, 10)));
 
@@ -1763,7 +1796,7 @@
                                             'personal_discount' => number_format($personalDiscount, 2),
                                             'total_discount' => number_format($totalDiscount, 2),
                                             'paid_amount' => number_format($paidAmount, 2),
-                                            'payment_mode' => $payRecord?->paytype ?? 'PayU Online Gateway',
+                                            'payment_mode' => $paymentMode,
                                             'status' => $isPaid ? 'PAID / SUCCESSFUL' : 'PENDING',
                                         ];
                                     @endphp
@@ -1777,8 +1810,11 @@
                                             <div style="font-size: 0.70rem; color: #94a3b8;">Code: <code>{{ $expectedPersonalCode }}</code></div>
                                         </td>
                                         <td>
-                                            @if($isPaid)
-                                                 <span class="badge-status badge-paid">✓ Paid (PayU)</span>
+                                            @if($hasReceipt || $isPaid)
+                                                <span class="badge-status badge-paid">✓ Paid</span>
+                                                @if(!empty($receiptRecord?->receiptno))
+                                                    <div style="font-size: 0.68rem; color: #059669; font-weight: 600; font-family: 'JetBrains Mono', monospace; margin-top: 2px;">{{ $receiptRecord->receiptno }}</div>
+                                                @endif
                                             @else
                                                 <span class="badge-status" style="background: #fef3c7; color: #d97706; border: 1px solid #fde68a;">Pending</span>
                                             @endif
@@ -1811,7 +1847,7 @@
                                         </td>
                                         <td style="text-align: center;">
                                             <div style="display: flex; gap: 6px; justify-content: center;">
-                                                @if($personalCoupon)
+                                                @if($hasReceipt || $isPaid)
                                                     <button type="button" 
                                                             class="btn-action-sm btn-verify" 
                                                             onclick="openPaymentWizard(this)" 

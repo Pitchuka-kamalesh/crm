@@ -155,6 +155,20 @@ class CrmController extends Controller
                 'program', 'branch', 'campus', 'state', 'country',
                 'personalInfo', 'academicDetails', 'payDetail', 'uploads', 'examSchedule'
             ]);
+            if ($activeTab === 'couponinfo') {
+                $crmQuery->has('personalInfo')
+                    ->where(function ($q) {
+                        $q->whereNull('programlevel')
+                            ->orWhere(function ($sub) {
+                                $sub->whereRaw('UPPER(programlevel) NOT LIKE ?', ['%PHD%'])
+                                    ->whereRaw('UPPER(programlevel) NOT LIKE ?', ['%DOCTOR%']);
+                            });
+                    })
+                    ->where(function ($q) {
+                        $q->whereNull('crmid')
+                            ->orWhereRaw('UPPER(crmid) NOT LIKE ?', ['PHD%']);
+                    });
+            }
             if ($searchQuery) {
                 $crmQuery->where(function ($q) use ($searchQuery) {
                     $q->where('name', 'like', "%{$searchQuery}%")
@@ -173,6 +187,22 @@ class CrmController extends Controller
                 $crmQuery->whereDate('log_timestamp', $filterDate);
             }
             $allStudents = $crmQuery->latest('log_timestamp')->take(100)->get();
+
+            if ($activeTab === 'couponinfo') {
+                $allStudents = $allStudents->filter(function ($s) {
+                    if (empty($s->personalInfo)) return false;
+                    $level = strtoupper(trim((string)($s->programlevel ?? '')));
+                    $crmid = strtoupper(trim((string)($s->crmid ?? '')));
+                    $pName = strtoupper(trim((string)($s->program?->program_name ?? '')));
+                    $pShort = strtoupper(trim((string)($s->program?->program_short_name ?? '')));
+                    return !str_contains($level, 'PHD') &&
+                           !str_contains($level, 'DOCTOR') &&
+                           !str_starts_with($crmid, 'PHD') &&
+                           !str_contains($pName, 'PHD') &&
+                           !str_contains($pShort, 'PHD') &&
+                           !str_contains($pName, 'DOCTOR');
+                })->values();
+            }
         } catch (\Throwable $e) {}
 
         // 2. If CRM table has no records matching filters, check admissions.student_registrations
@@ -288,6 +318,11 @@ class CrmController extends Controller
         $personalCouponsByAppli = $personalCoupons->filter(fn($c) => !empty($c->applino))->keyBy('applino');
         $payDetails = PayDetail::all()->keyBy('applino');
 
+        $receiptDetails = collect();
+        try {
+            $receiptDetails = ReceiptDetail::all()->keyBy('applino');
+        } catch (\Throwable $e) {}
+
         $kpiService = app(KpiAnalyticsService::class);
         $paidAppNos = $kpiService->getVerifiedPaidAppNumbers();
 
@@ -344,6 +379,7 @@ class CrmController extends Controller
             'personalCoupons',
             'personalCouponsByAppli',
             'payDetails',
+            'receiptDetails',
             'paidAppNos',
             'kpiTotal',
             'kpiStage1Profile',
