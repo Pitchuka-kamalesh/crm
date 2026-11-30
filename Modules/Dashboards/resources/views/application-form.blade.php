@@ -515,6 +515,13 @@
                             $stUploadedFiles = (array)($student->uploaded_files ?? []);
                             $stDocuments = (array)($student->documents ?? []);
 
+                            // For UG / B.Tech, only show Aadhaar and Photo in the verification summary
+                            if (!empty($isBtech)) {
+                                $allowedBtechKeys = ['aadhaar', 'photo'];
+                                $stUploadedFiles = array_intersect_key($stUploadedFiles, array_flip($allowedBtechKeys));
+                                $stDocuments = array_intersect_key($stDocuments, array_flip($allowedBtechKeys));
+                            }
+
                             foreach($stUploadedFiles as $uKey => $uData) {
                                 if (!empty($uData['path']) || !empty($uData['url']) || !empty($uData['filename'])) {
                                     $uExt = strtoupper($uData['ext'] ?? pathinfo($uData['filename'] ?? '', PATHINFO_EXTENSION) ?: 'VERIFIED');
