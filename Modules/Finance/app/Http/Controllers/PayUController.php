@@ -234,7 +234,11 @@ class PayUController extends Controller
     {
         $student = CrmStudentRegistration::with(['program', 'branch'])->where('applinano', $applino)->first();
         $receipt = ReceiptDetail::where('applino', $applino)->orderByDesc('id')->first();
-        $personalCouponRow = \Modules\Finance\Models\CouponInfoPersonal::where('applino', $applino)->orderByDesc('id')->first();
+        $isPhdCandidate = CouponService::isPhdStudent($applino, $student);
+        $personalCouponRow = $isPhdCandidate ? null : \Modules\Finance\Models\CouponInfoPersonal::where('applino', $applino)->orderByDesc('id')->first();
+        $defCouponName = $payDetail->defcoupon
+            ? (\App\Models\CouponInfo::where('couponsno', $payDetail->defcoupon)->orderByDesc('id')->value('couponname') ?: 'Default Concession')
+            : 'Default Concession';
 
         return view('payments.receipt', [
             'user'          => Auth::user() ?? $student,
@@ -248,6 +252,7 @@ class PayUController extends Controller
             'defDiscount'   => (float) ($payDetail->defcouponamount ?? 0),
             'perDiscount'   => (float) ($payDetail->percouponamount ?? 0),
             'paidAmount'    => (float) ($payDetail->paidamount ?? 0),
+            'defCouponName' => $defCouponName,
             'perCouponType' => $payDetail->percoupon_type ?? $personalCouponRow?->coupontype ?? null,
             'counsellerId'  => $payDetail->counseller_id ?? $personalCouponRow?->counseller_id ?? null,
         ]);

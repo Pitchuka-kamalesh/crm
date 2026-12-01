@@ -312,6 +312,7 @@ class CrmController extends Controller
 
         // Fetch coupon batches (DEFAULT only from finance.couponinfo)
         $couponBatches = CouponInfo::where('coupontype', 'DEFAULT')->orderBy('id', 'asc')->get();
+        $activeDefaultCoupon = CouponService::getActiveDefaultCoupon();
         // Fetch personal coupons strictly from finance.couponinfo_personal
         CouponService::ensurePersonalCouponsSynced();
         $personalCoupons = CouponInfoPersonal::all();
@@ -376,6 +377,7 @@ class CrmController extends Controller
             'unallocatedLeadsCount',
             'leadAssignments',
             'couponBatches',
+            'activeDefaultCoupon',
             'personalCoupons',
             'personalCouponsByAppli',
             'payDetails',

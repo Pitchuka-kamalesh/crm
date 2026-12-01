@@ -16,6 +16,27 @@ class CouponService
     public const DEFAULT_ADMISSION_FEE = 1200.00;
 
     /**
+     * Check whether the candidate is a Ph.D applicant (coupons are not applicable for Ph.D).
+     */
+    public static function isPhdStudent(string $applino, $student = null): bool
+    {
+        $student = $student ?? ($applino !== '' ? CrmIdService::findStudentByAppliOrCrmId($applino) : null);
+        $appliUpper = strtoupper(trim($applino));
+        $crmIdUpper = strtoupper(trim((string) ($student?->crmid ?? '')));
+        $progLevel = strtoupper(str_replace('.', '', trim((string) ($student?->programlevel ?? ''))));
+        $progShort = strtoupper(str_replace('.', '', trim((string) ($student?->program?->program_short_name ?? ''))));
+        $progLong = strtoupper(str_replace('.', '', trim((string) ($student?->program?->program_long_name ?? ''))));
+
+        return str_starts_with($appliUpper, 'PHD')
+            || str_starts_with($crmIdUpper, 'PHD')
+            || str_contains($progLevel, 'PHD')
+            || str_contains($progLevel, 'DOCTOR')
+            || str_contains($progShort, 'PHD')
+            || str_contains($progLong, 'PHD')
+            || str_contains($progLong, 'DOCTOR');
+    }
+
+    /**
      * Ensure finance.couponinfo_personal table schema and synchronize any personal coupons.
      * Guarantees strict separation:
      * - finance.couponinfo carries DEFAULT coupons only
@@ -183,6 +204,14 @@ class CouponService
             ];
         }
 
+        $student = CrmIdService::findStudentByAppliOrCrmId($applino);
+        if (self::isPhdStudent($applino, $student)) {
+            return [
+                'success' => false,
+                'message' => 'Coupons are not applicable for Ph.D candidates.',
+            ];
+        }
+
         $master = $couponId
             ? CouponInfo::where('id', $couponId)
                 ->where('coupontype', 'COUNSELLER')
@@ -204,7 +233,6 @@ class CouponService
             ];
         }
 
-        $student = CrmIdService::findStudentByAppliOrCrmId($applino);
         if ($student) {
             $applino = (string) $student->applinano;
             $crmId = $student->crmid ?? CrmIdService::generateForStudent($student);
@@ -401,6 +429,13 @@ class CouponService
 
         $applino = trim($applino);
         $student = CrmIdService::findStudentByAppliOrCrmId($applino);
+        if (self::isPhdStudent($applino, $student)) {
+            return [
+                'success' => false,
+                'message' => 'Coupons are not applicable for Ph.D candidates.',
+            ];
+        }
+
         if ($student) {
             $applino = $student->applinano;
             $crmId = $student->crmid ?? CrmIdService::generateForStudent($student);
@@ -417,8 +452,8 @@ class CouponService
         // Cross-check student remaining amount after active default coupon
         $baseFee = self::DEFAULT_ADMISSION_FEE;
         $defCoupon = self::getActiveDefaultCoupon();
-        $defAmount = $defCoupon ? (float) $defCoupon->discountamount : 500.00;
-        $maxAllowedPersonal = max(0, $baseFee - $defAmount); // e.g. 1200 - 500 = 700
+        $defAmount = $defCoupon ? (float) $defCoupon->discountamount : 0.00;
+        $maxAllowedPersonal = max(0, $baseFee - $defAmount);
 
         // Cap discount amount to remaining balance so fee cannot go negative
         if ($discountAmount > $maxAllowedPersonal) {
@@ -530,6 +565,13 @@ class CouponService
             ];
         }
 
+        if (!empty($applino) && self::isPhdStudent($applino)) {
+            return [
+                'success' => false,
+                'message' => 'Coupons are not applicable for Ph.D candidates.',
+            ];
+        }
+
         // Look up coupon in finance.couponinfo_personal via Eloquent
         $formattedCode = self::formatPersonalCouponCode($code);
         $coupon = CouponInfoPersonal::where(function ($q) use ($code, $formattedCode) {
@@ -579,7 +621,7 @@ class CouponService
         // Cross-check student remaining amount after active default coupon
         $baseFee = self::DEFAULT_ADMISSION_FEE;
         $defCoupon = self::getActiveDefaultCoupon();
-        $defAmount = $defCoupon ? (float) $defCoupon->discountamount : 500.00;
+        $defAmount = $defCoupon ? (float) $defCoupon->discountamount : 0.00;
         $remainingAmount = max(0, $baseFee - $defAmount);
 
         // Cap personal discount to remaining balance
@@ -599,8 +641,9 @@ class CouponService
             'code' => $coupon->couponsno,
             'discount' => $personalDiscount,
             'def_discount' => $defAmount,
-            'def_coupon' => $defCoupon?->couponsno ?? '27EARLYB100',
-            'def_coupon_code' => $defCoupon?->couponsno ?? '27EARLYB100',
+            'def_coupon' => $defCoupon?->couponsno ?? '',
+            'def_coupon_code' => $defCoupon?->couponsno ?? '',
+            'def_coupon_name' => $defCoupon?->couponname ?? '',
             'per_coupon_code' => $coupon->couponsno,
             'per_discount' => $personalDiscount,
             'total_discount' => $totalDiscount,
@@ -620,7 +663,7 @@ class CouponService
 
         $baseFee = self::DEFAULT_ADMISSION_FEE;
         $defCoupon = self::getActiveDefaultCoupon();
-        $defAmount = $defCoupon ? (float) $defCoupon->discountamount : 500.00;
+        $defAmount = $defCoupon ? (float) $defCoupon->discountamount : 0.00;
         $netPayable = max(0, $baseFee - $defAmount);
 
         return [
@@ -635,9 +678,31 @@ class CouponService
      */
     public static function calculateFeeBreakdown(string $applino, float $baseFee = self::DEFAULT_ADMISSION_FEE): array
     {
+        if (!empty($applino) && self::isPhdStudent($applino)) {
+            return [
+                'base_fee' => $baseFee,
+                'def_coupon' => '',
+                'def_coupon_code' => '',
+                'def_coupon_name' => '',
+                'def_discount' => 0.00,
+                'per_coupon' => '',
+                'per_coupon_code' => '',
+                'per_discount' => 0.00,
+                'per_coupon_type' => null,
+                'per_coupon_name' => '',
+                'counseller_id' => null,
+                'total_discount' => 0.00,
+                'net_payable' => $baseFee,
+                'def_coupon_obj' => null,
+                'per_coupon_obj' => null,
+                'is_phd' => true,
+            ];
+        }
+
         $defCoupon = self::getActiveDefaultCoupon();
-        $defCode = $defCoupon?->couponsno ?? '27EARLYB100';
-        $defAmount = $defCoupon ? (float) $defCoupon->discountamount : 500.00;
+        $defCode = (string) ($defCoupon?->couponsno ?? '');
+        $defName = (string) ($defCoupon?->couponname ?? '');
+        $defAmount = $defCoupon ? (float) $defCoupon->discountamount : 0.00;
 
         $perCoupon = null;
         $perCode = '';
@@ -674,6 +739,7 @@ class CouponService
             'base_fee' => $baseFee,
             'def_coupon' => $defCode,
             'def_coupon_code' => $defCode,
+            'def_coupon_name' => $defName,
             'def_discount' => $defAmount,
             'per_coupon' => $perCode,
             'per_coupon_code' => $perCode,
@@ -685,6 +751,7 @@ class CouponService
             'net_payable' => $netPayable,
             'def_coupon_obj' => $defCoupon,
             'per_coupon_obj' => $perCoupon,
+            'is_phd' => false,
         ];
     }
 
@@ -699,8 +766,8 @@ class CouponService
 
         $breakdown = self::calculateFeeBreakdown((string)($applino ?? ''), self::DEFAULT_ADMISSION_FEE);
 
-        // Check if an applied coupon exists in session and not explicitly removed
-        if (session()->has('applied_coupon_code') && !session('applied_coupon_removed')) {
+        // Check if an applied coupon exists in session and not explicitly removed (skip for Ph.D)
+        if (empty($breakdown['is_phd']) && session()->has('applied_coupon_code') && !session('applied_coupon_removed')) {
             $sessionCode = (string) session('applied_coupon_code');
             $sessionDiscount = (float) session('applied_coupon_discount', 0.0);
             $breakdown['per_coupon'] = $sessionCode;

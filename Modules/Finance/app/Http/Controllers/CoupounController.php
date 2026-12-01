@@ -50,14 +50,15 @@ class CoupounController extends Controller
         $usercode = $user?->usercode ?? 'SYSTEM';
 
         $res = CouponService::generatePersonalCoupon($applino, $discount, $usercode, $request->ip() ?? '127.0.0.1');
+        $flashKey = !empty($res['success']) ? 'status' : 'error';
 
         if ($request->is('*percoupongen*') || $request->input('redirect_to') === 'percoupongen') {
             return redirect()->route('crm.percoupongen')
-                ->with('status', $res['message']);
+                ->with($flashKey, $res['message']);
         }
 
         return redirect()->route('crm.couponinfo', ['tab' => 'couponinfo'])
-            ->with('status', $res['message']);
+            ->with($flashKey, $res['message']);
     }
 
     /**

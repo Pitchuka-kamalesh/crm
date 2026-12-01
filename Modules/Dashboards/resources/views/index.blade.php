@@ -4514,6 +4514,16 @@
                             @php
                                 $studentAppliNo = $crmStudent?->applinano ?? $user?->usercode ?? (string) session('student_applino', '');
                                 $feeBreakdown = \App\Services\CouponService::calculateFeeBreakdown($studentAppliNo, \App\Services\CouponService::DEFAULT_ADMISSION_FEE);
+                                $isPhdFee = ($degreeLevel ?? '') === 'phd' || !empty($feeBreakdown['is_phd']);
+                                if ($isPhdFee) {
+                                    $feeBreakdown['def_coupon'] = '';
+                                    $feeBreakdown['def_coupon_name'] = '';
+                                    $feeBreakdown['def_discount'] = 0.00;
+                                    $feeBreakdown['per_coupon'] = '';
+                                    $feeBreakdown['per_discount'] = 0.00;
+                                    $feeBreakdown['total_discount'] = 0.00;
+                                    $feeBreakdown['net_payable'] = $feeBreakdown['base_fee'];
+                                }
                             @endphp
                             <div style="margin-bottom: 0.65rem; text-align: left;">
                                 <h4 style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin: 0;">Application Fee Payment</h4>
@@ -4529,7 +4539,7 @@
 
                                 @if($feeBreakdown['def_discount'] > 0)
                                     <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: #059669; margin-bottom: 0.25rem;">
-                                        <span>Early Bird Concession ({{ $feeBreakdown['def_coupon'] }}):</span>
+                                        <span>{{ !empty($feeBreakdown['def_coupon_name']) ? $feeBreakdown['def_coupon_name'] : 'Default Concession' }}@if(!empty($feeBreakdown['def_coupon'])) ({{ $feeBreakdown['def_coupon'] }})@endif:</span>
                                         <strong style="color: #059669;">- ₹ {{ number_format($feeBreakdown['def_discount'], 2) }}</strong>
                                     </div>
                                 @endif
@@ -4551,10 +4561,11 @@
                                     </div>
                                 @endif
 
-                                <div style="display: flex; justify-content: space-between; font-size: 0.76rem; color: #047857; margin-bottom: 0.3rem; background: #ecfdf5; padding: 3px 6px; border-radius: 6px;">
-                                    <span style="font-weight: 600;">Total Concession Deducted:</span>
-                                    <strong style="color: #047857;">- ₹ <span id="dispTotalConcessionVal">{{ number_format($feeBreakdown['total_discount'], 2) }}</span></strong>
-                                </div>
+                                @if(!empty($isPhdFee))
+                                    <div style="font-size: 0.75rem; color: #9a3412; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 6px; padding: 0.35rem 0.6rem; margin-bottom: 0.3rem; font-weight: 600;">
+                                        Coupons are not applicable for Ph.D candidates.
+                                    </div>
+                                @endif
 
                                 <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: #64748b; margin-bottom: 0.25rem;">
                                     <span>Payment Mode:</span>

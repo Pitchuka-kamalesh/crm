@@ -457,7 +457,7 @@
 
             @if(!empty($breakdown['def_discount']) && $breakdown['def_discount'] > 0)
                 <div class="summary-row">
-                    <span class="sr-label">Default Concession <span class="code-pill">{{ $breakdown['def_coupon'] }}</span></span>
+                    <span class="sr-label">{{ !empty($breakdown['def_coupon_name']) ? $breakdown['def_coupon_name'] : 'Default Concession' }} @if(!empty($breakdown['def_coupon']))<span class="code-pill">{{ $breakdown['def_coupon'] }}</span>@endif</span>
                     <span class="sr-val" style="color: #059669;">- ₹ {{ number_format($breakdown['def_discount'], 2) }}</span>
                 </div>
             @endif
@@ -518,7 +518,7 @@
                     <input type="hidden" name="txnid" value="{{ $txnid }}">
                     <input type="hidden" name="amount" value="{{ $amount }}">
                     <input type="hidden" name="udf1" value="{{ $applino }}">
-                    <input type="hidden" name="udf4" value="{{ $params['udf4'] ?? '27EARLYB100' }}">
+                    <input type="hidden" name="udf4" value="{{ $params['udf4'] ?? '' }}">
                     <input type="hidden" name="udf5" value="{{ $params['udf5'] ?? '' }}">
                     <input type="hidden" name="mihpayid" value="DEV{{ date('His') }}{{ rand(1000, 9999) }}">
                     <input type="hidden" name="bank_ref_no" value="BANK{{ date('Ymd') }}{{ rand(1000, 9999) }}">

@@ -2009,6 +2009,13 @@ class DashboardsController extends Controller
             $applino = $user?->usercode ?? (string) session('student_applino', '');
         }
 
+        if (strtolower((string) session('degree_level', '')) === 'phd' || CouponService::isPhdStudent($applino)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Coupons are not applicable for Ph.D candidates.',
+            ]);
+        }
+
         $res = CouponService::validateAndApplyPersonalCoupon($code, $applino);
         return response()->json($res);
     }

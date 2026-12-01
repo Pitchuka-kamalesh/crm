@@ -451,8 +451,8 @@
                                        id="couponname" 
                                        name="couponname" 
                                        class="form-control-custom" 
-                                       placeholder="e.g. Early Bird Tier 1 Concession" 
-                                       value="{{ old('couponname', $initialFormType === 'COUNSELLER' ? ($cnsBanner?->couponname ?? 'Counseller Special Concession') : ($defBanner?->couponname ?? 'Early Bird Concession')) }}" 
+                                       placeholder="Enter coupon name" 
+                                       value="{{ old('couponname', $initialFormType === 'COUNSELLER' ? ($cnsBanner?->couponname ?? '') : ($defBanner?->couponname ?? '')) }}" 
                                        required>
                                 <div class="form-hint" id="couponNameHint">Descriptive name shown on fee breakdown and receipt</div>
                             </div>
@@ -675,13 +675,13 @@
 <script>
     const activeDefaultsMap = {
         DEFAULT: {
-            name: @json($defBanner?->couponname ?? 'Early Bird Concession'),
-            amount: {{ $defBanner ? (int)$defBanner->discountamount : 500 }},
+            name: @json($defBanner?->couponname ?? ''),
+            amount: {{ $defBanner ? (int)$defBanner->discountamount : 0 }},
             defaultDiscForRemaining: {{ $defBanner ? (int)$defBanner->discountamount : 0 }}
         },
         COUNSELLER: {
-            name: @json($cnsBanner?->couponname ?? 'Counseller Special Concession'),
-            amount: {{ $cnsBanner ? (int)$cnsBanner->discountamount : 300 }},
+            name: @json($cnsBanner?->couponname ?? ''),
+            amount: {{ $cnsBanner ? (int)$cnsBanner->discountamount : 0 }},
             defaultDiscForRemaining: {{ $defBanner ? (int)$defBanner->discountamount : 0 }}
         }
     };

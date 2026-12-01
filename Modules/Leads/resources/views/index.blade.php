@@ -231,6 +231,76 @@
             background: #f8fafc;
         }
 
+        /* Allotted Leads Dual Scrollbar (Top + Bottom) & Fixed Sticky Phone Number Column */
+        .allotted-top-scroll {
+            overflow-x: auto;
+            overflow-y: hidden;
+            width: 100%;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            scrollbar-width: auto;
+            scrollbar-color: #64748b #e2e8f0;
+        }
+
+        .allotted-table-scroll {
+            overflow-x: auto;
+            width: 100%;
+            position: relative;
+            scrollbar-width: auto;
+            scrollbar-color: #64748b #e2e8f0;
+        }
+
+        .allotted-top-scroll::-webkit-scrollbar,
+        .allotted-table-scroll::-webkit-scrollbar {
+            height: 16px;
+        }
+
+        .allotted-top-scroll::-webkit-scrollbar-track,
+        .allotted-table-scroll::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 8px;
+        }
+
+        .allotted-top-scroll::-webkit-scrollbar-thumb,
+        .allotted-table-scroll::-webkit-scrollbar-thumb {
+            background: #64748b;
+            border-radius: 8px;
+            border: 3px solid #e2e8f0;
+        }
+
+        .allotted-top-scroll::-webkit-scrollbar-thumb:hover,
+        .allotted-table-scroll::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+
+        #allottedLeadsTable {
+            border-collapse: separate;
+            border-spacing: 0;
+            min-width: 1280px;
+        }
+
+        #allottedLeadsTable th.sticky-phone-col,
+        #allottedLeadsTable td.sticky-phone-col {
+            position: sticky;
+            left: 0;
+            border-right: 1px solid #e2e8f0;
+            box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.12);
+        }
+
+        #allottedLeadsTable th.sticky-phone-col {
+            z-index: 4;
+            background: #f8fafc;
+        }
+
+        #allottedLeadsTable td.sticky-phone-col {
+            z-index: 2;
+            background: #ffffff;
+        }
+
+        #allottedLeadsTable tbody tr:hover td.sticky-phone-col {
+            background: #f8fafc;
+        }
+
         .candidate-title {
             font-weight: 700;
             color: var(--text-heading);
@@ -1322,6 +1392,41 @@
 
         [data-theme-mode="dark"] .tele-table tbody tr:hover {
             background: rgba(255, 255, 255, 0.03);
+        }
+
+        [data-theme-mode="dark"] .allotted-top-scroll {
+            background: #0f172a;
+            border-color: #1e293b;
+        }
+
+        [data-theme-mode="dark"] .allotted-top-scroll::-webkit-scrollbar-track,
+        [data-theme-mode="dark"] .allotted-table-scroll::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+
+        [data-theme-mode="dark"] .allotted-top-scroll::-webkit-scrollbar-thumb,
+        [data-theme-mode="dark"] .allotted-table-scroll::-webkit-scrollbar-thumb {
+            background: #475569;
+            border: 3px solid #0f172a;
+        }
+
+        [data-theme-mode="dark"] .allotted-top-scroll::-webkit-scrollbar-thumb:hover,
+        [data-theme-mode="dark"] .allotted-table-scroll::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        [data-theme-mode="dark"] #allottedLeadsTable th.sticky-phone-col {
+            background: #0f172a;
+            border-right-color: #1e293b;
+        }
+
+        [data-theme-mode="dark"] #allottedLeadsTable td.sticky-phone-col {
+            background: #0b1120;
+            border-right-color: #1e293b;
+        }
+
+        [data-theme-mode="dark"] #allottedLeadsTable tbody tr:hover td.sticky-phone-col {
+            background: #131c31;
         }
 
         [data-theme-mode="dark"] .candidate-title {
@@ -4098,6 +4203,8 @@
             url.searchParams.set('page', page);
         }
 
+        const prevScrollLeft = document.getElementById('allottedTableScroll')?.scrollLeft || 0;
+
         fetch(url.toString(), {
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
@@ -4110,6 +4217,15 @@
             if (container) {
                 container.innerHTML = html;
                 attachPaginationListeners();
+                if (typeof initAllottedDualScroll === 'function') {
+                    initAllottedDualScroll();
+                }
+                if (prevScrollLeft > 0) {
+                    const ts = document.getElementById('allottedTableScroll');
+                    const topS = document.getElementById('allottedTopScroll');
+                    if (ts) ts.scrollLeft = prevScrollLeft;
+                    if (topS) topS.scrollLeft = prevScrollLeft;
+                }
             }
         })
         .catch(err => {
@@ -4675,7 +4791,10 @@
 
     function triggerAutoQueueCheck() {
         if (isAutoAllocatingQueue) return;
-        const modalOpen = document.getElementById('wizardModal')?.classList.contains('active') ||
+        const stageModalEl = document.getElementById('studentStageDetailModal');
+        const isStageModalOpen = stageModalEl && window.getComputedStyle(stageModalEl).display !== 'none';
+        const modalOpen = isStageModalOpen ||
+                          document.getElementById('wizardModal')?.classList.contains('active') ||
                           document.getElementById('allocateConfirmModal')?.classList.contains('active') ||
                           document.getElementById('autoAllocateModal')?.classList.contains('active');
         if (modalOpen) return;
@@ -4696,10 +4815,6 @@
                 showToast(`⚡ 15s Auto-Engine: Allocated ${data.allocated_count.toLocaleString()} new lead(s) equally across telecallers in 10K bucket round-robin!`, 'success');
                 fetchLeadsTable(currentPage, false);
                 updateMetricsAndBuckets(data);
-            } else {
-                if (!currentSearchTerm.trim()) {
-                    fetchLeadsTable(currentPage, false);
-                }
             }
         })
         .catch(err => {
@@ -5389,10 +5504,23 @@
                     : '';
 
                 const availableCoupons = Array.isArray(window.ACTIVE_COUNSELLER_COUPONS) ? window.ACTIVE_COUNSELLER_COUPONS : [];
+                const isPhdStudent = Boolean(
+                    student.isPhd === true ||
+                    pay.isPhd === true ||
+                    (student.crmid && String(student.crmid).toUpperCase().startsWith('PHD')) ||
+                    (student.appliNo && String(student.appliNo).toUpperCase().startsWith('PHD')) ||
+                    (student.programLevel && String(student.programLevel).replace(/\./g, '').toUpperCase().includes('PHD'))
+                );
                 let counsellerSelectionHtml = '';
 
                 if (!isPaid) {
-                    if (student.appliNo && student.appliNo !== '-' && student.appliNo !== '0') {
+                    if (isPhdStudent) {
+                        counsellerSelectionHtml = `
+                            <div style="margin-top: 1.15rem; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px; padding: 0.75rem 1rem; font-size: 0.8rem; color: #9a3412; font-weight: 600;">
+                                Coupons are not applicable for Ph.D candidates.
+                            </div>
+                        `;
+                    } else if (student.appliNo && student.appliNo !== '-' && student.appliNo !== '0') {
                         if (availableCoupons.length > 0 || isCounsellerCouponApplied) {
                             const couponOptions = availableCoupons.map(c => {
                                 const selectedAttr = (pay.sourceCouponId == c.id || (isCounsellerCouponApplied && pay.perCoupon === c.code)) ? 'selected' : '';
@@ -5541,14 +5669,6 @@
                                     ? '<span class="badge-paid">✓ ' + (slot.slotName && slot.slotName.includes('Exempted') ? 'Exempted' : 'Booked / Confirmed') + '</span>' 
                                     : '<span class="badge-fee-due">⏳ Slot Pending</span>'}
                             </span>
-                        </div>
-                        <div class="stage-info-card">
-                            <span class="card-lbl">Exam Status / Score</span>
-                            <span class="card-val">${safe(slot.examStatus, '-')}</span>
-                        </div>
-                        <div class="stage-info-card">
-                            <span class="card-lbl">Hall Ticket Reference</span>
-                            <span class="card-val font-mono" style="color: #1e40af; font-weight: 700;">${safe(slot.hallTicket, '-')}</span>
                         </div>
                     </div>
                 `;
@@ -5854,6 +5974,70 @@
             }
         });
     };
+
+    // Dual Horizontal Scrollbar Sync (Top + Bottom) for Allotted Leads Table
+    window.initAllottedDualScroll = function() {
+        const topScroll = document.getElementById('allottedTopScroll');
+        const topInner = document.getElementById('allottedTopScrollInner');
+        const tableScroll = document.getElementById('allottedTableScroll');
+        const table = document.getElementById('allottedLeadsTable');
+
+        if (!topScroll || !topInner || !tableScroll || !table) return;
+
+        const syncWidth = function() {
+            const width = table.scrollWidth;
+            topInner.style.width = width + 'px';
+            topScroll.style.display = width > tableScroll.clientWidth ? 'block' : 'none';
+        };
+
+        let activeDriver = null;
+        let driverTimer = null;
+        const lockDriver = function(name) {
+            activeDriver = name;
+            if (driverTimer) clearTimeout(driverTimer);
+            driverTimer = setTimeout(function() { activeDriver = null; }, 180);
+        };
+
+        ['pointerdown', 'mousedown', 'touchstart', 'wheel', 'keydown'].forEach(function(evt) {
+            topScroll.addEventListener(evt, function() { lockDriver('top'); }, { passive: true });
+            tableScroll.addEventListener(evt, function() { lockDriver('table'); }, { passive: true });
+        });
+
+        topScroll.onscroll = function() {
+            if (activeDriver && activeDriver !== 'top') return;
+            lockDriver('top');
+            const target = Math.round(topScroll.scrollLeft);
+            if (Math.abs(tableScroll.scrollLeft - target) >= 2) {
+                tableScroll.scrollLeft = target;
+            }
+        };
+
+        tableScroll.onscroll = function() {
+            if (activeDriver && activeDriver !== 'table') return;
+            lockDriver('table');
+            const target = Math.round(tableScroll.scrollLeft);
+            if (Math.abs(topScroll.scrollLeft - target) >= 2) {
+                topScroll.scrollLeft = target;
+            }
+        };
+
+        syncWidth();
+        if (typeof ResizeObserver !== 'undefined') {
+            if (window._allottedScrollObserver) {
+                window._allottedScrollObserver.disconnect();
+            }
+            window._allottedScrollObserver = new ResizeObserver(syncWidth);
+            window._allottedScrollObserver.observe(tableScroll);
+            window._allottedScrollObserver.observe(table);
+        } else {
+            window.removeEventListener('resize', syncWidth);
+            window.addEventListener('resize', syncWidth);
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        initAllottedDualScroll();
+    });
 </script>
 </body>
 </html>

@@ -1685,10 +1685,18 @@
                             </button>
                         </div>
 
+                        @php
+                            $activeDefObj = $activeDefaultCoupon ?? \App\Services\CouponService::getActiveDefaultCoupon();
+                            $activeDefCode = $activeDefObj?->couponsno ?? 'None';
+                            $activeDefDisc = $activeDefObj ? (float) $activeDefObj->discountamount : 0.00;
+                            $maxPerRemaining = max(0, 1200 - $activeDefDisc);
+                        @endphp
                         <div class="tracking-legend">
                             <span class="legend-item"><span class="legend-dot dot-done"></span> Paid &amp; Verified</span>
-                            <span class="legend-item" style="color: #059669; font-weight: 700;">Default Coupon: 27EARLYB100 (-₹ 500)</span>
-                            <span class="legend-item" style="color: #6366f1; font-weight: 700;">Personal: 261106333P1 (-₹ 500)</span>
+                            <span class="legend-item" style="color: #059669; font-weight: 700;">
+                                Default Coupon: {{ $activeDefCode }}@if($activeDefDisc > 0) (-₹ {{ number_format($activeDefDisc, 0) }})@endif
+                            </span>
+                            <span class="legend-item" style="color: #6366f1; font-weight: 700;">Personal / Counseller Coupon</span>
                         </div>
                     </div>
 
@@ -1743,8 +1751,8 @@
                                             ?? $personalCoupons->first(fn($c) => !empty($c->couponsno) && str_contains($c->couponsno, $last7))
                                             ?? $personalCoupons->firstWhere('couponsno', $last8);
 
-                                        $defaultCoupon = $payRecord?->defcoupon ?? '27EARLYB100';
-                                        $defaultDiscount = (float) ($payRecord?->defcouponamount ?? 500.00);
+                                        $defaultCoupon = $payRecord?->defcoupon ?: ($activeDefCode !== 'None' ? $activeDefCode : 'None');
+                                        $defaultDiscount = (float) ($payRecord?->defcouponamount ?? $activeDefDisc);
 
                                         $personalCoupon = $payRecord?->percoupon ?? ($persCouponObj ? $persCouponObj->couponsno : null);
                                         $personalDiscount = (float) ($payRecord?->percouponamount ?? ($persCouponObj ? $persCouponObj->discountamount : 0.00));
@@ -1937,24 +1945,24 @@
                                             Concession / Discount Amount (₹) *
                                         </label>
                                         <span style="font-size: 0.72rem; color: #059669; font-weight: 700; background: #ecfdf5; padding: 2px 8px; border-radius: 6px;">
-                                            Max Remaining: ₹700 (Fee ₹1,200 - EarlyBird ₹500)
+                                            Max Remaining: ₹{{ number_format($maxPerRemaining, 0) }} (Fee ₹1,200 - Default ₹{{ number_format($activeDefDisc, 0) }})
                                         </span>
                                     </div>
                                     <input type="number" 
                                            id="modalDiscountAmount"
                                            name="discount_amount" 
                                            class="form-input" 
-                                           placeholder="e.g. 500" 
-                                           value="500" 
+                                           placeholder="e.g. {{ (int) min(500, $maxPerRemaining) }}" 
+                                           value="{{ (int) min(500, $maxPerRemaining) }}" 
                                            min="50" 
-                                           max="700" 
+                                           max="{{ (int) $maxPerRemaining }}" 
                                            step="50" 
                                            required 
                                            style="width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; font-weight: 700; color: #059669;">
                                 </div>
 
                                 <div style="font-size: 0.78rem; color: #64748b; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px dashed #cbd5e1;">
-                                    ℹ️ Admission Fee: <strong>₹1,200</strong>. Active default coupon (<code>27EARLYB100</code>) provides <strong>-₹500</strong> concession. Remaining balance is <strong>₹700</strong>. The personal concession is cross-checked against this remaining amount so the student's net payable cannot be negative.
+                                    ℹ️ Admission Fee: <strong>₹1,200</strong>. Active default coupon (<code>{{ $activeDefCode }}</code>) provides <strong>-₹{{ number_format($activeDefDisc, 0) }}</strong> concession. Remaining balance is <strong>₹{{ number_format($maxPerRemaining, 0) }}</strong>. The personal concession is cross-checked against this remaining amount so the student's net payable cannot be negative.
                                 </div>
                             </div>
 
@@ -2105,7 +2113,7 @@
                         setTxt('wizProgram', data.program || 'B.Tech');
                         setTxt('wizRegulation', 'Academic Batch 2026-2027');
                         setTxt('wizBaseFee', data.base_fee || '1,200.00');
-                        setTxt('wizDefaultCoupon', data.default_coupon || '27EARLYB100');
+                        setTxt('wizDefaultCoupon', data.default_coupon || 'None');
                         setTxt('wizDefaultDiscount', data.default_discount || '500.00');
                         setTxt('wizPersonalCoupon', (data.personal_coupon && data.personal_coupon !== 'None Assigned') ? data.personal_coupon : 'None Assigned');
                         setTxt('wizPersonalDiscount', data.personal_discount || '0.00');
@@ -4271,11 +4279,11 @@
                     </tr>
                     <tr class="discount-row">
                         <td>
-                            <strong>Institutional Early Bird Waiver</strong>
-                            <div class="breakdown-sub">VFSTR 2026 Open Campus Early Incentive</div>
+                            <strong>Default Institutional Concession</strong>
+                            <div class="breakdown-sub">Active default coupon from Discount Coupon Master</div>
                         </td>
-                        <td><span class="coupon-tag-badge" id="wizDefaultCoupon">27EARLYB100</span></td>
-                        <td style="text-align: right; color: #059669; font-weight: 700;">- ₹ <span id="wizDefaultDiscount">500.00</span></td>
+                        <td><span class="coupon-tag-badge" id="wizDefaultCoupon">None</span></td>
+                        <td style="text-align: right; color: #059669; font-weight: 700;">- ₹ <span id="wizDefaultDiscount">0.00</span></td>
                     </tr>
                     <tr class="discount-row">
                         <td>

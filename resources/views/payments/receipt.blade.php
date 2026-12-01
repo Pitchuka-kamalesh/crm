@@ -402,7 +402,7 @@
                     </tr>
                     @if($defDiscount > 0)
                         <tr class="discount-row">
-                            <td>Default Early Bird Concession ({{ $payDetail?->defcoupon ?: '27EARLYB100' }})</td>
+                            <td>{{ $defCouponName ?? 'Default Concession' }}@if(!empty($payDetail?->defcoupon)) ({{ $payDetail->defcoupon }})@endif</td>
                             <td class="right">- ₹ {{ number_format($defDiscount, 2) }}</td>
                         </tr>
                     @endif
