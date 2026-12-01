@@ -463,8 +463,17 @@
             @endif
 
             @if(!empty($breakdown['per_discount']) && $breakdown['per_discount'] > 0)
+                @php
+                    $isCounsellerCheckout = strtoupper(trim((string) ($breakdown['per_coupon_type'] ?? ''))) === 'COUNSELLER';
+                @endphp
                 <div class="summary-row">
-                    <span class="sr-label">Personal Concession <span class="code-pill">{{ $breakdown['per_coupon'] }}</span></span>
+                    <span class="sr-label">
+                        {{ $isCounsellerCheckout ? 'Counseller Concession' : 'Personal Concession' }}
+                        <span class="code-pill">{{ $breakdown['per_coupon'] }}</span>
+                        @if($isCounsellerCheckout && !empty($breakdown['counseller_id']))
+                            <span class="code-pill" style="background:#e0e7ff; color:#3730a3;">ID: {{ $breakdown['counseller_id'] }}</span>
+                        @endif
+                    </span>
                     <span class="sr-val" style="color: #059669;">- ₹ {{ number_format($breakdown['per_discount'], 2) }}</span>
                 </div>
             @endif

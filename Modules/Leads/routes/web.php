@@ -24,5 +24,7 @@ Route::middleware(['auth', 'role:1,2,3,4'])->group(function () {
     Route::post('/leads/log-task', [LeadsController::class, 'logTask'])->name('leads.logTask');
     Route::post('/leads/{applinano}/update-stage', [LeadsController::class, 'updateStage'])->name('leads.updateStage');
     Route::post('/leads/{applinano}/update-status', [LeadsController::class, 'updateStatus'])->name('leads.updateStatus');
+    Route::post('/leads/{applinano}/apply-counseller-coupon', [LeadsController::class, 'applyCounsellerCoupon'])->name('leads.applyCounsellerCoupon');
+    Route::post('/leads/{applinano}/remove-counseller-coupon', [LeadsController::class, 'removeCounsellerCoupon'])->name('leads.removeCounsellerCoupon');
     Route::get('/leads/{applinano}/history', [LeadsController::class, 'taskHistory'])->name('leads.taskHistory');
 });

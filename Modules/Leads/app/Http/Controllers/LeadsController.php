@@ -336,6 +336,14 @@ class LeadsController extends Controller
 
         // Compute per-lead stage dropdown eligibility and latest telecaller stage task in batch for the current page
         $stageEligibilityMap = [];
+        $studentByAppli = collect();
+        $studentByPhone = collect();
+        $latestTaskByPhone = collect();
+        $latestTaskByAppli = collect();
+        $personalCouponsByAppli = collect();
+        $activeDefaultCoupon = \Modules\Finance\Services\CouponService::getActiveDefaultCoupon();
+        $activeCounsellerCoupons = \Modules\Finance\Services\CouponService::getAvailableCounsellerCoupons();
+
         if ($activeTab !== 'allocation') {
             $pageApplinos = $leads->getCollection()->flatMap(function ($lead) {
                 return [
@@ -345,11 +353,6 @@ class LeadsController extends Controller
                 ];
             })->all();
             $stageEligibilityMap = TelecallerService::getStageEligibilityMap($pageApplinos);
-
-            $studentByAppli = collect();
-            $studentByPhone = collect();
-            $latestTaskByPhone = collect();
-            $latestTaskByAppli = collect();
 
             try {
                 $pagePhones = $leads->getCollection()
@@ -378,6 +381,20 @@ class LeadsController extends Controller
 
                     $studentByAppli = $pageStudents->keyBy('applinano');
                     $studentByPhone = $pageStudents->keyBy('phoneno');
+
+                    $allPageApplinos = array_values(array_unique(array_filter(array_merge(
+                        $cleanApplinos,
+                        $pageStudents->pluck('applinano')->filter()->map(fn ($v) => trim((string) $v))->all()
+                    ))));
+                    if (!empty($allPageApplinos)) {
+                        \Modules\Finance\Services\CouponService::ensurePersonalCouponsSynced();
+                        $personalCouponsByAppli = \Modules\Finance\Models\CouponInfoPersonal::whereIn('applino', $allPageApplinos)
+                            ->orderByRaw("CASE WHEN coupstatus = 'ACTIVE' THEN 0 WHEN coupstatus = 'USED' THEN 1 ELSE 2 END")
+                            ->orderBy('id', 'desc')
+                            ->get()
+                            ->unique('applino')
+                            ->keyBy('applino');
+                    }
                 }
 
                 if (!empty($pagePhones) || !empty($cleanApplinos)) {
@@ -424,6 +441,9 @@ class LeadsController extends Controller
                 'latestTaskByAppli',
                 'studentByAppli',
                 'studentByPhone',
+                'personalCouponsByAppli',
+                'activeDefaultCoupon',
+                'activeCounsellerCoupons',
                 'activeTab',
                 'stageEligibilityMap',
                 'examScheduledPhones',
@@ -476,6 +496,9 @@ class LeadsController extends Controller
             'latestTaskByAppli',
             'studentByAppli',
             'studentByPhone',
+            'personalCouponsByAppli',
+            'activeDefaultCoupon',
+            'activeCounsellerCoupons',
             'stageEligibilityMap',
             'availablePrograms',
             'availableRoles',
@@ -925,6 +948,92 @@ class LeadsController extends Controller
     public function show($id) { return view('leads::show'); }
     public function edit($id) { return view('leads::edit'); }
     public function update(Request $request, $id) { return response()->json(['success' => true]); }
+    /**
+     * Assign the active Counseller Coupon to a student from Leads Fee Payment Details.
+     */
+    public function applyCounsellerCoupon(Request $request, string $applinano): \Illuminate\Http\JsonResponse
+    {
+        $request->validate([
+            'coupon_id' => ['nullable', 'integer'],
+        ]);
+
+        $user = auth()->user();
+        $roleId = $user ? $user->getActiveRoleId() : RoleService::telecallerRoleId();
+        $cleanTarget = str_replace('APP', '', trim($applinano));
+
+        if (RoleService::isTelecaller($roleId) && $user) {
+            $empCode = $user->usercode;
+            $studentForPhone = CrmStudentRegistration::where('applinano', $cleanTarget)->first();
+            $stdPhone = $studentForPhone?->phoneno;
+
+            $isAllocated = TelecallerLead::where('empcode', $empCode)
+                ->where(function ($q) use ($applinano, $cleanTarget, $stdPhone) {
+                    $q->where('applino', $applinano)
+                      ->orWhere('applino', $cleanTarget)
+                      ->orWhere('phoneno', $cleanTarget);
+                    if (!empty($stdPhone)) {
+                        $q->orWhere('phoneno', $stdPhone);
+                    }
+                })
+                ->exists();
+
+            if (!$isAllocated) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized. This student lead is not allocated to you.',
+                ], 403);
+            }
+        }
+
+        $couponId = $request->filled('coupon_id') ? (int) $request->input('coupon_id') : null;
+        $counsellerId = (string) ($user?->usercode ?? 'SYSTEM');
+        $res = \Modules\Finance\Services\CouponService::assignCounsellerCouponToStudent(
+            $cleanTarget,
+            $couponId,
+            $counsellerId,
+            $request->ip() ?: '127.0.0.1'
+        );
+
+        return response()->json($res, $res['success'] ? 200 : 422);
+    }
+
+    /**
+     * Remove an assigned Counseller Coupon from an unpaid student.
+     */
+    public function removeCounsellerCoupon(Request $request, string $applinano): \Illuminate\Http\JsonResponse
+    {
+        $user = auth()->user();
+        $roleId = $user ? $user->getActiveRoleId() : RoleService::telecallerRoleId();
+        $cleanTarget = str_replace('APP', '', trim($applinano));
+
+        if (RoleService::isTelecaller($roleId) && $user) {
+            $empCode = $user->usercode;
+            $studentForPhone = CrmStudentRegistration::where('applinano', $cleanTarget)->first();
+            $stdPhone = $studentForPhone?->phoneno;
+
+            $isAllocated = TelecallerLead::where('empcode', $empCode)
+                ->where(function ($q) use ($applinano, $cleanTarget, $stdPhone) {
+                    $q->where('applino', $applinano)
+                      ->orWhere('applino', $cleanTarget)
+                      ->orWhere('phoneno', $cleanTarget);
+                    if (!empty($stdPhone)) {
+                        $q->orWhere('phoneno', $stdPhone);
+                    }
+                })
+                ->exists();
+
+            if (!$isAllocated) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized. This student lead is not allocated to you.',
+                ], 403);
+            }
+        }
+
+        $res = \Modules\Finance\Services\CouponService::removeCounsellerCouponFromStudent($cleanTarget);
+        return response()->json($res, $res['success'] ? 200 : 422);
+    }
+
     /**
      * Fetch previous telecaller task history from crm.telecaller_leads_tasks for a lead.
      */

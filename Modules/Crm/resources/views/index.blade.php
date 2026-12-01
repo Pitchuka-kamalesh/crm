@@ -940,7 +940,7 @@
                                     if (titleEl) titleEl.textContent = 'Payment Details';
                                     if (footerNoteEl) footerNoteEl.textContent = 'Fee payment and transaction verification particulars.';
                                     const pay = student.payment || {};
-                                    const isPaid = (pay.status || '').toLowerCase().includes('paid');
+                                    const isPaid = !String(pay.status || '').toLowerCase().includes('unpaid') && /\bpaid\b/i.test(String(pay.status || ''));
                                     const statusBadge = isPaid 
                                         ? `<span class="badge-paid">✓ ${safe(pay.status, 'Paid & Verified')}</span>` 
                                         : `<span class="badge-fee-due">✕ ${safe(pay.status, 'Fee Due / Unpaid')}</span>`;
@@ -1748,6 +1748,8 @@
 
                                         $personalCoupon = $payRecord?->percoupon ?? ($persCouponObj ? $persCouponObj->couponsno : null);
                                         $personalDiscount = (float) ($payRecord?->percouponamount ?? ($persCouponObj ? $persCouponObj->discountamount : 0.00));
+                                        $perCouponType = strtoupper(trim((string) ($payRecord?->percoupon_type ?? ($persCouponObj?->coupontype ?? ($personalCoupon ? 'PERSONAL' : '')))));
+                                        $perCounsellerId = (string) ($payRecord?->counseller_id ?? ($perCouponType === 'COUNSELLER' ? ($persCouponObj?->counseller_id ?: $persCouponObj?->log_userid) : ''));
 
                                         $baseFee = (float) ($payRecord?->feepayable ?? 1200.00);
                                         $totalDiscount = min($baseFee, $defaultDiscount + $personalDiscount);
@@ -1792,7 +1794,7 @@
                                             'base_fee' => number_format($baseFee, 2),
                                             'default_coupon' => $defaultCoupon,
                                             'default_discount' => number_format($defaultDiscount, 2),
-                                            'personal_coupon' => $personalCoupon ?: 'None Assigned',
+                                            'personal_coupon' => $personalCoupon ? ($perCouponType === 'COUNSELLER' && $perCounsellerId ? "{$personalCoupon} (Counseller ID: {$perCounsellerId})" : $personalCoupon) : 'None Assigned',
                                             'personal_discount' => number_format($personalDiscount, 2),
                                             'total_discount' => number_format($totalDiscount, 2),
                                             'paid_amount' => number_format($paidAmount, 2),
@@ -1829,6 +1831,11 @@
                                                     {{ $personalCoupon }}
                                                 </span>
                                                 <div style="font-size: 0.72rem; color: #6366f1; font-weight: 700; margin-top: 0.2rem;">- ₹ {{ number_format($personalDiscount, 0) }}</div>
+                                                @if(($perCouponType ?? '') === 'COUNSELLER' && !empty($perCounsellerId))
+                                                    <div style="font-size: 0.68rem; color: #4338ca; font-weight: 700; margin-top: 2px; font-family: 'JetBrains Mono', monospace;">
+                                                        Counseller ID: {{ $perCounsellerId }}
+                                                    </div>
+                                                @endif
                                             @else
                                                 <button type="button" 
                                                         onclick="openPersonalCouponModal('{{ $appliNo }}', '{{ $expectedPersonalCode }}')"
@@ -2109,7 +2116,7 @@
 
                         const statusEl = document.getElementById('wizStatus');
                         if (statusEl) {
-                            const isPaid = (data.status && data.status.toUpperCase().includes('PAID'));
+                            const isPaid = Boolean(data.status && !data.status.toUpperCase().includes('UNPAID') && /\bPAID\b/i.test(data.status));
                             statusEl.textContent = isPaid ? '✓ PAID / VERIFIED' : 'PENDING';
                             statusEl.className = isPaid ? 'badge-status badge-paid' : 'badge-status';
                             statusEl.style.background = isPaid ? '#ecfdf5' : '#fef3c7';

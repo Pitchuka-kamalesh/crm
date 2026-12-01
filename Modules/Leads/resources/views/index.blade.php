@@ -4788,6 +4788,20 @@
         }
     });
 
+    @php
+        $activeCounsellerCouponsPayload = ($activeCounsellerCoupons ?? collect())->map(function($c) {
+            return [
+                'id' => $c->id,
+                'code' => $c->couponsno ?: ('CNS' . $c->id),
+                'name' => $c->couponname ?: 'Counseller Concession',
+                'discount' => (float) ($c->discountamount ?? 0),
+                'quotaLeft' => ($c->coupcount && $c->coupstdcount) ? max(0, (int)$c->coupcount - (int)($c->coupcurrcount ?? 0)) : null,
+            ];
+        })->values();
+    @endphp
+    // Active Counseller Coupons available from CRM Master (finance.couponinfo where coupontype = 'COUNSELLER')
+    window.ACTIVE_COUNSELLER_COUPONS = {!! json_encode($activeCounsellerCouponsPayload) !!};
+
     // ================= STUDENT STAGE PARTICULARS DETAIL MODAL CONTROLLER =================
     window.currentModalStudentData = null;
     window.currentModalActiveStage = 'registration';
@@ -4835,28 +4849,29 @@
 
             if (stage === 'registration') {
                 isStageCompleted = student.isRegistered === true;
-                mappedStageName = 'Register Form completed';
                 stageLabel = 'Register Form';
+                mappedStageName = isStageCompleted ? 'Register Form completed' : 'Register Form Follow-up';
             } else if (stage === 'personal') {
                 isStageCompleted = Boolean(student.personal && student.personal.isFilled);
-                mappedStageName = 'Personal Details completed';
                 stageLabel = 'Personal Details';
+                mappedStageName = isStageCompleted ? 'Personal Details completed' : 'Personal Details Follow-up';
             } else if (stage === 'academic') {
                 isStageCompleted = Boolean(student.academic && student.academic.isFilled);
-                mappedStageName = 'Academic Info completed';
                 stageLabel = 'Academic Info';
+                mappedStageName = isStageCompleted ? 'Academic Info completed' : 'Academic Info Follow-up';
             } else if (stage === 'docs' || stage === 'application') {
                 isStageCompleted = Boolean(student.docs && student.docs.isUploaded);
-                mappedStageName = 'Document Upload completed';
                 stageLabel = 'Document Upload';
+                mappedStageName = isStageCompleted ? 'Document Upload completed' : 'Document Upload Follow-up';
             } else if (stage === 'fee' || stage === 'payment') {
-                isStageCompleted = Boolean(student.fee && (student.fee.status || '').toLowerCase().includes('paid'));
-                mappedStageName = 'Fee Payment completed';
+                const feeObj = student.fee || student.payment || {};
+                isStageCompleted = Boolean(feeObj.isPaid === true || feeObj.isFilled === true);
                 stageLabel = 'Fee Payment';
+                mappedStageName = isStageCompleted ? 'Fee Payment completed' : 'Fee Payment Follow-up';
             } else if (stage === 'slot' || stage === 'vsat') {
                 isStageCompleted = Boolean(student.slot && (student.slot.isDone || student.slot.isBooked || student.slot.isFilled));
-                mappedStageName = 'Exam Slot Booking completed';
                 stageLabel = 'Exam Slot Booking';
+                mappedStageName = isStageCompleted ? 'Exam Slot Booking completed' : 'Exam Slot Booking Follow-up';
             }
 
             // Current Local Datetime ISO for input prefill
@@ -5362,10 +5377,82 @@
                 if (footerNoteEl) footerNoteEl.textContent = 'Fee payment and transaction verification particulars.';
 
                 const pay = student.payment || student.fee || {};
-                const isPaid = (pay.status || '').toLowerCase().includes('paid');
+                const isPaid = Boolean(pay.isPaid === true || pay.isFilled === true);
                 const statusBadge = isPaid 
                     ? `<span class="badge-paid">✓ ${safe(pay.status, 'Paid & Verified')}</span>` 
                     : `<span class="badge-fee-due">✕ ${safe(pay.status, 'Fee Due / Unpaid')}</span>`;
+
+                const hasPerCoupon = Boolean(pay.perCoupon && String(pay.perCoupon).trim() !== '' && pay.perCoupon !== '-');
+                const isCounsellerCouponApplied = hasPerCoupon && String(pay.perCouponType || '').toUpperCase() === 'COUNSELLER';
+                const counsellerBadge = isCounsellerCouponApplied && pay.counsellerId
+                    ? `<span style="display:inline-block; margin-left:6px; font-size:0.7rem; background:#e0e7ff; color:#3730a3; border:1px solid #c7d2fe; padding:1px 6px; border-radius:4px; font-family:'JetBrains Mono',monospace;">Counseller ID: ${safe(pay.counsellerId)}</span>`
+                    : '';
+
+                const availableCoupons = Array.isArray(window.ACTIVE_COUNSELLER_COUPONS) ? window.ACTIVE_COUNSELLER_COUPONS : [];
+                let counsellerSelectionHtml = '';
+
+                if (!isPaid) {
+                    if (student.appliNo && student.appliNo !== '-' && student.appliNo !== '0') {
+                        if (availableCoupons.length > 0 || isCounsellerCouponApplied) {
+                            const couponOptions = availableCoupons.map(c => {
+                                const selectedAttr = (pay.sourceCouponId == c.id || (isCounsellerCouponApplied && pay.perCoupon === c.code)) ? 'selected' : '';
+                                return `<option value="${c.id}" ${selectedAttr}>${c.code} — ${c.name} (-₹${Number(c.discount).toLocaleString('en-IN')})</option>`;
+                            }).join('');
+
+                            counsellerSelectionHtml = `
+                                <div style="margin-top: 1.15rem; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 12px; padding: 1rem 1.15rem;">
+                                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 0.7rem;">
+                                        <div style="display: flex; align-items: center; gap: 7px;">
+                                            <span style="font-size: 1.05rem;">🎟️</span>
+                                            <span style="font-size: 0.82rem; font-weight: 800; color: #312e81; text-transform: uppercase; letter-spacing: 0.03em;">Counseller Coupon Concession</span>
+                                        </div>
+                                        ${isCounsellerCouponApplied
+                                            ? `<span class="badge-paid" style="font-size: 0.72rem; background:#e0e7ff; color:#3730a3; border-color:#a5b4fc;">✓ Applied (${safe(pay.perCoupon)}) • Counseller ID: ${safe(pay.counsellerId)}</span>`
+                                            : (hasPerCoupon ? `<span class="badge-paid" style="font-size: 0.72rem;">Personal Coupon Active: ${safe(pay.perCoupon)}</span>` : `<span style="font-size:0.74rem; color:#4338ca; font-weight:700;">Available to Apply</span>`)}
+                                    </div>
+                                    ${availableCoupons.length > 0 ? `
+                                        <div style="display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center;">
+                                            <select id="stageModalCounsellerCouponSelect" class="incharge-select incharge-input-no-icon" style="flex: 1; min-width: 220px; height: 38px; font-size: 0.82rem; border: 1px solid #a5b4fc; border-radius: 8px; padding: 0 10px; background: #ffffff; color: #1e293b; font-weight: 600;">
+                                                <option value="">-- Select Counseller Coupon --</option>
+                                                ${couponOptions}
+                                            </select>
+                                            <button type="button" onclick="applyStageCounsellerCoupon('${student.leadKey}', '${student.appliNo}', this)" style="height: 38px; padding: 0 1.15rem; background: #4338ca; color: #ffffff; border: none; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                                <span>${isCounsellerCouponApplied ? 'Update Coupon' : 'Apply Coupon'}</span>
+                                            </button>
+                                            ${isCounsellerCouponApplied ? `
+                                                <button type="button" onclick="removeStageCounsellerCoupon('${student.leadKey}', '${student.appliNo}', this)" style="height: 38px; padding: 0 0.9rem; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">
+                                                    Remove
+                                                </button>
+                                            ` : ''}
+                                        </div>
+                                        <div style="font-size: 0.74rem; color: #4338ca; margin-top: 6px;">
+                                            Selecting and applying reflects immediately on the student's Fee Payment page with your Counseller ID.
+                                        </div>
+                                    ` : `
+                                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                                            <span style="font-size:0.8rem; color:#3730a3; font-weight:600;">Counseller coupon <strong>${safe(pay.perCoupon)}</strong> (-₹${safe(pay.perDiscount, '0.00')}) is active for this candidate.</span>
+                                            <button type="button" onclick="removeStageCounsellerCoupon('${student.leadKey}', '${student.appliNo}', this)" style="height: 34px; padding: 0 0.9rem; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 8px; font-size: 0.76rem; font-weight: 700; cursor: pointer;">
+                                                Remove
+                                            </button>
+                                        </div>
+                                    `}
+                                </div>
+                            `;
+                        } else {
+                            counsellerSelectionHtml = `
+                                <div style="margin-top: 1.15rem; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 0.75rem 1rem; font-size: 0.78rem; color: #64748b;">
+                                    No active Counseller Coupon is currently available in CRM Discount Coupon Master.
+                                </div>
+                            `;
+                        }
+                    } else {
+                        counsellerSelectionHtml = `
+                            <div style="margin-top: 1.15rem; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 0.75rem 1rem; font-size: 0.78rem; color: #64748b;">
+                                Counseller Coupon can be selected once this candidate completes Register Form (Application Number required).
+                            </div>
+                        `;
+                    }
+                }
 
                 mainContentHtml = `
                     <div class="stage-info-grid">
@@ -5382,12 +5469,23 @@
                             <span class="card-val">${statusBadge}</span>
                         </div>
                         <div class="stage-info-card">
-                            <span class="card-lbl">Fee Payable</span>
+                            <span class="card-lbl">Base Fee</span>
                             <span class="card-val font-mono" style="font-weight: 700; color: #0f172a;">₹ ${safe(pay.feePayable, '1,200.00')}</span>
                         </div>
                         <div class="stage-info-card">
-                            <span class="card-lbl">Amount Paid</span>
-                            <span class="card-val font-mono" style="font-weight: 700; color: ${isPaid ? '#15803d' : '#b91c1c'};">₹ ${safe(pay.amountPaid, '0.00')}</span>
+                            <span class="card-lbl">${isPaid ? 'Amount Paid' : 'Net Payable'}</span>
+                            <span class="card-val font-mono" style="font-weight: 700; color: ${isPaid ? '#15803d' : '#b91c1c'};">₹ ${isPaid ? safe(pay.amountPaid, '0.00') : safe(pay.netPayable, safe(pay.feePayable, '1,200.00'))}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Default Coupon</span>
+                            <span class="card-val font-mono" style="color: #059669; font-weight: 700;">${safe(pay.defCoupon, 'None')} (-₹ ${safe(pay.defDiscount, '0.00')})</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">${isCounsellerCouponApplied ? 'Counseller Coupon' : 'Personal / Counseller Coupon'}</span>
+                            <span class="card-val font-mono" style="color: #4338ca; font-weight: 700;">
+                                ${hasPerCoupon ? `${safe(pay.perCoupon)} (-₹ ${safe(pay.perDiscount, '0.00')})` : 'None'}
+                                ${counsellerBadge}
+                            </span>
                         </div>
                         <div class="stage-info-card">
                             <span class="card-lbl">Transaction Reference</span>
@@ -5401,11 +5499,8 @@
                             <span class="card-lbl">Transaction Date & Time</span>
                             <span class="card-val">${safe(pay.txnDate)}</span>
                         </div>
-                        <div class="stage-info-card">
-                            <span class="card-lbl">Applied Coupon</span>
-                            <span class="card-val font-mono" style="color: #059669; font-weight: 700;">${safe(pay.coupon, 'None')} (₹ ${safe(pay.couponAmount, '0.00')})</span>
-                        </div>
                     </div>
+                    ${counsellerSelectionHtml}
                 `;
             } else if (stage === 'slot' || stage === 'vsat') {
                 if (iconEl) iconEl.textContent = '📅';
@@ -5599,6 +5694,163 @@
             if (btn) {
                 btn.disabled = false;
                 btn.innerHTML = '<span>Save Stage Status</span>';
+            }
+        });
+    };
+
+    // Apply Counseller Coupon from inside Fee Payment Details modal
+    window.applyStageCounsellerCoupon = function(leadKey, appliNo, btnEl) {
+        const select = document.getElementById('stageModalCounsellerCouponSelect');
+        const couponId = select ? select.value : '';
+        if (!couponId) {
+            if (typeof showToast === 'function') {
+                showToast('Please select a Counseller Coupon from the dropdown first.', true);
+            } else {
+                alert('Please select a Counseller Coupon first.');
+            }
+            return;
+        }
+
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+            || document.querySelector('input[name="_token"]')?.value;
+
+        if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.textContent = 'Applying...';
+        }
+
+        fetch(`/leads/${encodeURIComponent(appliNo)}/apply-counseller-coupon`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({ coupon_id: parseInt(couponId, 10) })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success && data.breakdown) {
+                const b = data.breakdown;
+                const row = document.getElementById('student-row-' + leadKey) || document.querySelector(`tr[data-student*="${leadKey}"]`);
+                if (row) {
+                    try {
+                        const studentObj = JSON.parse(row.getAttribute('data-student'));
+                        const fmt = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                        studentObj.payment = Object.assign({}, studentObj.payment || {}, {
+                            defCoupon: b.def_coupon || 'None',
+                            defDiscount: fmt(b.def_discount),
+                            perCoupon: b.per_coupon || '',
+                            perDiscount: fmt(b.per_discount),
+                            perCouponType: b.per_coupon_type || 'COUNSELLER',
+                            counsellerId: b.counseller_id || data.counseller_id || '',
+                            sourceCouponId: parseInt(couponId, 10),
+                            couponAmount: fmt(b.total_discount),
+                            netPayable: fmt(b.net_payable),
+                            coupon: [b.def_coupon, b.per_coupon].filter(Boolean).join(' + ') || 'None'
+                        });
+                        studentObj.fee = studentObj.payment;
+                        row.setAttribute('data-student', JSON.stringify(studentObj));
+                    } catch (err) {}
+                }
+                if (typeof showToast === 'function') {
+                    showToast(data.message || 'Counseller coupon applied!');
+                }
+                openStudentStageModal(leadKey, 'fee');
+                if (typeof fetchLeadsTable === 'function') {
+                    fetchLeadsTable(1, false);
+                }
+            } else {
+                if (typeof showToast === 'function') {
+                    showToast(data.message || 'Could not apply coupon', true);
+                } else {
+                    alert(data.message || 'Could not apply coupon');
+                }
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.textContent = 'Apply Coupon';
+                }
+            }
+        })
+        .catch(() => {
+            if (typeof showToast === 'function') {
+                showToast('Network error applying Counseller coupon.', true);
+            }
+            if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.textContent = 'Apply Coupon';
+            }
+        });
+    };
+
+    // Remove Counseller Coupon from inside Fee Payment Details modal
+    window.removeStageCounsellerCoupon = function(leadKey, appliNo, btnEl) {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+            || document.querySelector('input[name="_token"]')?.value;
+
+        if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.textContent = 'Removing...';
+        }
+
+        fetch(`/leads/${encodeURIComponent(appliNo)}/remove-counseller-coupon`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({})
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success && data.breakdown) {
+                const b = data.breakdown;
+                const row = document.getElementById('student-row-' + leadKey) || document.querySelector(`tr[data-student*="${leadKey}"]`);
+                if (row) {
+                    try {
+                        const studentObj = JSON.parse(row.getAttribute('data-student'));
+                        const fmt = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                        studentObj.payment = Object.assign({}, studentObj.payment || {}, {
+                            defCoupon: b.def_coupon || 'None',
+                            defDiscount: fmt(b.def_discount),
+                            perCoupon: '',
+                            perDiscount: '0.00',
+                            perCouponType: '',
+                            counsellerId: '',
+                            sourceCouponId: null,
+                            couponAmount: fmt(b.total_discount),
+                            netPayable: fmt(b.net_payable),
+                            coupon: b.def_coupon || 'None'
+                        });
+                        studentObj.fee = studentObj.payment;
+                        row.setAttribute('data-student', JSON.stringify(studentObj));
+                    } catch (err) {}
+                }
+                if (typeof showToast === 'function') {
+                    showToast(data.message || 'Counseller coupon removed.');
+                }
+                openStudentStageModal(leadKey, 'fee');
+                if (typeof fetchLeadsTable === 'function') {
+                    fetchLeadsTable(1, false);
+                }
+            } else {
+                if (typeof showToast === 'function') {
+                    showToast(data.message || 'Could not remove coupon', true);
+                }
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.textContent = 'Remove';
+                }
+            }
+        })
+        .catch(() => {
+            if (typeof showToast === 'function') {
+                showToast('Network error removing Counseller coupon.', true);
+            }
+            if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.textContent = 'Remove';
             }
         });
     };

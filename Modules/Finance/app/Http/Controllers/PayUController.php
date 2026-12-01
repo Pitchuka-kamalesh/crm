@@ -86,7 +86,9 @@ class PayUController extends Controller
             'defcoupon'         => $defCoupon,
             'defcouponamount'   => (float) ($breakdown['def_discount'] ?? 0),
             'percoupon'         => $perCoupon,
+            'percoupon_type'    => $breakdown['per_coupon_type'] ?? null,
             'percouponamount'   => (float) ($breakdown['per_discount'] ?? 0),
+            'counseller_id'     => $breakdown['counseller_id'] ?? null,
             'totalcouponamount' => (float) ($breakdown['total_discount'] ?? 0),
             'paidamount'        => 0.00,
             'paytype'           => 'PayU (Initiated)',
@@ -232,19 +234,22 @@ class PayUController extends Controller
     {
         $student = CrmStudentRegistration::with(['program', 'branch'])->where('applinano', $applino)->first();
         $receipt = ReceiptDetail::where('applino', $applino)->orderByDesc('id')->first();
+        $personalCouponRow = \Modules\Finance\Models\CouponInfoPersonal::where('applino', $applino)->orderByDesc('id')->first();
 
         return view('payments.receipt', [
-            'user'        => Auth::user() ?? $student,
-            'student'     => $student,
-            'applino'     => $applino,
-            'crmId'       => $student?->crmid ?: \App\Services\CrmIdService::getOrGenerateByAppli($applino),
-            'programName' => $student?->program?->program_short_name ?? 'B.Tech',
-            'payDetail'   => $payDetail,
-            'receipt'     => $receipt,
-            'baseFee'     => (float) ($payDetail->feepayable ?? 0),
-            'defDiscount' => (float) ($payDetail->defcouponamount ?? 0),
-            'perDiscount' => (float) ($payDetail->percouponamount ?? 0),
-            'paidAmount'  => (float) ($payDetail->paidamount ?? 0),
+            'user'          => Auth::user() ?? $student,
+            'student'       => $student,
+            'applino'       => $applino,
+            'crmId'         => $student?->crmid ?: \App\Services\CrmIdService::getOrGenerateByAppli($applino),
+            'programName'   => $student?->program?->program_short_name ?? 'B.Tech',
+            'payDetail'     => $payDetail,
+            'receipt'       => $receipt,
+            'baseFee'       => (float) ($payDetail->feepayable ?? 0),
+            'defDiscount'   => (float) ($payDetail->defcouponamount ?? 0),
+            'perDiscount'   => (float) ($payDetail->percouponamount ?? 0),
+            'paidAmount'    => (float) ($payDetail->paidamount ?? 0),
+            'perCouponType' => $payDetail->percoupon_type ?? $personalCouponRow?->coupontype ?? null,
+            'counsellerId'  => $payDetail->counseller_id ?? $personalCouponRow?->counseller_id ?? null,
         ]);
     }
 
@@ -272,7 +277,9 @@ class PayUController extends Controller
             'defcoupon'         => $defCoupon,
             'defcouponamount'   => $defDiscount,
             'percoupon'         => $perCoupon,
+            'percoupon_type'    => $breakdown['per_coupon_type'] ?? null,
             'percouponamount'   => $perDiscount,
+            'counseller_id'     => $breakdown['counseller_id'] ?? null,
             'totalcouponamount' => $totalDiscount,
             'paidamount'        => $amount,
             'paytype'           => $payType,
@@ -297,7 +304,7 @@ class PayUController extends Controller
         }
 
         // 2. Coupon usage
-        CouponService::recordCouponUsage($defCoupon, $perCoupon);
+        CouponService::recordCouponUsage($defCoupon, $perCoupon, $applino);
 
         // 3. Receipt
         $receiptNo = 'REC-' . date('Y') . '-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));

@@ -4535,9 +4535,19 @@
                                 @endif
 
                                 @if($feeBreakdown['per_discount'] > 0)
-                                    <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: #059669; margin-bottom: 0.25rem;">
-                                        <span>Personal Concession ({{ $feeBreakdown['per_coupon'] }}):</span>
-                                        <strong style="color: #059669;">- ₹ {{ number_format($feeBreakdown['per_discount'], 2) }}</strong>
+                                    @php
+                                        $isCounsellerPer = strtoupper(trim((string) ($feeBreakdown['per_coupon_type'] ?? ''))) === 'COUNSELLER';
+                                        $cnsId = $feeBreakdown['counseller_id'] ?? null;
+                                    @endphp
+                                    <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: {{ $isCounsellerPer ? '#4338ca' : '#059669' }}; margin-bottom: 0.25rem; gap: 0.5rem;">
+                                        <span>
+                                            @if($isCounsellerPer)
+                                                Counseller Concession ({{ $feeBreakdown['per_coupon'] }}@if(!empty($cnsId)) • Counseller ID: <strong>{{ $cnsId }}</strong>@endif):
+                                            @else
+                                                Personal Concession ({{ $feeBreakdown['per_coupon'] }}):
+                                            @endif
+                                        </span>
+                                        <strong style="color: {{ $isCounsellerPer ? '#4338ca' : '#059669' }}; white-space: nowrap;">- ₹ {{ number_format($feeBreakdown['per_discount'], 2) }}</strong>
                                     </div>
                                 @endif
 

@@ -285,16 +285,49 @@
                             'pgMarks' => $acaInfo?->pg_marks_earned ?: ($acaInfo?->pg_percentage ? $acaInfo->pg_percentage . '%' : '-'),
                         ];
 
+                        $persCouponObj = ($leadAppli !== '0' && isset($personalCouponsByAppli)) ? $personalCouponsByAppli->get($leadAppli) : null;
+                        $baseFeeVal = (float) ($std?->payDetail?->feepayable ?: 1200.00);
+                        if ($hasPaidRecord) {
+                            $defCouponCode = $std?->payDetail?->defcoupon ?: ($activeDefaultCoupon?->couponsno ?? 'None');
+                            $defDiscountVal = (float) ($std?->payDetail?->defcouponamount ?: ($std?->receipt?->defcouponamount ?? 0));
+                            $perCouponCode = $std?->payDetail?->percoupon ?: ($persCouponObj?->couponsno ?? '');
+                            $perDiscountVal = (float) ($std?->payDetail?->percouponamount ?: ($std?->receipt?->percouponamount ?? 0));
+                            $perCouponTypeVal = strtoupper(trim((string) ($std?->payDetail?->percoupon_type ?: ($persCouponObj?->coupontype ?? ($perCouponCode ? 'PERSONAL' : '')))));
+                            $counsellerIdVal = (string) ($std?->payDetail?->counseller_id ?: ($perCouponTypeVal === 'COUNSELLER' ? ($persCouponObj?->counseller_id ?: $persCouponObj?->log_userid) : ''));
+                            $totalDiscountVal = (float) ($std?->payDetail?->totalcouponamount ?: ($std?->receipt?->totalcouponamount ?? min($baseFeeVal, $defDiscountVal + $perDiscountVal)));
+                            $paidOrNetVal = (float) ($std?->payDetail?->paidamount ?: max(0, $baseFeeVal - $totalDiscountVal));
+                        } else {
+                            $defCouponCode = isset($activeDefaultCoupon) && $activeDefaultCoupon ? ($activeDefaultCoupon->couponsno ?: $activeDefaultCoupon->couponname) : 'None';
+                            $defDiscountVal = isset($activeDefaultCoupon) && $activeDefaultCoupon ? (float) $activeDefaultCoupon->discountamount : 0.00;
+                            $isActivePer = $persCouponObj && strtoupper(trim((string) $persCouponObj->coupstatus)) === 'ACTIVE';
+                            $perCouponCode = $isActivePer ? (string) ($persCouponObj->couponsno ?? '') : '';
+                            $perDiscountVal = $isActivePer ? min(max(0, $baseFeeVal - $defDiscountVal), (float) ($persCouponObj->discountamount ?? 0)) : 0.00;
+                            $perCouponTypeVal = $isActivePer ? strtoupper(trim((string) ($persCouponObj->coupontype ?? 'PERSONAL'))) : '';
+                            $counsellerIdVal = ($isActivePer && $perCouponTypeVal === 'COUNSELLER') ? (string) ($persCouponObj->counseller_id ?: $persCouponObj->log_userid) : '';
+                            $totalDiscountVal = min($baseFeeVal, $defDiscountVal + $perDiscountVal);
+                            $paidOrNetVal = max(0, $baseFeeVal - $totalDiscountVal);
+                        }
+                        $appliedCouponSummary = collect([$defCouponCode !== 'None' ? $defCouponCode : null, $perCouponCode ?: null])->filter()->implode(' + ') ?: 'None';
+
                         $paymentData = [
                             'isFilled' => $hasPaidRecord,
+                            'isPaid' => $hasPaidRecord,
                             'status' => $hasPaidRecord ? 'Paid & Verified' : 'Fee Due / Unpaid',
-                            'feePayable' => number_format((float)($std?->payDetail?->feepayable ?: 1200), 2),
-                            'amountPaid' => number_format((float)($std?->payDetail?->paidamount ?: ($hasPaidRecord ? 1000 : 0)), 2),
+                            'feePayable' => number_format($baseFeeVal, 2),
+                            'amountPaid' => number_format($hasPaidRecord ? $paidOrNetVal : 0, 2),
+                            'netPayable' => number_format($paidOrNetVal, 2),
                             'txnId' => $std?->payDetail?->txncrmid ?: ($std?->payDetail?->txnpayuid ?: ($std?->receipt?->receiptno ?: '-')),
-                            'payType' => $std?->payDetail?->paytype ?: ($std?->receipt?->paytype ?: 'Online (PayU Payment Gateway)'),
+                            'payType' => $std?->payDetail?->paytype ?: ($std?->receipt?->paytype ?: ($hasPaidRecord ? 'Online (PayU Payment Gateway)' : 'Online Admission Settlement')),
                             'txnDate' => $std?->payDetail?->txndatetime ? \Carbon\Carbon::parse($std->payDetail->txndatetime)->format('d M Y, h:i A') : ($std?->receipt?->receiptdatetime ? \Carbon\Carbon::parse($std->receipt->receiptdatetime)->format('d M Y, h:i A') : '-'),
-                            'coupon' => $std?->payDetail?->defcoupon ?: 'None',
-                            'couponAmount' => number_format((float)($std?->payDetail?->totalcouponamount ?: 0), 2),
+                            'coupon' => $appliedCouponSummary,
+                            'couponAmount' => number_format($totalDiscountVal, 2),
+                            'defCoupon' => $defCouponCode,
+                            'defDiscount' => number_format($defDiscountVal, 2),
+                            'perCoupon' => $perCouponCode,
+                            'perDiscount' => number_format($perDiscountVal, 2),
+                            'perCouponType' => $perCouponTypeVal,
+                            'sourceCouponId' => $persCouponObj?->source_coupon_id ?? null,
+                            'counsellerId' => $counsellerIdVal,
                         ];
 
                         $docsData = [

@@ -272,66 +272,126 @@
                 </div>
             </div>
 
-            <!-- 2. CURRENT ACTIVE COUPON BANNER -->
-            @if($activeCoupon)
-                <div class="active-banner">
-                    <div style="display: flex; align-items: center; gap: 1.25rem;">
-                        <div style="width: 58px; height: 58px; background: rgba(255,255,255,0.2); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #ffffff;">
-                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="13" y1="5" x2="13" y2="19" stroke-dasharray="2"/></svg>
+            <!-- 2. CURRENT ACTIVE COUPON BANNERS (DEFAULT & COUNSELLER) -->
+            @php
+                $defBanner = $activeDefaultCoupon ?? $activeCoupon ?? null;
+                $cnsBanner = $activeCounsellerCoupon ?? null;
+                $initialFormType = strtoupper((string) old('coupontype', request()->query('form_type', 'DEFAULT')));
+                if (!in_array($initialFormType, ['DEFAULT', 'COUNSELLER'], true)) {
+                    $initialFormType = 'DEFAULT';
+                }
+            @endphp
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem;">
+                <!-- Active Default Coupon Card -->
+                @if($defBanner)
+                    <div class="active-banner" style="margin-bottom: 0;">
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <div style="width: 50px; height: 50px; flex-shrink: 0; background: rgba(255,255,255,0.2); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #ffffff;">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="13" y1="5" x2="13" y2="19" stroke-dasharray="2"/></svg>
+                            </div>
+                            <div>
+                                <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; margin-bottom: 0.25rem;">
+                                    <span style="background: #ffffff; color: #065f46; font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 12px; text-transform: uppercase;">
+                                        ● Default Coupon Active
+                                    </span>
+                                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; opacity: 0.92;">
+                                        Code: <strong>{{ $defBanner->couponsno ?: 'DEFAULT' }}</strong>
+                                    </span>
+                                </div>
+                                <div style="font-size: 1.22rem; font-weight: 800; letter-spacing: -0.01em;">
+                                    {{ $defBanner->couponname }}
+                                </div>
+                                <div style="font-size: 0.78rem; opacity: 0.92; margin-top: 0.2rem;">
+                                    Since: <strong>{{ $defBanner->coupstartdate ?: 'Today' }}</strong> &bull; Used: <strong>{{ $defBanner->coupcurrcount ?? 0 }}</strong> / {{ (!empty($defBanner->coupstdcount) && $defBanner->coupstdcount < 999999) ? number_format($defBanner->coupstdcount) : 'All' }}
+                                </div>
+                            </div>
                         </div>
-                        <div>
-                            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
-                                <span style="background: #ffffff; color: #065f46; font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 12px; text-transform: uppercase;">
-                                    ● Currently Active
-                                </span>
-                                <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; opacity: 0.9;">
-                                    Code: <strong>{{ $activeCoupon->couponsno ?: '27EARLYB100' }}</strong>
-                                </span>
-                            </div>
-                            <div style="font-size: 1.4rem; font-weight: 800; letter-spacing: -0.01em;">
-                                {{ $activeCoupon->couponname }}
-                            </div>
-                            <div style="font-size: 0.825rem; opacity: 0.9; margin-top: 0.2rem;">
-                                Active since: <strong>{{ $activeCoupon->coupstartdate ?: 'Today' }}</strong> &bull; Quota: <strong>{{ (!empty($activeCoupon->coupstdcount) && $activeCoupon->coupstdcount < 999999) ? number_format($activeCoupon->coupstdcount) . ' Students' : 'All Students (Works until stopped)' }}</strong> &bull; Base Fee: ₹1,200 &rarr; Net Payable: <strong>₹{{ number_format(max(0, 1200 - (float)$activeCoupon->discountamount), 2) }}</strong>
-                            </div>
-                        </div>
-                    </div>
 
-                    <div style="display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;">
-                        <div style="text-align: right;">
-                            <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.85;">Concession Amount</div>
-                            <div style="font-size: 2rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; line-height: 1;">
-                                -₹{{ number_format((float)$activeCoupon->discountamount, 2) }}
+                        <div style="display: flex; align-items: center; gap: 1rem; margin-left: auto;">
+                            <div style="text-align: right;">
+                                <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.85;">Default Concession</div>
+                                <div style="font-size: 1.65rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; line-height: 1;">
+                                    -₹{{ number_format((float)$defBanner->discountamount, 2) }}
+                                </div>
+                            </div>
+
+                            <form action="{{ route('crm.discountcoupon.stop', $defBanner->id) }}" method="POST" onsubmit="return confirm('Are you sure you want to STOP this active Default coupon?');">
+                                @csrf
+                                <button type="submit" style="display: inline-flex; align-items: center; gap: 5px; padding: 8px 14px; background: rgba(255,255,255,0.18); color: #ffffff; border: 1.5px solid rgba(255,255,255,0.4); border-radius: 8px; font-weight: 700; font-size: 0.8rem; cursor: pointer;">
+                                    <span>Stop</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                @else
+                    <div class="active-banner-empty" style="margin-bottom: 0;">
+                        <div>
+                            <div style="font-size: 1.05rem; font-weight: 800;">No Active Default Coupon</div>
+                            <div style="font-size: 0.8rem; opacity: 0.92; margin-top: 2px;">
+                                Base admission fee is currently ₹1,200 with ₹0 default discount.
+                            </div>
+                        </div>
+                        <button type="button" onclick="switchCouponFormType('DEFAULT')" style="font-size: 0.78rem; font-weight: 700; background: rgba(255,255,255,0.22); color: #fff; border: 1px solid rgba(255,255,255,0.35); padding: 6px 12px; border-radius: 8px; cursor: pointer;">
+                            + Set Default Coupon
+                        </button>
+                    </div>
+                @endif
+
+                <!-- Active Counseller Coupon Card -->
+                @if($cnsBanner)
+                    <div class="active-banner" style="margin-bottom: 0; background: linear-gradient(135deg, #312e81 0%, #4338ca 100%); box-shadow: 0 10px 25px -5px rgba(67, 56, 202, 0.3);">
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <div style="width: 50px; height: 50px; flex-shrink: 0; background: rgba(255,255,255,0.2); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #ffffff;">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            </div>
+                            <div>
+                                <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; margin-bottom: 0.25rem;">
+                                    <span style="background: #ffffff; color: #3730a3; font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 12px; text-transform: uppercase;">
+                                        ● Counseller Coupon Active
+                                    </span>
+                                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; opacity: 0.92;">
+                                        Code: <strong>{{ $cnsBanner->couponsno ?: 'COUNSELLER' }}</strong>
+                                    </span>
+                                </div>
+                                <div style="font-size: 1.22rem; font-weight: 800; letter-spacing: -0.01em;">
+                                    {{ $cnsBanner->couponname }}
+                                </div>
+                                <div style="font-size: 0.78rem; opacity: 0.92; margin-top: 0.2rem;">
+                                    Since: <strong>{{ $cnsBanner->coupstartdate ?: 'Today' }}</strong> &bull; Used: <strong>{{ $cnsBanner->coupcurrcount ?? 0 }}</strong> / {{ (!empty($cnsBanner->coupstdcount) && $cnsBanner->coupstdcount < 999999) ? number_format($cnsBanner->coupstdcount) : 'All' }}
+                                </div>
                             </div>
                         </div>
 
-                        <form action="{{ route('crm.discountcoupon.stop', $activeCoupon->id) }}" method="POST" onsubmit="return confirm('Are you sure you want to STOP this active coupon? Admission fee will revert to full base amount.');">
-                            @csrf
-                            <button type="submit" style="display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; background: rgba(255,255,255,0.18); color: #ffffff; border: 1.5px solid rgba(255,255,255,0.4); border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.18)'">
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><rect x="9" y="9" width="6" height="6"/></svg>
-                                <span>Stop Coupon</span>
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            @else
-                <div class="active-banner-empty">
-                    <div style="display: flex; align-items: center; gap: 1rem;">
-                        <div style="color: #f59e0b;">
-                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        <div style="display: flex; align-items: center; gap: 1rem; margin-left: auto;">
+                            <div style="text-align: right;">
+                                <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.85;">Counseller Concession</div>
+                                <div style="font-size: 1.65rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; line-height: 1;">
+                                    -₹{{ number_format((float)$cnsBanner->discountamount, 2) }}
+                                </div>
+                            </div>
+
+                            <form action="{{ route('crm.discountcoupon.stop', $cnsBanner->id) }}" method="POST" onsubmit="return confirm('Are you sure you want to STOP this active Counseller coupon?');">
+                                @csrf
+                                <button type="submit" style="display: inline-flex; align-items: center; gap: 5px; padding: 8px 14px; background: rgba(255,255,255,0.18); color: #ffffff; border: 1.5px solid rgba(255,255,255,0.4); border-radius: 8px; font-weight: 700; font-size: 0.8rem; cursor: pointer;">
+                                    <span>Stop</span>
+                                </button>
+                            </form>
                         </div>
+                    </div>
+                @else
+                    <div class="active-banner-empty" style="margin-bottom: 0; background: linear-gradient(135deg, #334155 0%, #475569 100%); box-shadow: 0 10px 25px -5px rgba(51, 65, 85, 0.25);">
                         <div>
-                            <div style="font-size: 1.15rem; font-weight: 800;">No Active Default Coupon</div>
-                            <div style="font-size: 0.85rem; opacity: 0.95;">
-                                There is currently no active default discount running in <code>finance.couponinfo</code>. All candidates pay the full base fee of ₹1,200.
+                            <div style="font-size: 1.05rem; font-weight: 800;">No Active Counseller Coupon</div>
+                            <div style="font-size: 0.8rem; opacity: 0.92; margin-top: 2px;">
+                                Counsellers currently have no additional Counseller Coupon to offer candidates.
                             </div>
                         </div>
+                        <button type="button" onclick="switchCouponFormType('COUNSELLER')" style="font-size: 0.78rem; font-weight: 700; background: rgba(255,255,255,0.22); color: #fff; border: 1px solid rgba(255,255,255,0.35); padding: 6px 12px; border-radius: 8px; cursor: pointer;">
+                            + Set Counseller Coupon
+                        </button>
                     </div>
-                    <div style="font-size: 0.85rem; font-weight: 700; background: rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 8px;">
-                        Use form below to activate a coupon
-                    </div>
-                </div>
-            @endif
+                @endif
+            </div>
 
             <!-- 3. CREATE & ACTIVATE NEW COUPON FORM CARD -->
             <div class="coupon-card">
@@ -339,21 +399,34 @@
                     <div>
                         <div class="coupon-card-title">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; color: var(--theme-accent, #059669);"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                            <span>Set / Change Discount Coupon</span>
+                            <span id="couponFormHeading">{{ $initialFormType === 'COUNSELLER' ? 'Set / Change Counseller Coupon' : 'Set / Change Default Coupon' }}</span>
                         </div>
-                        <div style="font-size: 0.78rem; color: #64748b; margin-top: 0.15rem;">
-                            Saving this form will automatically <strong>stop</strong> the previous coupon and <strong>activate</strong> the new concession.
+                        <div id="couponFormSubheading" style="font-size: 0.78rem; color: #64748b; margin-top: 0.15rem;">
+                            Saving this form will automatically set the end date of the previous coupon of the selected type to this coupon's From Date.
                         </div>
                     </div>
 
-                    <div id="liveCalculationBadge" style="font-size: 0.8rem; font-weight: 700; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 5px 12px; border-radius: 8px; font-family: 'JetBrains Mono', monospace;">
-                        Base: ₹1,200 - Concession: ₹500 = Net: ₹700
+                    <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                        <!-- Segmented Coupon Type Switcher -->
+                        <div style="display: inline-flex; background: #e2e8f0; padding: 3px; border-radius: 10px; gap: 3px;">
+                            <button type="button" id="btnTypeDefault" onclick="switchCouponFormType('DEFAULT')" style="padding: 6px 14px; border: none; border-radius: 7px; font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: all 0.15s;">
+                                Default Coupon
+                            </button>
+                            <button type="button" id="btnTypeCounseller" onclick="switchCouponFormType('COUNSELLER')" style="padding: 6px 14px; border: none; border-radius: 7px; font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: all 0.15s;">
+                                Counseller Coupon
+                            </button>
+                        </div>
+
+                        <div id="liveCalculationBadge" style="font-size: 0.8rem; font-weight: 700; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 5px 12px; border-radius: 8px; font-family: 'JetBrains Mono', monospace;">
+                            Base: ₹1,200 - Concession: ₹500 = Net: ₹700
+                        </div>
                     </div>
                 </div>
 
                 <div class="coupon-card-body">
                     <form action="{{ route('crm.discountcoupon.store') }}" method="POST" id="discountCouponForm" onsubmit="return confirmSaveNewCoupon();">
                         @csrf
+                        <input type="hidden" id="coupontypeInput" name="coupontype" value="{{ $initialFormType }}">
                         <div class="form-grid">
                             <!-- 1. From Date -->
                             <div class="form-group">
@@ -366,7 +439,7 @@
                                        class="form-control-custom" 
                                        value="{{ old('coupstartdate', $todayDate) }}" 
                                        required>
-                                <div class="form-hint">Date from which this discount is valid (defaults to today)</div>
+                                <div class="form-hint">Start date of new coupon (becomes end date of previous same-type coupon)</div>
                             </div>
 
                             <!-- 2. Coupon Name -->
@@ -379,9 +452,9 @@
                                        name="couponname" 
                                        class="form-control-custom" 
                                        placeholder="e.g. Early Bird Tier 1 Concession" 
-                                       value="{{ old('couponname', $activeCoupon ? $activeCoupon->couponname : 'Early Bird Concession') }}" 
+                                       value="{{ old('couponname', $initialFormType === 'COUNSELLER' ? ($cnsBanner?->couponname ?? 'Counseller Special Concession') : ($defBanner?->couponname ?? 'Early Bird Concession')) }}" 
                                        required>
-                                <div class="form-hint">Descriptive name shown on student fee receipt</div>
+                                <div class="form-hint" id="couponNameHint">Descriptive name shown on fee breakdown and receipt</div>
                             </div>
 
                             <!-- 3. Amount -->
@@ -394,13 +467,13 @@
                                        name="discountamount" 
                                        class="form-control-custom" 
                                        placeholder="e.g. 500" 
-                                       value="{{ old('discountamount', $activeCoupon ? (int)$activeCoupon->discountamount : 500) }}" 
+                                       value="{{ old('discountamount', $initialFormType === 'COUNSELLER' ? ($cnsBanner ? (int)$cnsBanner->discountamount : 300) : ($defBanner ? (int)$defBanner->discountamount : 500)) }}" 
                                        min="0" 
                                        max="1200" 
                                        step="50" 
                                        oninput="updateFeeCalculation(this.value)" 
                                        required>
-                                <div class="form-hint">Discount deducted from ₹1,200 admission fee</div>
+                                <div class="form-hint" id="couponAmountHint">Discount deducted from ₹1,200 admission fee</div>
                             </div>
 
                             <!-- 4. Quota Count -->
@@ -415,15 +488,15 @@
                                        placeholder="Leave empty for all students (works until stopped)" 
                                        value="{{ old('coupstdcount') }}" 
                                        min="1">
-                                <div class="form-hint">If count is entered, valid for that many students. If empty, works for ALL students until stopped.</div>
+                                <div class="form-hint">If count is entered, valid for that many students. If empty, works until stopped.</div>
                             </div>
                         </div>
 
                         <!-- Info Banner regarding auto-stop -->
                         <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 12px 16px; margin-bottom: 1.25rem; font-size: 0.825rem; color: #475569; display: flex; align-items: center; gap: 0.75rem;">
                             <span style="font-size: 1.25rem;">ℹ️</span>
-                            <div>
-                                <strong>System Behavior:</strong> When you click <strong>Save &amp; Activate Coupon</strong>, the database updates all previous active records in <code>finance.couponinfo</code> with <code>coupstatus = 'INACTIVE'</code> and <code>coupclosedate = From Date</code>. The new record becomes the sole <strong>ACTIVE</strong> default coupon for all new admissions.
+                            <div id="couponSystemHint">
+                                <strong>System Behavior:</strong> Saving sets all previous active coupons of the selected type (<code>DEFAULT</code> or <code>COUNSELLER</code>) to <code>INACTIVE</code> with <code>coupclosedate = From Date</code>, and activates this new coupon without disturbing the other coupon type.
                             </div>
                         </div>
 
@@ -432,9 +505,9 @@
                             <button type="reset" style="padding: 0 1.25rem; height: 44px; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: 600; cursor: pointer;">
                                 Reset Form
                             </button>
-                            <button type="submit" class="btn-save-coupon" style="display: inline-flex; align-items: center; gap: 6px;">
+                            <button type="submit" id="btnSubmitCoupon" class="btn-save-coupon" style="display: inline-flex; align-items: center; gap: 6px;">
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                                <span>Save &amp; Activate Coupon</span>
+                                <span id="btnSubmitCouponText">{{ $initialFormType === 'COUNSELLER' ? 'Save & Activate Counseller Coupon' : 'Save & Activate Default Coupon' }}</span>
                             </button>
                         </div>
                     </form>
@@ -450,11 +523,14 @@
                             <span>Coupon History &amp; Audit Ledger</span>
                         </div>
                         <div style="font-size: 0.78rem; color: #64748b; margin-top: 0.15rem;">
-                            All discount coupon revisions recorded in <code>finance.couponinfo</code> (Total: {{ number_format($totalCount) }} records)
+                            All Default &amp; Counseller coupon revisions recorded in <code>finance.couponinfo</code> (Total: {{ number_format($totalCount) }} records)
                         </div>
                     </div>
 
-                    <div style="display: flex; gap: 0.5rem;">
+                    <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                        <a href="{{ route('crm.discountcoupon', ['tab' => 'discountcoupon', 'type' => 'ALL']) }}" style="text-decoration: none; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; {{ ($filterType ?? 'ALL') === 'ALL' ? 'background: #0f172a; color: #fff;' : 'background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1;' }}">All</a>
+                        <a href="{{ route('crm.discountcoupon', ['tab' => 'discountcoupon', 'type' => 'DEFAULT']) }}" style="text-decoration: none; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; {{ ($filterType ?? 'ALL') === 'DEFAULT' ? 'background: #047857; color: #fff;' : 'background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;' }}">Default</a>
+                        <a href="{{ route('crm.discountcoupon', ['tab' => 'discountcoupon', 'type' => 'COUNSELLER']) }}" style="text-decoration: none; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; {{ ($filterType ?? 'ALL') === 'COUNSELLER' ? 'background: #4338ca; color: #fff;' : 'background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe;' }}">Counseller</a>
                         <span class="badge-status-active">
                             ● {{ $activeCount }} Active
                         </span>
@@ -470,6 +546,7 @@
                             <tr>
                                 <th style="width: 50px;">ID</th>
                                 <th>Coupon Name &amp; Code</th>
+                                <th>Type</th>
                                 <th>Concession Amount</th>
                                 <th>From Date</th>
                                 <th>Closed Date</th>
@@ -483,8 +560,10 @@
                             @forelse($coupons as $coup)
                                 @php
                                     $isActive = strtoupper(trim((string)$coup->coupstatus)) === 'ACTIVE';
+                                    $cType = strtoupper(trim((string)($coup->coupontype ?? 'DEFAULT')));
+                                    $isCounsellerRow = ($cType === 'COUNSELLER');
                                 @endphp
-                                <tr style="{{ $isActive ? 'background: #f0fdf4;' : '' }}">
+                                <tr style="{{ $isActive ? ($isCounsellerRow ? 'background: #eef2ff;' : 'background: #f0fdf4;') : '' }}">
                                     <td>
                                         <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; font-weight: 700; color: #64748b;">
                                             #{{ $coup->id }}
@@ -495,11 +574,18 @@
                                             {{ $coup->couponname }}
                                         </div>
                                         <div style="font-size: 0.72rem; color: #64748b; font-family: 'JetBrains Mono', monospace; margin-top: 2px;">
-                                            Code: <strong style="color: #4338ca;">{{ $coup->couponsno ?: 'DEFAULT' }}</strong> • Type: {{ $coup->coupontype ?? 'DEFAULT' }}
+                                            Code: <strong style="color: #4338ca;">{{ $coup->couponsno ?: $cType }}</strong>
                                         </div>
                                     </td>
                                     <td>
-                                        <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; font-weight: 800; color: {{ $isActive ? '#059669' : '#64748b' }};">
+                                        @if($isCounsellerRow)
+                                            <span style="display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 800; background: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe;">COUNSELLER</span>
+                                        @else
+                                            <span style="display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 800; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">DEFAULT</span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; font-weight: 800; color: {{ $isActive ? ($isCounsellerRow ? '#4338ca' : '#059669') : '#64748b' }};">
                                             ₹{{ number_format((float)$coup->discountamount, 2) }}
                                         </span>
                                     </td>
@@ -547,7 +633,7 @@
                                                 </button>
                                             </form>
                                         @else
-                                            <form action="{{ route('crm.discountcoupon.activate', $coup->id) }}" method="POST" style="display: inline-block;" onsubmit="return confirm('Activate this coupon? It will stop the currently active coupon.');">
+                                            <form action="{{ route('crm.discountcoupon.activate', $coup->id) }}" method="POST" style="display: inline-block;" onsubmit="return confirm('Activate this {{ $isCounsellerRow ? 'Counseller' : 'Default' }} coupon? It will close the currently active {{ $isCounsellerRow ? 'Counseller' : 'Default' }} coupon.');">
                                                 @csrf
                                                 <button type="submit" class="btn-activate-coupon" title="Activate this coupon" style="display: inline-flex; align-items: center; gap: 4px;">
                                                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -559,7 +645,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="9" style="text-align: center; padding: 2.5rem; color: #94a3b8;">
+                                    <td colspan="10" style="text-align: center; padding: 2.5rem; color: #94a3b8;">
                                         <div style="margin-bottom: 0.5rem; color: #cbd5e1;">
                                             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="13" y1="5" x2="13" y2="19" stroke-dasharray="2"/></svg>
                                         </div>
@@ -587,28 +673,103 @@
 </div>
 
 <script>
+    const activeDefaultsMap = {
+        DEFAULT: {
+            name: @json($defBanner?->couponname ?? 'Early Bird Concession'),
+            amount: {{ $defBanner ? (int)$defBanner->discountamount : 500 }},
+            defaultDiscForRemaining: {{ $defBanner ? (int)$defBanner->discountamount : 0 }}
+        },
+        COUNSELLER: {
+            name: @json($cnsBanner?->couponname ?? 'Counseller Special Concession'),
+            amount: {{ $cnsBanner ? (int)$cnsBanner->discountamount : 300 }},
+            defaultDiscForRemaining: {{ $defBanner ? (int)$defBanner->discountamount : 0 }}
+        }
+    };
+
+    function switchCouponFormType(type) {
+        type = (type === 'COUNSELLER') ? 'COUNSELLER' : 'DEFAULT';
+        const inputType = document.getElementById('coupontypeInput');
+        if (inputType) inputType.value = type;
+
+        const btnDef = document.getElementById('btnTypeDefault');
+        const btnCns = document.getElementById('btnTypeCounseller');
+        const heading = document.getElementById('couponFormHeading');
+        const btnSubmitText = document.getElementById('btnSubmitCouponText');
+        const btnSubmit = document.getElementById('btnSubmitCoupon');
+        const nameInput = document.getElementById('couponname');
+        const amtInput = document.getElementById('discountamount');
+        const amtHint = document.getElementById('couponAmountHint');
+
+        if (type === 'COUNSELLER') {
+            if (btnCns) {
+                btnCns.style.background = '#4338ca';
+                btnCns.style.color = '#ffffff';
+                btnCns.style.boxShadow = '0 2px 6px rgba(67,56,202,0.3)';
+            }
+            if (btnDef) {
+                btnDef.style.background = 'transparent';
+                btnDef.style.color = '#475569';
+                btnDef.style.boxShadow = 'none';
+            }
+            if (heading) heading.textContent = 'Set / Change Counseller Coupon';
+            if (btnSubmitText) btnSubmitText.textContent = 'Save & Activate Counseller Coupon';
+            if (btnSubmit) btnSubmit.style.background = 'linear-gradient(135deg, #4f46e5 0%, #3730a3 100%)';
+            if (amtHint) amtHint.textContent = 'Extra Counseller concession applied on top of Default Coupon (for selected candidates)';
+        } else {
+            if (btnDef) {
+                btnDef.style.background = '#047857';
+                btnDef.style.color = '#ffffff';
+                btnDef.style.boxShadow = '0 2px 6px rgba(4,120,87,0.3)';
+            }
+            if (btnCns) {
+                btnCns.style.background = 'transparent';
+                btnCns.style.color = '#475569';
+                btnCns.style.boxShadow = 'none';
+            }
+            if (heading) heading.textContent = 'Set / Change Default Coupon';
+            if (btnSubmitText) btnSubmitText.textContent = 'Save & Activate Default Coupon';
+            if (btnSubmit) btnSubmit.style.background = 'linear-gradient(135deg, #059669 0%, #047857 100%)';
+            if (amtHint) amtHint.textContent = 'Discount deducted from ₹1,200 admission fee for all students';
+        }
+
+        if (nameInput && activeDefaultsMap[type]) {
+            nameInput.value = activeDefaultsMap[type].name;
+        }
+        if (amtInput && activeDefaultsMap[type]) {
+            amtInput.value = activeDefaultsMap[type].amount;
+            updateFeeCalculation(amtInput.value);
+        }
+    }
+
     function updateFeeCalculation(discountVal) {
+        const type = document.getElementById('coupontypeInput')?.value || 'DEFAULT';
         const base = 1200;
+        const defBaseDiscount = activeDefaultsMap.DEFAULT.defaultDiscForRemaining || 0;
         const discount = Math.min(base, Math.max(0, parseFloat(discountVal) || 0));
-        const net = Math.max(0, base - discount);
         const badge = document.getElementById('liveCalculationBadge');
         if (badge) {
-            badge.textContent = `Base: ₹1,200 - Concession: ₹${discount.toFixed(0)} = Net: ₹${net.toFixed(0)}`;
+            if (type === 'COUNSELLER') {
+                const net = Math.max(0, base - defBaseDiscount - discount);
+                badge.textContent = `Base: ₹1,200 - Default: ₹${defBaseDiscount} - Counseller: ₹${discount.toFixed(0)} = Net: ₹${net.toFixed(0)}`;
+            } else {
+                const net = Math.max(0, base - discount);
+                badge.textContent = `Base: ₹1,200 - Default: ₹${discount.toFixed(0)} = Net: ₹${net.toFixed(0)}`;
+            }
         }
     }
 
     function confirmSaveNewCoupon() {
+        const type = document.getElementById('coupontypeInput')?.value || 'DEFAULT';
+        const label = type === 'COUNSELLER' ? 'Counseller Coupon' : 'Default Coupon';
         const name = document.getElementById('couponname').value.trim();
         const amount = document.getElementById('discountamount').value.trim();
         const fromDate = document.getElementById('coupstartdate').value.trim();
-        return confirm(`Activate new coupon "${name}" with concession ₹${amount} starting ${fromDate}?\n\nNOTE: The previously active coupon will be stopped.`);
+        return confirm(`Activate new ${label} "${name}" with concession ₹${amount} starting ${fromDate}?\n\nNOTE: Any previous active ${label} will be closed with end date ${fromDate}.`);
     }
 
     document.addEventListener('DOMContentLoaded', function () {
-        const amtInput = document.getElementById('discountamount');
-        if (amtInput) {
-            updateFeeCalculation(amtInput.value);
-        }
+        const initialType = document.getElementById('coupontypeInput')?.value || 'DEFAULT';
+        switchCouponFormType(initialType);
     });
 </script>
 </body>

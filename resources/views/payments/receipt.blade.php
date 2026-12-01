@@ -407,8 +407,18 @@
                         </tr>
                     @endif
                     @if($perDiscount > 0)
+                        @php
+                            $rPerType = strtoupper(trim((string) ($perCouponType ?? $payDetail?->percoupon_type ?? '')));
+                            $rCounsellerId = $counsellerId ?? $payDetail?->counseller_id ?? null;
+                        @endphp
                         <tr class="discount-row">
-                            <td>Personal Coupon Concession ({{ $payDetail?->percoupon ?: '' }})</td>
+                            <td>
+                                @if($rPerType === 'COUNSELLER')
+                                    Counseller Coupon Concession ({{ $payDetail?->percoupon ?: '' }}@if(!empty($rCounsellerId)) • Counseller ID: {{ $rCounsellerId }}@endif)
+                                @else
+                                    Personal Coupon Concession ({{ $payDetail?->percoupon ?: '' }})
+                                @endif
+                            </td>
                             <td class="right">- ₹ {{ number_format($perDiscount, 2) }}</td>
                         </tr>
                     @endif
