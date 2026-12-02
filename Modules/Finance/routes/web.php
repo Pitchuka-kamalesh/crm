@@ -15,7 +15,7 @@ Route::post('/payu/response', [PayUController::class, 'handleResponse'])
     // Authenticated receipt view
 
 // ── 3. AUTHENTICATED: Dashboard routes (Staff, CRM Incharge, Dean) ──
-Route::middleware(['auth', 'role:1,2,3'])->group(function () {
+Route::middleware(['auth', 'role:1,2,3,7'])->group(function () {
     Route::get('/finance', [FinanceController::class, 'index'])->name('finance.index');
     Route::get('/finance/index', [FinanceController::class, 'index']);
     Route::get('/finance/paiddetails', [FinanceController::class, 'index'])->name('finance.paiddetails');

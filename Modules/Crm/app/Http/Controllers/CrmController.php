@@ -91,13 +91,15 @@ class CrmController extends Controller
         // Summary counts from Eloquent Models (Read-Only)
         $totalCrmRegistrations = 0;
         try {
-            $totalCrmRegistrations = CrmStudentRegistration::count();
+            $totalCrmRegistrations = RoleService::applyPhdScope(CrmStudentRegistration::query(), $roleId)->count();
         } catch (\Throwable $e) {}
 
         $totalAdmRegistrations = 0;
-        try {
-            $totalAdmRegistrations = StudentRegistration::count();
-        } catch (\Throwable $e) {}
+        if (!RoleService::isPhdIncharge($roleId)) {
+            try {
+                $totalAdmRegistrations = StudentRegistration::count();
+            } catch (\Throwable $e) {}
+        }
 
         $totalApplications = max($totalCrmRegistrations, $totalAdmRegistrations);
 
@@ -108,7 +110,9 @@ class CrmController extends Controller
 
         $totalPrograms = 0;
         try {
-            $totalPrograms = Program::count();
+            $totalPrograms = RoleService::isPhdIncharge($roleId)
+                ? Program::whereIn('program_id', RoleService::PHD_PROGRAM_IDS)->count()
+                : Program::count();
         } catch (\Throwable $e) {}
 
         $totalBranches = 0;
@@ -124,12 +128,13 @@ class CrmController extends Controller
         // Recent student registrations
         $recentStudents = collect();
         try {
-            $recentStudents = CrmStudentRegistration::latest('log_timestamp')
+            $recentStudents = RoleService::applyPhdScope(CrmStudentRegistration::query(), $roleId)
+                ->latest('log_timestamp')
                 ->take(10)
                 ->get();
         } catch (\Throwable $e) {}
 
-        if ($recentStudents->isEmpty()) {
+        if ($recentStudents->isEmpty() && !RoleService::isPhdIncharge($roleId)) {
             try {
                 $recentStudents = StudentRegistration::latest('log_timestamp')
                     ->take(10)
@@ -155,6 +160,7 @@ class CrmController extends Controller
                 'program', 'branch', 'campus', 'state', 'country',
                 'personalInfo', 'academicDetails', 'payDetail', 'uploads', 'examSchedule'
             ]);
+            RoleService::applyPhdScope($crmQuery, $roleId);
             if ($activeTab === 'couponinfo') {
                 $crmQuery->has('personalInfo')
                     ->where(function ($q) {
@@ -205,8 +211,8 @@ class CrmController extends Controller
             }
         } catch (\Throwable $e) {}
 
-        // 2. If CRM table has no records matching filters, check admissions.student_registrations
-        if ($allStudents->isEmpty()) {
+        // 2. If CRM table has no records matching filters, check admissions.student_registrations (not for Role 7 PhD scope)
+        if ($allStudents->isEmpty() && !RoleService::isPhdIncharge($roleId)) {
             try {
                 $query = StudentRegistration::query();
                 if ($searchQuery) {

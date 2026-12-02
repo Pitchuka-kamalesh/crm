@@ -94,6 +94,10 @@ class LeadsController extends Controller
             // New table sourced directly from database crm.leads
             $leadsQuery = Lead::query();
 
+            if (RoleService::isPhdIncharge($roleId)) {
+                $allottedQuery->whereIn('crm.student_registration.programid', RoleService::PHD_PROGRAM_IDS);
+            }
+
             if ($searchQuery) {
                 $leadsQuery->where(function ($q) use ($searchQuery) {
                     $q->whereRaw("CAST(phoneno AS TEXT) LIKE ?", ["%{$searchQuery}%"])
@@ -204,6 +208,10 @@ class LeadsController extends Controller
                     'crm.student_personal_info.crmid as personal_crmid',
                 ]);
 
+            if (RoleService::isPhdIncharge($roleId)) {
+                $allottedQuery->whereIn('crm.student_registration.programid', RoleService::PHD_PROGRAM_IDS);
+            }
+
             if ($searchQuery) {
                 $allottedQuery->where(function ($q) use ($searchQuery) {
                     $q->where('crm.telecaller_leads.phoneno', 'like', "%{$searchQuery}%")
@@ -221,6 +229,11 @@ class LeadsController extends Controller
             $allocatedApplis = TelecallerLead::pluck('applino');
 
             $leadsQuery = CrmStudentRegistration::with(['program', 'branch', 'campus', 'state', 'country']);
+            RoleService::applyPhdScope($leadsQuery, $roleId);
+            if (RoleService::isPhdIncharge($roleId)) {
+                $allottedQuery->whereIn('crm.student_registration.programid', RoleService::PHD_PROGRAM_IDS);
+            }
+
             if ($searchQuery) {
                 $leadsQuery->where(function ($q) use ($searchQuery) {
                     $q->where('name', 'ilike', "%{$searchQuery}%")
@@ -300,8 +313,8 @@ class LeadsController extends Controller
         $unallocatedCount = $metrics['unallocated'];
         $totalTasksCount = $metrics['total_tasks'];
         $callsMadeToday = $totalTasksCount;
-        $followupsScheduled = CrmStudentRegistration::where('std_status', 'Follow-up')->count();
-        $converted = CrmStudentRegistration::whereIn('std_status', ['Fee Paid', 'Registered'])->count();
+        $followupsScheduled = RoleService::applyPhdScope(CrmStudentRegistration::where('std_status', 'Follow-up'), $roleId)->count();
+        $converted = RoleService::applyPhdScope(CrmStudentRegistration::whereIn('std_status', ['Fee Paid', 'Registered']), $roleId)->count();
 
         // DB allocations and page-scoped latest tasks from crm.telecaller_leads / crm.telecaller_leads_tasks
         $dbAllocations = collect();

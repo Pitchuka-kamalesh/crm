@@ -589,8 +589,8 @@ class LoginController extends Controller
             return route('dashboards.index');
         }
 
-        // 2. CRM DEAN (role_id 3) & CRM Incharge (role_id 2) -> Student Data Enquiries
-        if ($roleId === 2 || $roleId === 3) {
+        // 2. CRM DEAN (role_id 3), CRM Incharge (role_id 2), & PHD CRM Incharge (role_id 7) -> Student Data Enquiries
+        if ($roleId === 2 || $roleId === 3 || $roleId === 7) {
             return route('crm.stddata');
         }
 

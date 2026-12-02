@@ -57,7 +57,11 @@ class FinanceController extends Controller
             ->toArray();
 
         try {
-            $explicitPaid = CrmStudentRegistration::where('stage1', 'paid')->pluck('applinano')->toArray();
+            $explicitPaidQuery = CrmStudentRegistration::where(function ($q) {
+                $q->where('stage1', 'paid')->orWhere('stage4', 'paid');
+            });
+            \Modules\Auth\Services\RoleService::applyPhdScope($explicitPaidQuery, $roleId);
+            $explicitPaid = $explicitPaidQuery->pluck('applinano')->toArray();
             $paidAppliNos = array_values(array_unique(array_merge($paidAppliNos, $explicitPaid)));
         } catch (\Throwable $e) {}
 
@@ -65,52 +69,55 @@ class FinanceController extends Controller
         $paidStudents = collect();
         if (!empty($paidAppliNos)) {
             try {
-                $paidStudents = CrmStudentRegistration::with(['program', 'branch'])
-                    ->whereIn('applinano', $paidAppliNos)
-                    ->get();
+                $paidQuery = CrmStudentRegistration::with(['program', 'branch'])
+                    ->whereIn('applinano', $paidAppliNos);
+                \Modules\Auth\Services\RoleService::applyPhdScope($paidQuery, $roleId);
+                $paidStudents = $paidQuery->get();
             } catch (\Throwable $e) {}
 
-            if ($paidStudents->isEmpty()) {
+            if ($paidStudents->isEmpty() && !\Modules\Auth\Services\RoleService::isPhdIncharge($roleId)) {
                 try {
                     $paidStudents = StudentRegistration::whereIn('application_no', $paidAppliNos)->get();
                 } catch (\Throwable $e) {}
             }
         }
 
-        // Include any transaction in payDetails or receiptDetails that might not be in student registrations
+        // Include any transaction in payDetails or receiptDetails that might not be in student registrations (skip for Role 7 PhD scope)
         $knownAppNos = $paidStudents->map(fn($s) => (string)($s->applinano ?? $s->application_no ?? ''))->filter()->toArray();
-        foreach ($payDetails as $applino => $pay) {
-            $applino = (string)$applino;
-            if (!in_array($applino, $knownAppNos, true)) {
-                $paidStudents->push((object)[
-                    'applinano' => $applino,
-                    'name' => 'Candidate ' . $applino,
-                    'phoneno' => null,
-                    'mobile' => null,
-                    'phone' => null,
-                    'program' => null,
-                    'branch' => null,
-                    'stage1' => 'paid',
-                    'log_timestamp' => $pay->txndatetime ?? $pay->log_timestamp,
-                ]);
-                $knownAppNos[] = $applino;
+        if (!\Modules\Auth\Services\RoleService::isPhdIncharge($roleId)) {
+            foreach ($payDetails as $applino => $pay) {
+                $applino = (string)$applino;
+                if (!in_array($applino, $knownAppNos, true)) {
+                    $paidStudents->push((object)[
+                        'applinano' => $applino,
+                        'name' => 'Candidate ' . $applino,
+                        'phoneno' => null,
+                        'mobile' => null,
+                        'phone' => null,
+                        'program' => null,
+                        'branch' => null,
+                        'stage1' => 'paid',
+                        'log_timestamp' => $pay->txndatetime ?? $pay->log_timestamp,
+                    ]);
+                    $knownAppNos[] = $applino;
+                }
             }
-        }
-        foreach ($receiptDetails as $applino => $rec) {
-            $applino = (string)$applino;
-            if (!in_array($applino, $knownAppNos, true)) {
-                $paidStudents->push((object)[
-                    'applinano' => $applino,
-                    'name' => 'Candidate ' . $applino,
-                    'phoneno' => null,
-                    'mobile' => null,
-                    'phone' => null,
-                    'program' => null,
-                    'branch' => null,
-                    'stage1' => 'paid',
-                    'log_timestamp' => $rec->receiptdatetime ?? $rec->txndatetime ?? $rec->log_timestamp,
-                ]);
-                $knownAppNos[] = $applino;
+            foreach ($receiptDetails as $applino => $rec) {
+                $applino = (string)$applino;
+                if (!in_array($applino, $knownAppNos, true)) {
+                    $paidStudents->push((object)[
+                        'applinano' => $applino,
+                        'name' => 'Candidate ' . $applino,
+                        'phoneno' => null,
+                        'mobile' => null,
+                        'phone' => null,
+                        'program' => null,
+                        'branch' => null,
+                        'stage1' => 'paid',
+                        'log_timestamp' => $rec->receiptdatetime ?? $rec->txndatetime ?? $rec->log_timestamp,
+                    ]);
+                    $knownAppNos[] = $applino;
+                }
             }
         }
 

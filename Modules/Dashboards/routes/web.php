@@ -38,7 +38,7 @@ Route::middleware(['auth','role:5'])->group(function () {
 });
 
 // Exam Slot Booking Tracking & Student Directory for Staff, CRM Incharge, Dean, and Admin (Roles 1, 2, 3, 4, 6)
-Route::middleware(['auth', 'role:1,2,3,4,6'])->group(function () {
+Route::middleware(['auth', 'role:1,2,3,4,6,7'])->group(function () {
     Route::get('/exam/examslotdata', [ExamController::class, 'slotData'])->name('exam.examslotdata');
     Route::get('/exam/index', [ExamController::class, 'slotData'])->name('exam.index');
     Route::get('/exam', [ExamController::class, 'slotData']);

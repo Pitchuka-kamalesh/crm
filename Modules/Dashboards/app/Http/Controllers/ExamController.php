@@ -28,14 +28,21 @@ class ExamController extends Controller
         // Load all exam slot bookings from finance.exam_schedule with student associations
         $schedules = collect();
         try {
-            $schedules = ExamSchedule::with(['student.program', 'student.branch', 'student.academicDetails', 'personalInfo'])
-                ->orderBy('logdatetime', 'desc')
-                ->get();
+            $schedQuery = ExamSchedule::with(['student.program', 'student.branch', 'student.academicDetails', 'personalInfo'])
+                ->orderBy('logdatetime', 'desc');
+            if (\Modules\Auth\Services\RoleService::isPhdIncharge($roleId)) {
+                $schedQuery->whereHas('student', function ($sq) {
+                    $sq->whereIn('programid', \Modules\Auth\Services\RoleService::PHD_PROGRAM_IDS);
+                });
+            }
+            $schedules = $schedQuery->get();
         } catch (\Throwable $e) {
             // Fallback via Eloquent Model
-            try {
-                $schedules = ExamSchedule::orderBy('logdatetime', 'desc')->get();
-            } catch (\Throwable $e2) {}
+            if (!\Modules\Auth\Services\RoleService::isPhdIncharge($roleId)) {
+                try {
+                    $schedules = ExamSchedule::orderBy('logdatetime', 'desc')->get();
+                } catch (\Throwable $e2) {}
+            }
         }
 
         // Summary Metric Counters
@@ -126,6 +133,7 @@ class ExamController extends Controller
             'country',
             'state'
         ]);
+        \Modules\Auth\Services\RoleService::applyPhdScope($query, $roleId);
 
         // Search Filter (App No, CRM ID, Name, Phone, Email)
         if ($search = trim((string)$request->input('search'))) {
@@ -210,17 +218,21 @@ class ExamController extends Controller
         $students = $query->paginate($perPage)->withQueryString();
 
         // Overall summary statistics
-        $totalRegistered = CrmStudentRegistration::count();
-        $totalPaid = CrmStudentRegistration::where(function ($q) {
+        $totalRegistered = \Modules\Auth\Services\RoleService::applyPhdScope(CrmStudentRegistration::query(), $roleId)->count();
+        $totalPaid = \Modules\Auth\Services\RoleService::applyPhdScope(CrmStudentRegistration::where(function ($q) {
             $q->where('stage4', 'paid')
               ->orWhere('stage1', 'paid')
               ->orWhere('std_status', 'paid');
-        })->count();
-        $totalExamBooked = ExamSchedule::count();
+        }), $roleId)->count();
+        $totalExamBooked = \Modules\Auth\Services\RoleService::isPhdIncharge($roleId)
+            ? ExamSchedule::whereHas('student', fn($sq) => $sq->whereIn('programid', \Modules\Auth\Services\RoleService::PHD_PROGRAM_IDS))->count()
+            : ExamSchedule::count();
         $totalPending = max(0, $totalRegistered - $totalPaid);
 
         // Distinct filter options
-        $programs = Program::orderBy('program_short_name')->get();
+        $programs = \Modules\Auth\Services\RoleService::isPhdIncharge($roleId)
+            ? Program::whereIn('program_id', \Modules\Auth\Services\RoleService::PHD_PROGRAM_IDS)->orderBy('program_short_name')->get()
+            : Program::orderBy('program_short_name')->get();
         $distinctGroups = DB::table('crm.student_academic_details')
             ->whereNotNull('pu2_group')
             ->where('pu2_group', '!=', '')
@@ -250,6 +262,9 @@ class ExamController extends Controller
      */
     public function exportTotalDetails(Request $request)
     {
+        $user = Auth::user();
+        $roleId = $user ? (int) $user->getActiveRoleId() : 2;
+
         $query = CrmStudentRegistration::with([
             'personalInfo',
             'academicDetails',
@@ -261,6 +276,8 @@ class ExamController extends Controller
             'country',
             'state'
         ]);
+        \Modules\Auth\Services\RoleService::applyPhdScope($query, $roleId);
+        \Modules\Auth\Services\RoleService::applyPhdScope($query, $roleId);
 
         // Apply same filters if provided during export
         if ($search = trim((string)$request->input('search'))) {

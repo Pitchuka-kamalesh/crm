@@ -127,7 +127,7 @@ class MenuService
                 }
                 $grp['submenus'] = $filteredSubmenus;
 
-                // For telecaller (Role 4), keep ONLY Telecaller KPI
+                // Normalize only the KPI submenus actually assigned in master.menu_access_roles (do not inject ungranted KPIs)
                 $targetKpis = $isTelecallerUser
                     ? [
                         ['code' => 'KPII0005', 'name' => 'Telecaller KPI', 'ref' => 'kpi/telecallerkpi', 'id' => 128],
@@ -139,32 +139,15 @@ class MenuService
                       ];
 
                 foreach ($targetKpis as $kpiTarget) {
-                    $found = false;
                     foreach ($grp['submenus'] as &$subItem) {
                         $ref = strtolower(trim($subItem['menu']->controller_ref ?? ''));
                         if ($ref === strtolower($kpiTarget['ref']) || str_contains($ref, strtolower(str_replace(' ', '', $kpiTarget['name'])))) {
                             $subItem['menu']->menu_name = $kpiTarget['name'];
                             $subItem['menu']->controller_ref = $kpiTarget['ref'];
-                            $found = true;
                             break;
                         }
                     }
                     unset($subItem);
-
-                    if (!$found) {
-                        $fakeMenu = (object)[
-                            'menu_id' => $kpiTarget['id'],
-                            'menu_code' => $kpiTarget['code'],
-                            'menu_name' => $kpiTarget['name'],
-                            'controller_ref' => $kpiTarget['ref'],
-                            'icon_name' => 'fa fa-chart-line',
-                            'parent_menu_id' => $grp['main']->menu_id,
-                        ];
-                        $grp['submenus'][] = [
-                            'menu' => $fakeMenu,
-                            'access' => null,
-                        ];
-                    }
                 }
             }
         }
