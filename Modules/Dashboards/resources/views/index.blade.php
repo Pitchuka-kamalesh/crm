@@ -4296,7 +4296,12 @@
                                                 <span style="color: #dc2626;" title="Mandatory field">*</span>
                                             @endif
                                         </h4>
-                                        <p class="kyc-doc-sub">{{ $docMeta['sub'] }}</p>
+                                        <p class="kyc-doc-sub">
+                                            {{ $docMeta['sub'] }}
+                                            @if($docKey === 'photo')
+                                                <span style="display:block; color:#1d4ed8; font-weight:700; margin-top:2px;">Allowed: PNG, JPG, JPEG, WEBP, GIF &bull; Max 200 KB</span>
+                                            @endif
+                                        </p>
                                     </div>
                                     @if($docFile)
                                         <div style="font-size:0.8rem; color:#059669; font-weight:700; display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.4rem; background: #ecfdf5; padding: 0.4rem 0.6rem; border-radius: 6px; border: 1px solid #a7f3d0;">
@@ -4309,7 +4314,7 @@
                                         <input type="file"
                                                name="docs[{{ $docKey }}]"
                                                id="file-input-{{ $docKey }}"
-                                               accept=".pdf,.jpg,.jpeg,.png"
+                                               accept="{{ $docKey === 'photo' ? '.png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif' : '.pdf,.jpg,.jpeg,.png' }}"
                                                class="field-input doc-file-input"
                                                style="padding:0.4rem; font-size:0.75rem;"
                                                onchange="handleDocFileChange(this, '{{ $docKey }}')">
@@ -4387,19 +4392,24 @@
                             }
 
                             const file = input.files[0];
-                            const allowed = ['pdf', 'jpg', 'jpeg', 'png'];
+                            const isPhoto = key === 'photo';
+                            const allowed = isPhoto ? ['png', 'jpg', 'jpeg', 'webp', 'gif'] : ['pdf', 'jpg', 'jpeg', 'png'];
                             const ext = file.name.split('.').pop().toLowerCase();
-                            const maxSize = 5 * 1024 * 1024; // 5MB
+                            const maxSize = isPhoto ? (200 * 1024) : (5 * 1024 * 1024); // 200KB for photo, 5MB for other docs
 
                             if (!allowed.includes(ext)) {
-                                alert('Invalid file format. Please upload a PDF, JPG, JPEG, or PNG file.');
+                                alert(isPhoto
+                                    ? 'Invalid photo format. Please upload a PNG, JPG, JPEG, WEBP, or GIF image.'
+                                    : 'Invalid file format. Please upload a PDF, JPG, JPEG, or PNG file.');
                                 input.value = '';
                                 if (feedback) feedback.style.display = 'none';
                                 return;
                             }
 
                             if (file.size > maxSize) {
-                                alert('File size exceeds the 5MB limit. Please upload a smaller file.');
+                                alert(isPhoto
+                                    ? 'Photo size exceeds the 200 KB limit. Please upload an image under 200 KB.'
+                                    : 'File size exceeds the 5MB limit. Please upload a smaller file.');
                                 input.value = '';
                                 if (feedback) feedback.style.display = 'none';
                                 return;

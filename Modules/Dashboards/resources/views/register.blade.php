@@ -1173,7 +1173,7 @@
 
                 <!-- 2a. select campus (Single Row) -->
                 <div class="form-row-single">
-                    <select name="campus_id" required class="select-field">
+                    <select name="campus_id" id="campus_select" required class="select-field" onchange="onCampusChange()">
                         <option value="">select campus</option>
                         @foreach($campuses as $campus)
                             <option value="{{ $campus->campus_id }}" {{ old('campus_id', 1) == $campus->campus_id ? 'selected' : '' }}>
@@ -1237,11 +1237,12 @@
                         <option value="">select program</option>
                         @php
                             $defaultLevel = old('program_level', 'UG');
+                            $defaultCampusId = (string) old('campus_id', 1);
                             $initFilterLevels = ($defaultLevel === 'Doctoral') ? ['PhD', 'Doctoral'] : [$defaultLevel];
                         @endphp
                         @foreach($programs as $prog)
-                            @if(in_array($prog->program_level, $initFilterLevels))
-                                <option value="{{ $prog->program_id }}" data-level="{{ $prog->program_level }}" {{ old('progid') == $prog->program_id ? 'selected' : '' }}>
+                            @if(in_array($prog->program_level, $initFilterLevels) && ($defaultCampusId === '' || (string) ($prog->campus_id ?? '') === $defaultCampusId))
+                                <option value="{{ $prog->program_id }}" data-level="{{ $prog->program_level }}" data-campus="{{ $prog->campus_id }}" {{ old('progid') == $prog->program_id ? 'selected' : '' }}>
                                     {{ $prog->program_short_name }} - {{ $prog->program_long_name }}
                                 </option>
                             @endif
@@ -1310,6 +1311,12 @@
         const allStates    = @json($states);
         const allDistricts = @json($districts);
 
+        function onCampusChange() {
+            const currentLevel = document.getElementById('input_program_level')?.value || 'UG';
+            const activeBtn = document.querySelector('.level-pill-btn.pill-active');
+            selectProgramLevel(currentLevel, activeBtn, false);
+        }
+
         function selectProgramLevel(level, btnEl, preserveVal = false) {
             document.querySelectorAll('.level-pill-btn').forEach(b => b.classList.remove('pill-active'));
             const targetBtn = btnEl ? (btnEl.closest('.level-pill-btn') || btnEl) : Array.from(document.querySelectorAll('.level-pill-btn')).find(b => b.textContent.toLowerCase().includes(level.toLowerCase()));
@@ -1320,8 +1327,13 @@
             const previousCourseVal = preserveVal ? courseSelect.value : '';
             courseSelect.innerHTML = '<option value="">select program</option>';
 
+            const selectedCampusId = String(document.getElementById('campus_select')?.value || '');
             const filterLevel = (level === 'Doctoral') ? ['PhD', 'Doctoral'] : [level];
-            const filtered = allPrograms.filter(p => filterLevel.includes(p.program_level));
+            const filtered = allPrograms.filter(p => {
+                if (!filterLevel.includes(p.program_level)) return false;
+                if (!selectedCampusId) return true;
+                return String(p.campus_id ?? '') === selectedCampusId;
+            });
 
             filtered.forEach(p => {
                 const opt = document.createElement('option');

@@ -4838,7 +4838,7 @@
         // Automatic 15-second loop: checks and distributes incoming leads across telecallers sequentially
         setInterval(() => {
             triggerAutoQueueCheck();
-        }, 15000);
+        }, 7200000);
     });
 
     // ===== CUSTOM DROPDOWN LOGIC (Replaces OS Browser Dropdown) =====

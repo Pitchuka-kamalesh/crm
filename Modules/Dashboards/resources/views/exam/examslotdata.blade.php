@@ -317,14 +317,14 @@
             </div>
 
             <!-- Content Card: Exam Schedules Table -->
-            <div class="content-card" style="background: #ffffff; border-radius: 10px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.03); overflow: hidden;">
+            <div class="content-card" style="background: #ffffff; border-radius: 10px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.03); overflow: visible;">
                 
                 <!-- Filter Panel: Year, Month, Dates (From/To), Slots (From/To), Search, Reset, Download Button (Single Line) -->
-                <div class="card-header-bar filter-panel no-print" style="padding: 0.5rem 0.85rem; border-bottom: 1px solid #e2e8f0; background: #fafafa; overflow-x: auto;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; flex-wrap: nowrap; min-width: max-content;">
+                <div class="card-header-bar filter-panel no-print" style="padding: 0.5rem 0.85rem; border-bottom: 1px solid #e2e8f0; background: #fafafa; overflow: visible; border-radius: 10px 10px 0 0;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; flex-wrap: wrap;">
                         
                         <!-- Filter Controls Left -->
-                        <div style="display: flex; align-items: center; gap: 0.35rem; flex-wrap: nowrap;">
+                        <div style="display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap;">
                             <!-- 1. Year Filter -->
                             <div class="filter-item">
                                 <select id="yearFilterSelect" class="filter-select" onchange="filterExamTable()" style="width: 82px; height: 30px; font-size: 0.75rem; padding: 0 0.35rem;" title="Year">
@@ -434,13 +434,85 @@
                     </div>
                 </div>
 
+                <style>
+                    .exam-top-scroll {
+                        overflow-x: auto;
+                        overflow-y: hidden;
+                        width: 100%;
+                        background: #f8fafc;
+                        border-bottom: 1px solid #e2e8f0;
+                        scrollbar-width: auto;
+                        scrollbar-color: #64748b #e2e8f0;
+                    }
+                    .exam-table-scroll {
+                        overflow: auto;
+                        max-height: 68vh;
+                        width: 100%;
+                        position: relative;
+                        border-radius: 0 0 10px 10px;
+                        scrollbar-width: auto;
+                        scrollbar-color: #64748b #e2e8f0;
+                    }
+                    .exam-top-scroll::-webkit-scrollbar,
+                    .exam-table-scroll::-webkit-scrollbar {
+                        height: 16px;
+                        width: 14px;
+                    }
+                    .exam-top-scroll::-webkit-scrollbar-track,
+                    .exam-table-scroll::-webkit-scrollbar-track {
+                        background: #e2e8f0;
+                        border-radius: 8px;
+                    }
+                    .exam-top-scroll::-webkit-scrollbar-thumb,
+                    .exam-table-scroll::-webkit-scrollbar-thumb {
+                        background: #64748b;
+                        border-radius: 8px;
+                        border: 3px solid #e2e8f0;
+                    }
+                    .exam-top-scroll::-webkit-scrollbar-thumb:hover,
+                    .exam-table-scroll::-webkit-scrollbar-thumb:hover {
+                        background: #334155;
+                    }
+                    #examScheduleTable thead th {
+                        position: sticky;
+                        top: 0;
+                        z-index: 15;
+                        background: #f8fafc;
+                        box-shadow: inset 0 -2px 0 #e2e8f0;
+                    }
+                    #examScheduleTable th.sticky-app-col {
+                        position: sticky;
+                        left: 0;
+                        top: 0;
+                        z-index: 30;
+                        background: #f8fafc;
+                        border-right: 1px solid #e2e8f0;
+                        box-shadow: 2px 0 6px rgba(15, 23, 42, 0.06);
+                    }
+                    #examScheduleTable td.sticky-app-col {
+                        position: sticky;
+                        left: 0;
+                        z-index: 10;
+                        background: #ffffff;
+                        border-right: 1px solid #e2e8f0;
+                        box-shadow: 2px 0 6px rgba(15, 23, 42, 0.04);
+                    }
+                    #examScheduleTable tbody tr:hover td.sticky-app-col {
+                        background: #f8fafc;
+                    }
+                </style>
+
+                <div id="examTopScroll" class="exam-top-scroll no-print" style="display: none;">
+                    <div id="examTopScrollInner" style="height: 1px;"></div>
+                </div>
+
                 <!-- Table Content -->
-                <div class="table-responsive" style="overflow-x: auto;">
+                <div class="exam-table-scroll" id="examTableScroll">
                     <table class="crm-table" id="examScheduleTable" style="width: 100%; border-collapse: collapse; font-size: 0.83rem;">
                         <thead>
                             <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; text-align: left; color: #475569; font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em;">
                                 <th style="padding: 0.75rem 0.85rem; width: 45px; text-align: center;">#</th>
-                                <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Application #</th>
+                                <th class="sticky-app-col" style="padding: 0.75rem 0.85rem; white-space: nowrap;">Application #</th>
                                 <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Candidate Name</th>
                                 <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Phone No</th>
                                 <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">CRM ID</th>
@@ -448,7 +520,8 @@
                                 <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Branch</th>
                                 <th style="padding: 0.75rem 0.85rem; white-space: nowrap; text-align: center;">Inter Group</th>
                                 <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Scheduled Date</th>
-                                <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Exam Slot / Timing</th>
+                                <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Exam Slot</th>
+                                <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Timing</th>
                                 <th style="padding: 0.75rem 0.85rem; white-space: nowrap; text-align: center;">Status</th>
                                 <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Booking Details</th>
                                 <th class="no-print" style="padding: 0.75rem 0.85rem; white-space: nowrap; text-align: center;">Action</th>
@@ -473,10 +546,25 @@
                                     $yearRaw = $dt ? $dt->format('Y') : '';
                                     $monthRaw = $dt ? $dt->format('m') : '';
                                     
-                                    $slotStr = (string) $row->exam_slot;
-                                    $isS1 = str_contains(strtoupper($slotStr), 'S1') || str_contains($slotStr, '11');
-                                    $isS2 = str_contains(strtoupper($slotStr), 'S2') || str_contains($slotStr, '2:00') || str_contains($slotStr, '2 PM');
+                                    $slotStr = trim((string) $row->exam_slot);
+                                    $isS1 = str_contains(strtoupper($slotStr), 'S1') || str_contains(strtoupper($slotStr), 'SLOT 1') || str_contains($slotStr, '11');
+                                    $isS2 = str_contains(strtoupper($slotStr), 'S2') || str_contains(strtoupper($slotStr), 'SLOT 2') || str_contains($slotStr, '2:00') || str_contains($slotStr, '2 PM');
                                     $slotCode = $isS1 ? 'S1' : ($isS2 ? 'S2' : 'OTHER');
+
+                                    $slotLabel = $isS1 ? 'Slot 1' : ($isS2 ? 'Slot 2' : ($slotStr !== '' ? $slotStr : 'Assigned'));
+                                    $slotTiming = '';
+                                    if (preg_match('/\(([^)]+)\)/', $slotStr, $tm)) {
+                                        $slotTiming = trim($tm[1]);
+                                        if (!$isS1 && !$isS2) {
+                                            $slotLabel = trim(preg_replace('/\s*\([^)]+\)/', '', $slotStr)) ?: $slotLabel;
+                                        }
+                                    } elseif ($isS1) {
+                                        $slotTiming = '11:00 AM - 1:00 PM';
+                                    } elseif ($isS2) {
+                                        $slotTiming = '2:00 PM - 4:00 PM';
+                                    } else {
+                                        $slotTiming = '-';
+                                    }
                                     
                                     $isConfirmed = (int) $row->exam_status === 1 || empty($row->exam_status);
                                     
@@ -501,7 +589,7 @@
                                     </td>
 
                                     <!-- Application No -->
-                                    <td style="padding: 0.75rem 0.85rem; font-weight: 800; color: #0f172a; white-space: nowrap;">
+                                    <td class="sticky-app-col" style="padding: 0.75rem 0.85rem; font-weight: 800; color: #0f172a; white-space: nowrap;">
                                         <a href="{{ route('application.show', ['id' => $row->applino]) }}" target="_blank" style="color: #2563eb; text-decoration: none;" title="Open Candidate Dossier">
                                             {{ $row->applino }}
                                         </a>
@@ -558,17 +646,22 @@
                                     <td style="padding: 0.75rem 0.85rem; white-space: nowrap;">
                                         @if($isS1)
                                             <span class="slot-pill-s1">
-                                                <span>{{ $row->exam_slot }}</span>
+                                                <span>{{ $slotLabel }}</span>
                                             </span>
                                         @elseif($isS2)
                                             <span class="slot-pill-s2">
-                                                <span>{{ $row->exam_slot }}</span>
+                                                <span>{{ $slotLabel }}</span>
                                             </span>
                                         @else
                                             <span style="background: #f1f5f9; color: #334155; padding: 3px 8px; border-radius: 6px; font-weight: 600; font-size: 0.76rem;">
-                                                {{ $row->exam_slot ?: 'Assigned' }}
+                                                {{ $slotLabel }}
                                             </span>
                                         @endif
+                                    </td>
+
+                                    <!-- Timing -->
+                                    <td style="padding: 0.75rem 0.85rem; white-space: nowrap; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 600; color: #334155;">
+                                        {{ $slotTiming }}
                                     </td>
 
                                     <!-- Status -->
@@ -601,7 +694,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="13" style="text-align: center; padding: 3rem 1rem; color: #64748b;">
+                                    <td colspan="14" style="text-align: center; padding: 3rem 1rem; color: #64748b;">
                                         <div style="font-size: 1rem; font-weight: 700; color: #1e293b;">No Exam Slot Bookings Found</div>
                                         <p style="font-size: 0.82rem; margin: 0.25rem 0 0;">Candidates who complete Stage 5 slot booking will automatically appear in this ledger.</p>
                                     </td>
@@ -783,7 +876,7 @@
         const table = document.getElementById('examScheduleTable');
         if (!table) return;
 
-        const headers = ['S.No', 'Application No', 'Candidate Name', 'Phone No', 'CRM ID', 'Program', 'Branch', 'Inter Group', 'Scheduled Date', 'Exam Slot / Timing', 'Status', 'Booking Details'];
+        const headers = ['S.No', 'Application No', 'Candidate Name', 'Phone No', 'CRM ID', 'Program', 'Branch', 'Inter Group', 'Scheduled Date', 'Exam Slot', 'Timing', 'Status', 'Booking Details'];
         const rows = [];
         
         const trs = table.querySelectorAll('tbody tr');
@@ -791,7 +884,7 @@
         trs.forEach(function(tr) {
             if (tr.style.display !== 'none' && !tr.querySelector('td[colspan]')) {
                 const cells = tr.querySelectorAll('td');
-                if (cells.length >= 12) {
+                if (cells.length >= 13) {
                     const appNo = cells[1].innerText.replace(/^[#\s]+/, '').trim();
                     const name = cells[2].innerText.replace(/\s+/g, ' ').trim();
                     const phone = cells[3].innerText.replace(/\s+/g, ' ').trim();
@@ -800,15 +893,16 @@
                     const branch = cells[6].innerText.replace(/\s+/g, ' ').trim();
                     const interGroup = cells[7].innerText.replace(/\s+/g, ' ').trim();
                     const schedDate = cells[8].innerText.replace(/\s+/g, ' ').trim();
-                    const slotTiming = cells[9].innerText
+                    const examSlot = cells[9].innerText
                         .replace(/[🌅☀️\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '')
                         .replace(/\s+/g, ' ')
                         .trim();
-                    const status = cells[10].innerText
+                    const examTiming = cells[10].innerText.replace(/\s+/g, ' ').trim();
+                    const status = cells[11].innerText
                         .replace(/[✓✔\u{2705}\u{2713}\u{2714}]/gu, '')
                         .replace(/\s+/g, ' ')
                         .trim();
-                    const bookingDetails = cells[11].innerText.replace(/\s+/g, ' ').trim();
+                    const bookingDetails = cells[12].innerText.replace(/\s+/g, ' ').trim();
 
                     rows.push([
                         index++,
@@ -820,7 +914,8 @@
                         branch,
                         interGroup,
                         schedDate,
-                        slotTiming,
+                        examSlot,
+                        examTiming,
                         status,
                         bookingDetails
                     ]);
@@ -849,6 +944,62 @@
         link.click();
         document.body.removeChild(link);
     }
+
+    // Dual Horizontal Scrollbar Sync (Top + Bottom) for Exam Schedule Table
+    (function() {
+        const topScroll = document.getElementById('examTopScroll');
+        const topInner = document.getElementById('examTopScrollInner');
+        const tableScroll = document.getElementById('examTableScroll');
+        const tableEl = document.getElementById('examScheduleTable');
+
+        if (!topScroll || !topInner || !tableScroll || !tableEl) return;
+
+        const syncWidth = function() {
+            const width = tableEl.scrollWidth;
+            topInner.style.width = width + 'px';
+            topScroll.style.display = width > tableScroll.clientWidth ? 'block' : 'none';
+        };
+
+        let activeDriver = null;
+        let driverTimer = null;
+        const lockDriver = function(name) {
+            activeDriver = name;
+            if (driverTimer) clearTimeout(driverTimer);
+            driverTimer = setTimeout(function() { activeDriver = null; }, 180);
+        };
+
+        ['pointerdown', 'mousedown', 'touchstart', 'wheel', 'keydown'].forEach(function(evt) {
+            topScroll.addEventListener(evt, function() { lockDriver('top'); }, { passive: true });
+            tableScroll.addEventListener(evt, function() { lockDriver('table'); }, { passive: true });
+        });
+
+        topScroll.onscroll = function() {
+            if (activeDriver && activeDriver !== 'top') return;
+            lockDriver('top');
+            const target = Math.round(topScroll.scrollLeft);
+            if (Math.abs(tableScroll.scrollLeft - target) >= 2) {
+                tableScroll.scrollLeft = target;
+            }
+        };
+
+        tableScroll.onscroll = function() {
+            if (activeDriver && activeDriver !== 'table') return;
+            lockDriver('table');
+            const target = Math.round(tableScroll.scrollLeft);
+            if (Math.abs(topScroll.scrollLeft - target) >= 2) {
+                topScroll.scrollLeft = target;
+            }
+        };
+
+        syncWidth();
+        if (typeof ResizeObserver !== 'undefined') {
+            const ro = new ResizeObserver(syncWidth);
+            ro.observe(tableScroll);
+            ro.observe(tableEl);
+        } else {
+            window.addEventListener('resize', syncWidth);
+        }
+    })();
 </script>
 </body>
 </html>

@@ -61,7 +61,7 @@ class RegistrationController extends Controller
             ->orderBy('DISTRICT_NAME')
             ->get();
 
-        $programs = Program::select('program_id', 'program_level', 'program_short_name', 'program_long_name')
+        $programs = Program::select('program_id', 'campus_id', 'program_level', 'program_short_name', 'program_long_name')
             ->orderBy('program_level')
             ->orderBy('program_id')
             ->get();

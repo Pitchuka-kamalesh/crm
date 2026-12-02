@@ -1393,10 +1393,23 @@ class DashboardsController extends Controller
                             if (!$file || !in_array((string) $docKey, $allowedDocKeys, true)) {
                                 continue;
                             }
+                            $ext = strtolower($file->getClientOriginalExtension() ?: '');
+                            if ($docKey === 'photo') {
+                                $allowedPhotoExts = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
+                                $mime = strtolower((string) $file->getMimeType());
+                                if (!in_array($ext, $allowedPhotoExts, true) || !str_starts_with($mime, 'image/')) {
+                                    return redirect()->route('dashboards.index', ['step' => 3])
+                                        ->withErrors(['photo' => 'Photo must be a valid image file (PNG, JPG, JPEG, WEBP, or GIF).']);
+                                }
+                                if ($file->getSize() > 200 * 1024) {
+                                    return redirect()->route('dashboards.index', ['step' => 3])
+                                        ->withErrors(['photo' => 'Photo size must not exceed 200 KB.']);
+                                }
+                            }
                             foreach (glob($destDir . DIRECTORY_SEPARATOR . $docKey . '_*') ?: [] as $oldFile) {
                                 @unlink($oldFile);
                             }
-                            $ext = strtolower($file->getClientOriginalExtension() ?: 'pdf');
+                            $ext = $ext ?: 'pdf';
                             $origName = $file->getClientOriginalName();
                             $base = preg_replace('/[^A-Za-z0-9_-]/', '_', pathinfo($origName, PATHINFO_FILENAME));
                             $base = trim((string) $base, '_') ?: $docKey;
@@ -1756,6 +1769,8 @@ class DashboardsController extends Controller
             'jpg' => 'image/jpeg',
             'jpeg' => 'image/jpeg',
             'png' => 'image/png',
+            'webp' => 'image/webp',
+            'gif' => 'image/gif',
         ];
         $found = [];
 
@@ -1801,7 +1816,7 @@ class DashboardsController extends Controller
                             'url' => asset($relPath),
                             'mime' => $mimeMap[$ext] ?? 'application/octet-stream',
                             'ext' => $ext,
-                            'is_image' => in_array($ext, ['jpg', 'jpeg', 'png', 'webp']),
+                            'is_image' => in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif']),
                         ];
                     }
                 }

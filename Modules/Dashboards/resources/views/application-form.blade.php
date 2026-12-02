@@ -142,9 +142,34 @@
             border: none !important;
             box-shadow: none !important;
             border-radius: 0 !important;
-            page-break-after: avoid !important;
             page-break-inside: avoid !important;
         }
+        .doc-attachment-page {
+            margin: 0 !important;
+            padding: 0 !important;
+            max-width: 100% !important;
+            border: none !important;
+            box-shadow: none !important;
+            border-radius: 0 !important;
+            page-break-before: always !important;
+            break-before: page !important;
+            page-break-inside: avoid !important;
+        }
+        .no-print {
+            display: none !important;
+        }
+    }
+    .doc-attachment-page {
+        max-width: 780px;
+        margin: 18px auto 0 auto;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        box-shadow: 0 4px 18px rgba(15, 42, 74, 0.08);
+        overflow: hidden;
+        page-break-before: always;
+        break-before: page;
+        page-break-inside: avoid;
     }
 </style>
 </head>
@@ -169,6 +194,404 @@
 </div>
 @endif
 
+@if($isPhd)
+@php
+    $uploadedKeys = array_keys((array)($student->uploaded_files ?? []));
+    $hasTenth = in_array('marksheet10', $uploadedKeys);
+    $hasInter = in_array('marksheet12', $uploadedKeys);
+    $hasUg = in_array('btech', $uploadedKeys) || in_array('ug_cmm', $uploadedKeys);
+    $hasPg = in_array('mtech', $uploadedKeys) || in_array('pg', $uploadedKeys) || in_array('pg1_cmm', $uploadedKeys) || in_array('pg1_pc', $uploadedKeys) || in_array('pg2_cmm', $uploadedKeys) || in_array('pg2_pc', $uploadedKeys);
+    $hasExp = in_array('experience', $uploadedKeys);
+    $hasId = in_array('aadhaar', $uploadedKeys);
+    $hasPhoto = in_array('photo', $uploadedKeys) || !empty($student->photo_path);
+
+    $campusesList = \App\Models\Campus::where('is_active', true)->orWhereNull('is_active')->orderBy('campus_id')->get();
+    if ($campusesList->isEmpty()) {
+        $campusesList = collect([
+            (object)['campus_id' => 1, 'campus_short_name' => 'Vignan Main Campus', 'campus_code' => 'VDM']
+        ]);
+    }
+    $chkBox = fn(bool $checked) => $checked ? '&#9745;' : '&#9744;';
+    $acadYearFull = \Modules\Crm\Models\CrmStudentRegistration::getAcademicYearInfo()['academic_year_full'];
+@endphp
+<style>
+    .phd-page {
+        max-width: 780px;
+        margin: 12px auto;
+        background: #ffffff;
+        border: 1px solid #cfcdc7;
+        padding: 18px 22px;
+        font-family: Helvetica, Arial, sans-serif;
+        font-size: 10.5px;
+        line-height: 1.4;
+        color: #1d1d1f;
+    }
+    .phd-h2 {
+        background: #1e3a8a;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 700;
+        margin: 12px 0 6px 0;
+        padding: 5px 9px;
+    }
+    .phd-field-lbl {
+        font-size: 9.5px;
+        font-weight: 700;
+        color: #1d1d1f;
+        margin-bottom: 2px;
+    }
+    .phd-field-val {
+        background: #fafaf8;
+        border: 1px solid #cfcdc7;
+        padding: 4px 7px;
+        font-size: 10px;
+        color: #1d1d1f;
+    }
+    .phd-tbl {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 4px;
+    }
+    .phd-tbl th, .phd-tbl td {
+        border: 1px solid #cfcdc7;
+        padding: 4px 6px;
+        font-size: 9.5px;
+        text-align: left;
+        vertical-align: middle;
+    }
+    .phd-tbl th {
+        background: #fafaf8;
+        font-weight: 700;
+    }
+    .phd-chk {
+        font-family: 'DejaVu Sans', sans-serif;
+        font-size: 11px;
+        margin-right: 2px;
+    }
+    @media print {
+        .phd-page {
+            margin: 0 !important;
+            border: none !important;
+            max-width: 100% !important;
+            padding: 8px 10px !important;
+        }
+    }
+</style>
+
+<div class="phd-page">
+    {{-- Header --}}
+    <table style="width: 100%; border-collapse: collapse; border-bottom: 2px solid #1e3a8a; padding-bottom: 8px;">
+        <tr>
+            <td style="vertical-align: top; padding-bottom: 8px;">
+                <table style="border-collapse: collapse;">
+                    <tr>
+                        <td style="vertical-align: middle; padding-right: 10px;">
+                            <img src="{{ $logo }}" alt="Vignan's Logo" style="height: 52px; max-width: 72px;">
+                        </td>
+                        <td style="vertical-align: middle;">
+                            <div style="font-size: 15px; font-weight: 800; color: #1e3a8a; line-height: 1.15;">
+                                Vignan&#8217;s Foundation for Science, Technology &amp; Research
+                            </div>
+                            <div style="font-size: 9.5px; color: #5d5d63; margin-top: 2px;">(Deemed to be University)</div>
+                        </td>
+                    </tr>
+                </table>
+                <div style="font-size: 13px; font-weight: 800; color: #8c1c2e; margin-top: 6px;">Admission Information Form</div>
+                <div style="font-size: 10.5px; font-weight: 700; color: #1d1d1f; margin-top: 2px;">Doctor of Philosophy (Ph.D.) Programme</div>
+                <div style="font-size: 9.5px; margin-top: 5px; color: #1d1d1f;">
+                    <span style="color: #5d5d63; font-weight: 700;">Admission year:</span> <strong>{{ $acadYearFull }}</strong>
+                    &nbsp;&nbsp;&bull;&nbsp;&nbsp;
+                    <span style="color: #5d5d63; font-weight: 700;">Application No.:</span> <strong>{{ $student->id }}</strong>
+                    &nbsp;&nbsp;&bull;&nbsp;&nbsp;
+                    <span style="color: #5d5d63; font-weight: 700;">CRM ID:</span> <strong>{{ $student->student_id }}</strong>
+                </div>
+            </td>
+            <td style="width: 96px; text-align: right; vertical-align: top; padding-bottom: 8px;">
+                <div style="width: 86px; height: 106px; border: 1px dashed #5d5d63; background: #fafaf8; text-align: center; overflow: hidden; margin-left: auto;">
+                    @if(!empty($student->photo_path))
+                        <img src="{{ $student->photo_path }}" alt="Candidate Photo" style="width: 86px; height: 106px; object-fit: cover; display: block;">
+                    @else
+                        <div style="padding-top: 34px; font-size: 8.5px; color: #5d5d63; line-height: 1.3;">Passport-size<br>colour photograph</div>
+                    @endif
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    {{-- 1. Personal Details --}}
+    <div class="phd-h2">1 &nbsp;Personal details</div>
+    <table style="width: 100%; border-collapse: separate; border-spacing: 6px 5px;">
+        <tr>
+            <td colspan="2">
+                <div class="phd-field-lbl">Name of the candidate <span style="color:#8c1c2e;">*</span></div>
+                <div class="phd-field-val" style="font-weight: 700;">{{ strtoupper($student->name ?: '-') }}</div>
+            </td>
+        </tr>
+        <tr>
+            <td colspan="2">
+                <div class="phd-field-lbl">Father&#8217;s / Guardian&#8217;s name</div>
+                <div class="phd-field-val">{{ strtoupper($student->father_name ?: ($student->parent_name ?: '-')) }}</div>
+            </td>
+        </tr>
+        <tr>
+            <td style="width: 50%; vertical-align: top;">
+                <div class="phd-field-lbl">Gender <span style="color:#8c1c2e;">*</span></div>
+                <div style="padding: 3px 0; font-size: 10px;">
+                    <span class="phd-chk">{!! $chkBox(strtolower($student->gender ?? '') === 'male') !!}</span> Male &nbsp;&nbsp;
+                    <span class="phd-chk">{!! $chkBox(strtolower($student->gender ?? '') === 'female') !!}</span> Female &nbsp;&nbsp;
+                    <span class="phd-chk">{!! $chkBox(!in_array(strtolower($student->gender ?? ''), ['male','female']) && !empty($student->gender) && $student->gender !== '-') !!}</span> Other
+                </div>
+            </td>
+            <td style="width: 50%; vertical-align: top;">
+                <div class="phd-field-lbl">Date of birth <span style="color:#8c1c2e;">*</span></div>
+                <div class="phd-field-val">{{ $dob }}</div>
+            </td>
+        </tr>
+        <tr>
+            <td colspan="2">
+                <div class="phd-field-lbl">Category</div>
+                <div style="padding: 3px 0; font-size: 10px;">
+                    <span class="phd-chk">{!! $chkBox(in_array(strtoupper($student->category ?? ''), ['GENERAL', 'OC', 'OPEN'])) !!}</span> General &nbsp;&nbsp;
+                    <span class="phd-chk">{!! $chkBox(str_contains(strtoupper($student->category ?? ''), 'OBC') || str_contains(strtoupper($student->category ?? ''), 'BC')) !!}</span> OBC &nbsp;&nbsp;
+                    <span class="phd-chk">{!! $chkBox(strtoupper($student->category ?? '') === 'SC') !!}</span> SC &nbsp;&nbsp;
+                    <span class="phd-chk">{!! $chkBox(strtoupper($student->category ?? '') === 'ST') !!}</span> ST &nbsp;&nbsp;
+                    <span class="phd-chk">{!! $chkBox(in_array(strtoupper($student->category ?? ''), ['PWD', 'PH', 'OTHER'])) !!}</span> PwD / Other
+                </div>
+            </td>
+        </tr>
+        <tr>
+            <td style="width: 50%;">
+                <div class="phd-field-lbl">Mobile no. <span style="color:#8c1c2e;">*</span></div>
+                <div class="phd-field-val">{{ $student->phone ?: '-' }}</div>
+            </td>
+            <td style="width: 50%;">
+                <div class="phd-field-lbl">Parent&#8217;s mobile <span style="color:#8c1c2e;">*</span></div>
+                <div class="phd-field-val">{{ $student->father_phone ?: ($student->parent_phone ?: '-') }}</div>
+            </td>
+        </tr>
+        <tr>
+            <td colspan="2">
+                <div class="phd-field-lbl">Email ID <span style="color:#8c1c2e;">*</span></div>
+                <div class="phd-field-val">{{ $student->email ?: '-' }}</div>
+            </td>
+        </tr>
+        <tr>
+            <td colspan="2">
+                <div class="phd-field-lbl">Address for communication</div>
+                <div class="phd-field-val">{{ $student->address ?: '-' }}</div>
+            </td>
+        </tr>
+        <tr>
+            <td style="width: 50%;">
+                <div class="phd-field-lbl">City / District</div>
+                <div class="phd-field-val">{{ trim(($student->city !== '-' ? $student->city : '') . ($student->district !== '-' ? ', ' . $student->district : '')) ?: '-' }}</div>
+            </td>
+            <td style="width: 50%;">
+                <div class="phd-field-lbl">State / PIN code</div>
+                <div class="phd-field-val">{{ trim(($student->state !== '-' ? $student->state : '') . ($student->pincode !== '-' ? ' - ' . $student->pincode : '')) ?: '-' }}</div>
+            </td>
+        </tr>
+    </table>
+
+    {{-- 2. Programme Details --}}
+    <div class="phd-h2">2 &nbsp;Programme details</div>
+    <table style="width: 100%; border-collapse: separate; border-spacing: 6px 5px;">
+        <tr>
+            <td colspan="2">
+                <div class="phd-field-lbl">Name of the specialization in Ph.D. programme <span style="color:#8c1c2e;">*</span></div>
+                <div class="phd-field-val" style="font-weight: 700;">{{ $student->branch !== '-' ? $student->branch : ($student->program !== '-' ? $student->program : '-') }}</div>
+            </td>
+        </tr>
+        <tr>
+            <td style="width: 50%;">
+                <div class="phd-field-lbl">VSAT / CRM ID</div>
+                <div class="phd-field-val">{{ $student->student_id ?: '-' }}</div>
+            </td>
+            <td style="width: 50%;">
+                <div class="phd-field-lbl">Research area</div>
+                <div class="phd-field-val">{{ $student->program !== '-' ? $student->program : ($student->branch !== '-' ? $student->branch : '-') }}</div>
+            </td>
+        </tr>
+        <tr>
+            <td colspan="2">
+                <div class="phd-field-lbl">Campus preference <span style="color:#8c1c2e;">*</span></div>
+                <div style="padding: 3px 0; font-size: 10px;">
+                    @foreach($campusesList as $c)
+                        @php
+                            $cShort = $c->campus_short_name ?: $c->campus_code;
+                            $isSelectedCampus = (string)($student->campus_id ?? '') === (string)$c->campus_id
+                                || (!empty($student->campus) && (str_contains(strtolower($student->campus), strtolower($cShort)) || str_contains(strtolower($student->campus), strtolower($c->campus_code ?? ''))))
+                                || ($loop->first && empty($student->campus));
+                        @endphp
+                        <span class="phd-chk">{!! $chkBox($isSelectedCampus) !!}</span> {{ $cShort }} &nbsp;&nbsp;&nbsp;
+                    @endforeach
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    {{-- 3. Academic Qualifications --}}
+    <div class="phd-h2">3 &nbsp;Academic qualifications</div>
+    <div class="phd-field-lbl" style="margin-top: 4px;">School education</div>
+    <table class="phd-tbl">
+        <thead>
+            <tr><th>Examination</th><th>Board / School</th><th>Year of passing</th><th>Total marks</th><th>Marks obtained</th><th>Percentage</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td style="font-weight: 700; background: #fafaf8;">SSC</td>
+                <td>{{ $student->academic->ssc_board !== '-' ? $student->academic->ssc_board : ($student->academic->ssc_school !== '-' ? $student->academic->ssc_school : '-') }}</td>
+                <td>{{ $student->academic->ssc_year ?: '-' }}</td>
+                <td>{{ $student->academic->ssc_marks_conducted ?: '-' }}</td>
+                <td>{{ $student->academic->ssc_marks_earned ?: '-' }}</td>
+                <td style="font-weight: 700; color: #1f6b3a;">{{ $student->academic->ssc_percentage ?: '-' }}</td>
+            </tr>
+            <tr>
+                <td style="font-weight: 700; background: #fafaf8;">Intermediate</td>
+                <td>{{ $student->academic->inter_board !== '-' ? $student->academic->inter_board : ($student->academic->inter_college !== '-' ? $student->academic->inter_college : '-') }}</td>
+                <td>{{ $student->academic->inter_year ?: '-' }}</td>
+                <td>{{ $student->academic->inter_marks_conducted ?: '-' }}</td>
+                <td>{{ $student->academic->inter_marks_earned ?: '-' }}</td>
+                <td style="font-weight: 700; color: #1f6b3a;">{{ $student->academic->inter_percentage ?: '-' }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="phd-field-lbl" style="margin-top: 8px;">UG &amp; PG programme details</div>
+    <table class="phd-tbl">
+        <thead>
+            <tr><th>Programme</th><th>Programme with specialization</th><th>College / University</th><th>Year</th><th>Division / Status</th><th>% of marks</th><th>Mode of study</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td style="font-weight: 700; background: #fafaf8;">UG programme<br><span style="font-weight:400; color:#5d5d63; font-size:8.5px;">(weightage: 20%)</span></td>
+                <td>B.Tech / Degree</td>
+                <td>{{ $student->academic->ug_college !== '-' ? $student->academic->ug_college : ($student->academic->ug_board !== '-' ? $student->academic->ug_board : '-') }}</td>
+                <td>{{ $student->academic->ug_year ?: '-' }}</td>
+                <td>{{ $student->academic->ug_status ?: '-' }}</td>
+                <td style="font-weight: 700; color: #1f6b3a;">{{ $student->academic->ug_percentage ?: '-' }}</td>
+                <td>Regular</td>
+            </tr>
+            <tr>
+                <td style="font-weight: 700; background: #fafaf8;">PG programme<br><span style="font-weight:400; color:#5d5d63; font-size:8.5px;">(weightage: 30%)</span></td>
+                <td>M.Tech / Master&#8217;s</td>
+                <td>{{ $student->academic->pg_college !== '-' ? $student->academic->pg_college : ($student->academic->pg_board !== '-' ? $student->academic->pg_board : '-') }}</td>
+                <td>{{ $student->academic->pg_year ?: '-' }}</td>
+                <td>{{ $student->academic->pg_status ?: '-' }}</td>
+                <td style="font-weight: 700; color: #1f6b3a;">{{ $student->academic->pg_percentage ?: '-' }}</td>
+                <td>{{ $student->academic->pg_study_type ?? 'Regular' }}</td>
+            </tr>
+            @if(!empty($student->academic->pg2_college) && $student->academic->pg2_college !== '-')
+            <tr>
+                <td style="font-weight: 700; background: #fafaf8;">PG programme 2</td>
+                <td>Master&#8217;s (Additional)</td>
+                <td>{{ $student->academic->pg2_college }}</td>
+                <td>{{ $student->academic->pg2_year ?: '-' }}</td>
+                <td>{{ $student->academic->pg2_status ?: '-' }}</td>
+                <td style="font-weight: 700; color: #1f6b3a;">{{ $student->academic->pg2_percentage ?: '-' }}</td>
+                <td>{{ $student->academic->pg2_study_type ?? 'Regular' }}</td>
+            </tr>
+            @endif
+        </tbody>
+    </table>
+
+    {{-- 4. Enclosures Checklist --}}
+    <div class="phd-h2">4 &nbsp;Enclosures checklist</div>
+    <table style="width: 100%; border-collapse: collapse; font-size: 9.5px;">
+        <tr>
+            <td style="width: 50%; padding: 2px 4px;"><span class="phd-chk">{!! $chkBox($hasTenth) !!}</span> SSC / 10th marks memo</td>
+            <td style="width: 50%; padding: 2px 4px;"><span class="phd-chk">{!! $chkBox($hasInter) !!}</span> Intermediate / 10+2 marks memo</td>
+        </tr>
+        <tr>
+            <td style="padding: 2px 4px;"><span class="phd-chk">{!! $chkBox($hasUg) !!}</span> UG degree certificate &amp; marks memos</td>
+            <td style="padding: 2px 4px;"><span class="phd-chk">{!! $chkBox($hasPg) !!}</span> PG degree certificate &amp; marks memos</td>
+        </tr>
+        <tr>
+            <td style="padding: 2px 4px;"><span class="phd-chk">{!! $chkBox(false) !!}</span> GATE / CSIR / NET / CAT score card (if any)</td>
+            <td style="padding: 2px 4px;"><span class="phd-chk">{!! $chkBox($hasExp) !!}</span> Experience certificate(s) (if any)</td>
+        </tr>
+        <tr>
+            <td style="padding: 2px 4px;"><span class="phd-chk">{!! $chkBox(false) !!}</span> Publication proofs (if any)</td>
+            <td style="padding: 2px 4px;"><span class="phd-chk">{!! $chkBox($student->category !== 'General' && $student->category !== 'OC' && $student->category !== '-') !!}</span> Caste / category certificate (if applicable)</td>
+        </tr>
+        <tr>
+            <td style="padding: 2px 4px;"><span class="phd-chk">{!! $chkBox($hasId) !!}</span> Photo ID proof (Aadhaar / Passport etc.)</td>
+            <td style="padding: 2px 4px;"><span class="phd-chk">{!! $chkBox($hasPhoto) !!}</span> Passport-size photographs</td>
+        </tr>
+    </table>
+
+    {{-- 5. Declaration --}}
+    <div class="phd-h2">5 &nbsp;Declaration by the candidate</div>
+    <div style="border: 1px solid #cfcdc7; background: #fafaf8; padding: 8px 10px; font-size: 9.5px; line-height: 1.45;">
+        I hereby declare that all the information furnished in this form is true and correct to the best of my knowledge and belief. I understand that any false information or suppression of facts will lead to the cancellation of my candidature / admission. I have read the eligibility criteria and admission procedure given at the end of this form and agree to abide by the rules and regulations of VFSTR.
+        <div style="margin-top: 5px; font-weight: 700;">
+            <span class="phd-chk">&#9745;</span> I agree to the declaration
+        </div>
+    </div>
+    <table style="width: 100%; border-collapse: separate; border-spacing: 6px 5px; margin-top: 4px;">
+        <tr>
+            <td style="width: 33.33%;">
+                <div class="phd-field-lbl">Place</div>
+                <div class="phd-field-val">{{ $student->city !== '-' ? $student->city : ($student->district !== '-' ? $student->district : 'Guntur') }}</div>
+            </td>
+            <td style="width: 33.33%;">
+                <div class="phd-field-lbl">Date</div>
+                <div class="phd-field-val">{{ $student->applied_at ?: now()->format('d/m/Y') }}</div>
+            </td>
+            <td style="width: 33.33%;">
+                <div class="phd-field-lbl">Signature of the candidate</div>
+                <div class="phd-field-val">{{ $student->name }}</div>
+            </td>
+        </tr>
+    </table>
+
+    {{-- Eligibility & Admission Procedure --}}
+    <div class="phd-h2">Eligibility criteria</div>
+    <div style="font-size: 9px; line-height: 1.45; color: #1d1d1f;">
+        <strong>Engineering streams:</strong> Full-time scholar: first class in both B.Tech and M.Tech, with scholarship. Part-time scholar: as per UGC rules, subject to written test and interview by VFSTR.<br>
+        <strong>General qualification norms:</strong> Minimum 55% in post-graduation as per UGC rules (relaxable by 5% for SC / ST / OBC). Minimum 60% aggregate in qualifying degree.<br>
+        <strong>Law &amp; Pharmaceutical sciences:</strong> LL.B. + regular full-time LL.M. (min 55%), or first class in B.Pharmacy &amp; M.Pharmacy / Pharm.D. (UGC NET / SET / GPAT preferred).
+    </div>
+
+    <div class="phd-h2">Admission procedure &amp; Selection weightage</div>
+    <div style="font-size: 9px; line-height: 1.45;">
+        <table class="phd-tbl" style="text-align: center; margin-bottom: 6px;">
+            <tr>
+                <th style="text-align:center;">UG degree<br><strong>20%</strong></th>
+                <th style="text-align:center;">PG degree<br><strong>30%</strong></th>
+                <th style="text-align:center;">Experience<br><strong>5%</strong></th>
+                <th style="text-align:center;">Publications<br><strong>5%</strong></th>
+                <th style="text-align:center;">Written test<br><strong>15%</strong></th>
+                <th style="text-align:center;">Interview<br><strong>25%</strong></th>
+                <th style="text-align:center; background:#eff6ff; color:#1e3a8a;">Total<br><strong>100%</strong></th>
+            </tr>
+        </table>
+    </div>
+
+    {{-- Office Use Only --}}
+    <div style="margin-top: 8px; border: 1.5px dashed #cfcdc7; padding: 6px 10px 8px;">
+        <div class="phd-h2" style="margin: 0 0 6px 0;">For office use only &#8211; Department verification</div>
+        <table class="phd-tbl">
+            <thead>
+                <tr><th>Component</th><th>Basis of scoring</th><th>Max. marks</th><th>Marks awarded</th></tr>
+            </thead>
+            <tbody>
+                <tr><td style="font-weight:700; background:#fafaf8;">UG degree details</td><td>Academic performance (% marks) &amp; institution last attended</td><td>20</td><td>_____</td></tr>
+                <tr><td style="font-weight:700; background:#fafaf8;">PG degree details</td><td>Academic performance (% marks) &amp; institution last attended</td><td>30</td><td>_____</td></tr>
+                <tr><td style="font-weight:700; background:#fafaf8;">Experience</td><td>1 mark for each year of experience</td><td>5</td><td>_____</td></tr>
+                <tr><td style="font-weight:700; background:#fafaf8;">Publications</td><td>2 marks / journal paper &amp; 1 mark / conference paper</td><td>5</td><td>_____</td></tr>
+                <tr><td colspan="2" style="font-weight:700; background:#fafaf8;">Total marks out of 60</td><td style="font-weight:700;">60</td><td>_____</td></tr>
+                <tr><td style="font-weight:700; background:#fafaf8;">Written test</td><td>Exempted for GATE / CSIR / NET / CAT qualified candidates</td><td>15</td><td>_____</td></tr>
+                <tr><td style="font-weight:700; background:#fafaf8;">Interview</td><td>Conducted by the department</td><td>25</td><td>_____</td></tr>
+                <tr><td colspan="2" style="font-weight:700; background:#fafaf8;">Grand total (selection score)</td><td style="font-weight:700;">100</td><td>_____</td></tr>
+            </tbody>
+        </table>
+        <div style="margin-top: 6px; font-size: 9px; color: #5d5d63;">
+            Selection committee: BoR (Chairman) &middot; Head of the Department (Member) &middot; School Dean (Member) &middot; Dean R&amp;D (Member)
+        </div>
+    </div>
+</div>
+@else
 <div class="page-wrap">
 
     {{-- Form Header Banner --}}
@@ -613,6 +1036,101 @@
 
     </div>
 </div>
+@endif
+
+{{-- ATTACHED UPLOADED DOCUMENTS AT BOTTOM (Visible in Preview, Print Form, and Download PDF) --}}
+@php
+    $attachList = [];
+    $rawAttached = (array)($student->uploaded_files ?? []);
+    if (!empty($isBtech)) {
+        $rawAttached = array_intersect_key($rawAttached, array_flip(['aadhaar', 'photo']));
+    }
+    foreach ($rawAttached as $aKey => $aItem) {
+        if (!empty($aItem['path']) || !empty($aItem['abs_path']) || !empty($aItem['url'])) {
+            $attachList[$aKey] = $aItem;
+        }
+    }
+    $attachTotal = count($attachList);
+    $attachIdx = 0;
+@endphp
+
+@if($attachTotal > 0)
+    @foreach($attachList as $aKey => $aItem)
+        @php
+            $attachIdx++;
+            $aExt = strtolower($aItem['ext'] ?? pathinfo($aItem['filename'] ?? '', PATHINFO_EXTENSION) ?: 'file');
+            $aFileName = $aItem['filename'] ?? basename((string)($aItem['path'] ?? 'document'));
+            $aTitle = $aItem['title'] ?? ($allDocsMeta[$aKey] ?? ucwords(str_replace('_', ' ', $aKey)));
+            $aUrl = $aItem['url'] ?? (!empty($aItem['rel_path']) ? asset($aItem['rel_path']) : '');
+            $aAbs = $aItem['abs_path'] ?? (is_file((string)($aItem['path'] ?? '')) ? $aItem['path'] : '');
+            $isImg = in_array($aExt, ['jpg', 'jpeg', 'png', 'webp', 'gif']) || !empty($aItem['is_image']);
+            $isPdfDoc = ($aExt === 'pdf');
+
+            $imgDataUri = '';
+            if ($isImg && !empty($aAbs) && is_file($aAbs)) {
+                $rawBytes = @file_get_contents($aAbs);
+                if (!empty($rawBytes)) {
+                    $imgMime = match ($aExt) {
+                        'png' => 'image/png',
+                        'webp' => 'image/webp',
+                        'gif' => 'image/gif',
+                        default => 'image/jpeg',
+                    };
+                    $imgDataUri = 'data:' . $imgMime . ';base64,' . base64_encode($rawBytes);
+                }
+            }
+            $imgSrc = $imgDataUri ?: $aUrl;
+        @endphp
+
+        <div class="doc-attachment-page">
+            <div style="background: #0F2A4A; color: #ffffff; padding: 10px 14px; border-bottom: 3px solid #1E7BD8;">
+                <table style="width: 100%; border-collapse: collapse;">
+                    <tr>
+                        <td style="vertical-align: middle;">
+                            <div style="font-size: 8.5px; font-weight: 700; color: #93c5fd; text-transform: uppercase; letter-spacing: 0.4px;">
+                                ATTACHED APPLICATION DOCUMENT &bull; ATTACHMENT {{ $attachIdx }} OF {{ $attachTotal }}
+                            </div>
+                            <div style="font-size: 13px; font-weight: 800; color: #ffffff; margin-top: 2px;">
+                                {{ $aTitle }}
+                            </div>
+                            <div style="font-size: 9.5px; color: #e2e8f0; margin-top: 2px;">
+                                File: <strong>{{ $aFileName }}</strong> ({{ strtoupper($aExt) }}) &bull; Application No: <strong>{{ $student->id }}</strong> &bull; Candidate: <strong>{{ $student->name }}</strong>
+                            </div>
+                        </td>
+                        @if(empty($isPdf) && !empty($aUrl))
+                        <td class="no-print" style="text-align: right; vertical-align: middle; white-space: nowrap;">
+                            <a href="{{ $aUrl }}" target="_blank" style="background: #ffffff; color: #0F2A4A; text-decoration: none; padding: 4px 10px; border-radius: 4px; font-size: 10px; font-weight: 700; margin-right: 4px;">Open</a>
+                            <a href="{{ $aUrl }}" download="{{ $aFileName }}" style="background: #16a34a; color: #ffffff; text-decoration: none; padding: 4px 10px; border-radius: 4px; font-size: 10px; font-weight: 700;">Download</a>
+                        </td>
+                        @endif
+                    </tr>
+                </table>
+            </div>
+
+            <div style="padding: 14px; text-align: center; background: #f8fafc;">
+                @if($isImg && !empty($imgSrc))
+                    <div style="background: #ffffff; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; display: inline-block;">
+                        <img src="{{ $imgSrc }}" alt="{{ $aTitle }}" style="max-width: 100%; max-height: 220mm; width: auto; height: auto; display: block; margin: 0 auto;">
+                    </div>
+                @elseif($isPdfDoc)
+                    @if(empty($isPdf) && !empty($aUrl))
+                        <iframe class="no-print" src="{{ $aUrl }}#toolbar=0" style="width: 100%; height: 780px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff;"></iframe>
+                    @endif
+                    <div style="background: #ffffff; border: 1px dashed #94a3b8; border-radius: 6px; padding: 14px; margin-top: 8px; text-align: center; font-size: 10.5px; color: #334155;">
+                        <strong>PDF Document Attached:</strong> {{ $aFileName }} &nbsp;|&nbsp; Status: <strong style="color: #15803d;">Verified &amp; Uploaded</strong>
+                        @if(!empty($aUrl))
+                            <div style="margin-top: 4px; font-size: 9.5px; color: #1e40af; word-break: break-all;">{{ $aUrl }}</div>
+                        @endif
+                    </div>
+                @else
+                    <div style="background: #ffffff; border: 1px dashed #94a3b8; border-radius: 6px; padding: 18px; font-size: 10.5px; color: #334155;">
+                        <strong>Document Attached:</strong> {{ $aFileName }} ({{ strtoupper($aExt) }})
+                    </div>
+                @endif
+            </div>
+        </div>
+    @endforeach
+@endif
 
 @if (!empty($autoPrint) || request()->has('print'))
 <script>
