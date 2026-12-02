@@ -315,31 +315,29 @@
                     <span style="font-size: 1.1rem; font-weight: 800; color: #047857; font-family: 'JetBrains Mono', monospace;">{{ $confirmedCount }}</span>
                 </div>
             </div>
-
             <!-- Content Card: Exam Schedules Table -->
             <div class="content-card" style="background: #ffffff; border-radius: 10px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.03); overflow: hidden;">
                 
-                <!-- Filter Panel: Year, Month, Dates (From/To), Slots (From/To), Search, Reset, Download Button -->
-                <div class="card-header-bar filter-panel no-print" style="padding: 0.75rem 1.15rem; border-bottom: 1px solid #e2e8f0; background: #fafafa;">
-                    <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
+                <!-- Filter Panel: Year, Month, Dates (From/To), Slots (From/To), Search, Reset, Download Button (Single Line) -->
+                <div class="card-header-bar filter-panel no-print" style="padding: 0.5rem 0.85rem; border-bottom: 1px solid #e2e8f0; background: #fafafa; overflow-x: auto;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; flex-wrap: nowrap; min-width: max-content;">
                         
                         <!-- Filter Controls Left -->
-                        <div style="display: flex; align-items: flex-end; gap: 0.35rem; flex-wrap: wrap;">
+                        <div style="display: flex; align-items: center; gap: 0.35rem; flex-wrap: nowrap;">
                             <!-- 1. Year Filter -->
                             <div class="filter-item">
-                                <label class="filter-field-label">Year</label>
-                                <select id="yearFilterSelect" class="filter-select" onchange="filterExamTable()" style="width: 88px; height: 32px; font-size: 0.78rem;">
+                                <select id="yearFilterSelect" class="filter-select" onchange="filterExamTable()" style="width: 82px; height: 30px; font-size: 0.75rem; padding: 0 0.35rem;" title="Year">
                                     <option value="">All Years</option>
                                     @foreach($distinctYears as $yr)
                                         <option value="{{ $yr }}">{{ $yr }}</option>
                                     @endforeach
+
                                 </select>
                             </div>
 
                             <!-- 2. Month Filter -->
                             <div class="filter-item">
-                                <label class="filter-field-label">Month</label>
-                                <select id="monthFilterSelect" class="filter-select" onchange="filterExamTable()" style="width: 95px; height: 32px; font-size: 0.78rem;">
+                                <select id="monthFilterSelect" class="filter-select" onchange="filterExamTable()" style="width: 90px; height: 30px; font-size: 0.75rem; padding: 0 0.35rem;" title="Month">
                                     <option value="">All Months</option>
                                     @foreach($monthsList as $num => $mName)
                                         <option value="{{ $num }}">{{ $mName }}</option>
@@ -361,52 +359,81 @@
                                     </label>
                                 </div>
                             </div>
-
-                            <!-- Some Gap / Visual Separator -->
-                            <div class="filter-separator" style="width: 1px; height: 24px; background: #cbd5e1; margin: 0 0.2rem; align-self: flex-end; margin-bottom: 4px;"></div>
-
-                            <!-- 4. Start Date -->
-                            <div class="filter-item">
-                                <label class="filter-field-label">Start Date</label>
-                                <input type="date" id="startDateInput" class="filter-select" onchange="filterExamTable()" style="width: 118px; height: 32px; font-size: 0.75rem; padding: 0 0.4rem;" title="Filter bookings from this date">
+                            <!-- 4. Inter Group Filter (Dropdown with Checkboxes) -->
+                            <div class="filter-item" style="position: relative;">
+                                <div class="group-dropdown-wrap" style="position: relative;">
+                                    <button type="button" 
+                                            id="btnGroupDropdown" 
+                                            onclick="toggleGroupDropdown(event)" 
+                                            class="filter-select" 
+                                            style="width: 110px; height: 30px; font-size: 0.75rem; display: inline-flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 0.45rem; background: #ffffff; cursor: pointer; border: 1px solid #cbd5e1; border-radius: 6px;" title="Inter Group">
+                                        <span id="groupDropdownLabel" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 82px;">All Groups</span>
+                                        <svg width="11" height="11" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="flex-shrink: 0;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+                                    </button>
+                                    <div id="groupDropdownMenu" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; min-width: 175px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.12), 0 8px 10px -6px rgba(0,0,0,0.1); padding: 0.5rem; z-index: 100;">
+                                        <label style="display: flex; align-items: center; gap: 7px; padding: 5px 6px; font-size: 0.76rem; font-weight: 700; color: #0f172a; cursor: pointer; border-bottom: 1px solid #e2e8f0; margin-bottom: 4px;">
+                                            <input type="checkbox" id="chkGroupSelectAll" checked onchange="toggleAllGroups(this)" style="accent-color: #2563eb; width: 14px; height: 14px; cursor: pointer;">
+                                            <span>Select All</span>
+                                        </label>
+                                        @foreach($distinctGroups ?? [] as $grp)
+                                            <label style="display: flex; align-items: center; gap: 7px; padding: 4px 6px; font-size: 0.76rem; font-weight: 600; color: #334155; cursor: pointer; border-radius: 4px;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='transparent'">
+                                                <input type="checkbox" class="chk-group-filter" value="{{ $grp }}" checked onchange="onGroupCheckboxChange()" style="accent-color: #2563eb; width: 14px; height: 14px; cursor: pointer;">
+                                                
+                                                
+                                                <span>{{ $grp }}</span>
+                                            </label>
+                                        @endforeach
+                                        <label style="display: flex; align-items: center; gap: 7px; padding: 4px 6px; font-size: 0.76rem; font-weight: 600; color: #64748b; cursor: pointer; border-radius: 4px;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='transparent'">
+                                                <input type="checkbox" class="chk-group-filter" value="NA" checked onchange="onGroupCheckboxChange()" style="accent-color: #2563eb; width: 14px; height: 14px; cursor: pointer;">
+                                                <span style="font-style: italic; color: #94a3b8;">NA / Unspecified</span>
+                                        </label>
+                                    </div>
+                                </div>
                             </div>
 
-                            <!-- 5. End Date -->
+                            <!-- Start Date -->
                             <div class="filter-item">
-                                <label class="filter-field-label">End Date</label>
-                                <input type="date" id="endDateInput" class="filter-select" onchange="filterExamTable()" style="width: 118px; height: 32px; font-size: 0.75rem; padding: 0 0.4rem;" title="Filter bookings up to this date">
+                                <input type="date" id="startDateInput" class="filter-select" onchange="filterExamTable()" style="width: 110px; height: 30px; font-size: 0.73rem; padding: 0 0.35rem;" title="Start Date">
                             </div>
 
-                            <!-- 6. Live Search Input -->
-                            <div class="filter-item filter-item-search">
-                                <label class="filter-field-label">Search</label>
+                            <!-- End Date -->
+                            <div class="filter-item">
+                                <input type="date" id="endDateInput" class="filter-select" onchange="filterExamTable()" style="width: 110px; height: 30px; font-size: 0.73rem; padding: 0 0.35rem;" title="End Date">
+                            </div>
+
+                            <!-- Live Search Input -->
+                            <div class="filter-item">
                                 <input type="text"
                                        id="examSearchInput"
                                        placeholder="Name, phone, app #..."
                                        onkeyup="filterExamTable()"
                                        class="filter-select"
-                                       style="width: 140px; height: 32px; font-size: 0.78rem;">
+                                       style="width: 130px; height: 30px; font-size: 0.75rem; padding: 0 0.45rem;" title="Search">
                             </div>
 
-                            <!-- 7. Reset Button -->
+                            <!-- Reset Button -->
                             <div class="filter-item">
-                                <button type="button" onclick="resetExamFilters()" class="btn-reset-action" style="height: 32px; padding: 0 0.65rem; font-size: 0.78rem;" title="Clear all filters">
+                                <button type="button" onclick="resetExamFilters()" class="btn-reset-action" style="height: 30px; padding: 0 0.55rem; font-size: 0.75rem;" title="Clear all filters">
                                     <span>↺ Reset</span>
                                 </button>
                             </div>
                         </div>
 
                         <!-- Right Actions: Count badge & Download Button -->
-                        <div style="display: flex; align-items: center; gap: 0.45rem;">
-                            <span class="filter-count-badge" id="examCountDisplay" style="height: 32px; display: inline-flex; align-items: center; font-size: 0.78rem; font-weight: 700; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; padding: 0 10px; border-radius: 6px; white-space: nowrap;">
+                        <div style="display: flex; align-items: center; gap: 0.35rem; flex-shrink: 0;">
+                            <span class="filter-count-badge" id="examCountDisplay" style="height: 30px; display: inline-flex; align-items: center; font-size: 0.75rem; font-weight: 700; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; padding: 0 8px; border-radius: 6px; white-space: nowrap;">
                                 Total: {{ $totalBookings }}
                             </span>
-                            <button type="button" onclick="downloadExamSlotCsv()" class="btn-print-action" style="height: 32px; padding: 0 0.85rem; font-size: 0.78rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;" title="Download filtered exam slot ledger data as CSV">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <button type="button" onclick="downloadExamSlotCsv()" class="btn-print-action" style="height: 30px; padding: 0 0.7rem; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;" title="Download filtered exam slot ledger data as CSV">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                                     <polyline points="7 10 12 15 17 10"/>
                                     <line x1="12" y1="15" x2="12" y2="3"/>
                                 </svg>
+
+
+
+
                                 <span>Download</span>
                             </button>
                         </div>
@@ -423,7 +450,10 @@
                                 <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Candidate Name</th>
                                 <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Phone No</th>
                                 <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">CRM ID</th>
-                                <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Program &amp; Branch</th>
+                                                             
+                                <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Program</th>
+                                
+
                                 <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Scheduled Date</th>
                                 <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Exam Slot / Timing</th>
                                 <th style="padding: 0.75rem 0.85rem; white-space: nowrap; text-align: center;">Status</th>
@@ -499,9 +529,14 @@
                                     <td style="padding: 0.75rem 0.85rem; white-space: nowrap;">
                                         <div style="font-weight: 700; color: #0f172a;">{{ $progTitle }}</div>
                                         @if($branchTitle)
-                                            <div style="font-size: 0.72rem; color: #64748b; margin-top: 1px;">{{ $branchTitle }}</div>
+                                            <div style="font-size: 0.72rem; color: #64748b; margin-top: 1px;">{{ $branchTitle ?: '-' }}</div>
                                         @endif
                                     </td>
+
+                                    
+                                  
+
+
 
                                     <!-- Exam Date -->
                                     <td style="padding: 0.75rem 0.85rem; white-space: nowrap;">

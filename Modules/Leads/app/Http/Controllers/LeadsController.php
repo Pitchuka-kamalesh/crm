@@ -73,12 +73,19 @@ class LeadsController extends Controller
         $leadModelMap = collect();
         $recentUploadedFiles = collect();
 
-        if ($activeTab === 'upload') {
-            $historyPath = storage_path('app/leads_uploads_history.json');
-            if (file_exists($historyPath)) {
-                $raw = @json_decode(file_get_contents($historyPath), true);
-                if (is_array($raw)) {
-                    $recentUploadedFiles = collect($raw);
+       if ($activeTab === 'upload') {
+            try {
+                $recentUploadedFiles = \Modules\Leads\Models\LeadsUpload::query()
+                    ->orderByDesc('id')
+                    ->limit(50)
+                    ->get();
+            } catch (\Throwable $e) {
+                $historyPath = storage_path('app/leads_uploads_history.json');
+                if (file_exists($historyPath)) {
+                    $raw = @json_decode(file_get_contents($historyPath), true);
+                    if (is_array($raw)) {
+                        $recentUploadedFiles = collect($raw);
+                    }
                 }
             }
         }
@@ -325,14 +332,28 @@ class LeadsController extends Controller
                     return $l;
                 })
                 ->keyBy('applino');
-        } catch (\Throwable $e) {}
+        
+        
+             } catch (\Throwable $e) {}
 
         // Compute per-lead stage dropdown eligibility and latest telecaller stage task in batch for the current page
         $stageEligibilityMap = [];
+        $studentByAppli = collect();
+        $studentByPhone = collect();
+        $latestTaskByPhone = collect();
+        $latestTaskByAppli = collect();
+        $personalCouponsByAppli = collect();
+        $activeDefaultCoupon = \Modules\Finance\Services\CouponService::getActiveDefaultCoupon();
+        $activeCounsellerCoupons = \Modules\Finance\Services\CouponService::getAvailableCounsellerCoupons();
+
         if ($activeTab !== 'allocation') {
             $pageApplinos = $leads->getCollection()->flatMap(function ($lead) {
                 return [
                     $lead->student_applinano ?? null,
+
+
+
+
                     $lead->applinano ?? null,
                     $lead->applino ?? null,
                 ];
@@ -348,47 +369,106 @@ class LeadsController extends Controller
                     ->values()
                     ->all();
                 $cleanApplinos = array_values(array_unique(array_filter(
-                    array_map(fn ($v) => trim((string) $v), $pageApplinos),
+                
+                
+                             array_map(fn ($v) => trim((string) $v), $pageApplinos),
                     fn (string $v) => $v !== '' && $v !== '0'
                 )));
+
+                if (!empty($cleanApplinos) || !empty($pagePhones)) {
+                    $pageStudents = CrmStudentRegistration::with([
+                        'personalInfo', 'academicDetails', 'payDetail', 'uploads', 'examSchedule', 'program', 'branch', 'campus', 'receipt'
+                    ])->where(function ($q) use ($cleanApplinos, $pagePhones) {
+                        if (!empty($cleanApplinos)) {
+                            $q->whereIn('applinano', $cleanApplinos);
+                        }
+                        if (!empty($pagePhones)) {
+                            $q->orWhereIn('phoneno', $pagePhones);
+                        }
+                    })->get();
+
+                    $studentByAppli = $pageStudents->keyBy('applinano');
+                    $studentByPhone = $pageStudents->keyBy('phoneno');
+
+                    $allPageApplinos = array_values(array_unique(array_filter(array_merge(
+                        $cleanApplinos,
+                        $pageStudents->pluck('applinano')->filter()->map(fn ($v) => trim((string) $v))->all()
+                    ))));
+                    if (!empty($allPageApplinos)) {
+                        \Modules\Finance\Services\CouponService::ensurePersonalCouponsSynced();
+                        $personalCouponsByAppli = \Modules\Finance\Models\CouponInfoPersonal::whereIn('applino', $allPageApplinos)
+                            ->orderByRaw("CASE WHEN coupstatus = 'ACTIVE' THEN 0 WHEN coupstatus = 'USED' THEN 1 ELSE 2 END")
+                            ->orderBy('id', 'desc')
+                            ->get()
+                            ->unique('applino')
+                            ->keyBy('applino');
+                    }
+                }
 
                 if (!empty($pagePhones) || !empty($cleanApplinos)) {
                     $pageTasks = TelecallerLeadTask::where(function ($q) use ($pagePhones, $cleanApplinos) {
                             if (!empty($pagePhones)) {
                                 $q->whereIn('phoneno', $pagePhones);
+
+
+
+
                             }
                             if (!empty($cleanApplinos)) {
                                 $q->orWhereIn('applino', $cleanApplinos);
                             }
                         })
                         ->orderBy('leadtaskid', 'desc')
-                        ->get();
+
+
+                                   ->get();
 
                     $latestTasks = $pageTasks->groupBy('applino');
 
-                    $stageNames = ['Telecaller Stage', 'Register Form', 'Payment Stage', 'Personal Details', 'Academic Details'];
+                    $stageNames = ['Telecaller Stage', 'Register Form', 'Register Form completed', 'Payment Stage', 'Payment Stage completed', 'Fee Payment completed', 'Personal Details', 'Personal Details completed', 'Academic Details', 'Academic Info completed'];
                     $stageTasks = $pageTasks->filter(fn ($t) => in_array(trim((string) $t->stage_name), $stageNames, true));
 
                     $latestStageTasksByPhone = $stageTasks
                         ->filter(fn ($t) => !empty($t->phoneno))
+
+
+
                         ->unique('phoneno')
                         ->keyBy('phoneno');
-                    $latestStageTasksByAppli = $stageTasks
+                   
+                   
+                   
+                                  $latestStageTasksByAppli = $stageTasks
                         ->filter(fn ($t) => !empty($t->applino) && $t->applino !== '0')
                         ->unique('applino')
                         ->keyBy('applino');
+
+                    $latestTaskByPhone = $pageTasks->filter(fn ($t) => !empty($t->phoneno))->unique('phoneno')->keyBy('phoneno');
+                    $latestTaskByAppli = $pageTasks->filter(fn ($t) => !empty($t->applino) && $t->applino !== '0')->unique('applino')->keyBy('applino');
                 }
             } catch (\Throwable $e) {}
         }
+
+
+
+
 
         // If AJAX request (Live Search / Filtering), return the table rows partial
         if ($request->ajax()) {
             return view('leads::partials.leads_table', compact(
                 'leads',
-                'dbAllocations',
+                
+                               'dbAllocations',
                 'latestTasks',
                 'latestStageTasksByPhone',
                 'latestStageTasksByAppli',
+                'latestTaskByPhone',
+                'latestTaskByAppli',
+                'studentByAppli',
+                'studentByPhone',
+                'personalCouponsByAppli',
+                'activeDefaultCoupon',
+                'activeCounsellerCoupons',
                 'activeTab',
                 'stageEligibilityMap',
                 'examScheduledPhones',
@@ -396,12 +476,19 @@ class LeadsController extends Controller
             ));
         }
 
-        // Telecallers list (Role 4 in roles_assigned / employees)
-        $telecallers = TelecallerService::getTelecallers();
+        // Telecallers list (Role 4 in roles_assigned / employees) with 10K bucket stats
+        $telecallers = TelecallerService::getTelecallersWithBucketStats();
+        $maxBucketLimit = TelecallerService::MAX_BUCKET_CAPACITY;
+        $totalBucketCapacity = $telecallers->count() * $maxBucketLimit;
+        $totalCurrentAssigned = $telecallers->sum('assigned_count');
+        $totalRemainingBucketCapacity = max(0, $totalBucketCapacity - $totalCurrentAssigned);
+
         $availablePrograms = Program::orderBy('program_short_name')->get();
 
         // Available roles for switcher (strictly user's assigned roles from DB)
         $userAssigned = \App\Services\RoleService::getAssignedRoles($user->usercode);
+
+
         $availableRoles = !empty($userAssigned)
             ? collect($userAssigned)->map(fn($r) => (object)['role_id' => (int)$r['role_id'], 'role_name' => $r['role_name']])
             : Role::where('role_id', $roleId)->get();
@@ -420,18 +507,33 @@ class LeadsController extends Controller
             'totalAllotted',
             'unallocatedCount',
             'totalTasksCount',
-            'callsMadeToday',
+            
+                        'callsMadeToday',
             'followupsScheduled',
             'converted',
             'telecallers',
+            'totalBucketCapacity',
+            'totalCurrentAssigned',
+            'totalRemainingBucketCapacity',
+            'maxBucketLimit',
             'dbAllocations',
             'latestTasks',
             'latestStageTasksByPhone',
             'latestStageTasksByAppli',
+            'latestTaskByPhone',
+            'latestTaskByAppli',
+            'studentByAppli',
+            'studentByPhone',
+            'personalCouponsByAppli',
+            'activeDefaultCoupon',
+            'activeCounsellerCoupons',
             'stageEligibilityMap',
             'availablePrograms',
             'availableRoles',
             'roleMenus',
+
+
+
             'searchQuery',
             'statusFilter',
             'callerFilter',
@@ -787,6 +889,7 @@ class LeadsController extends Controller
                 return response()->json($res, $res['success'] ? 200 : 422);
             }
 
+           
             return redirect()->back()->with($res['success'] ? 'status' : 'error', $res['message']);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('LeadsController autoAllocate error: ' . $e->getMessage());
@@ -795,10 +898,67 @@ class LeadsController extends Controller
                     'success' => false,
                     'message' => 'Auto allocation failed: ' . $e->getMessage(),
                 ], 500);
-            }
+            }          
+           
             return redirect()->back()->with('error', 'Auto allocation failed: ' . $e->getMessage());
         }
     }
+
+
+
+/**
+     * Automatically allocate unallocated queue leads across telecallers in ASC round-robin sequence (15s automated loop).
+     */
+    public function autoAllocateQueue(Request $request): \Illuminate\Http\JsonResponse
+    {
+        @ini_set('max_execution_time', '300');
+        @set_time_limit(300);
+        @ini_set('memory_limit', '1024M');
+
+        try {
+            $unallocatedCount = Lead::where(function ($q) {
+                $q->whereNull('empcode')->orWhere('empcode', '0');
+            })->count();
+
+            if ($unallocatedCount <= 0) {
+                return response()->json([
+                    'success' => true,
+                    'allocated_count' => 0,
+                    'unallocated_count' => 0,
+                    'message' => 'No unallocated leads pending in queue.',
+                    'metrics' => TelecallerService::getMetrics(),
+                    'telecallers' => TelecallerService::getTelecallersWithBucketStats(),
+                ]);
+            }
+
+            // In the 15-second background loop, allocate incoming batch (up to 100 leads per tick to keep web requests ultra-fast)
+            $batchSize = (int) $request->input('batch_size', 100);
+            $countToTake = min($unallocatedCount, $batchSize);
+
+            // Execute ASC round-robin allocation for pending unallocated leads
+            $res = TelecallerService::autoAllocateRoundRobin(
+                $countToTake,
+                auth()->user()?->usercode ?? 'AUTO_15S',
+                $request->ip() ?: '127.0.0.1'
+            );
+
+            $res['unallocated_count'] = Lead::where(function ($q) {
+                $q->whereNull('empcode')->orWhere('empcode', '0');
+            })->count();
+            $res['telecallers'] = TelecallerService::getTelecallersWithBucketStats();
+
+            return response()->json($res);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('LeadsController autoAllocateQueue error: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Auto queue allocation failed: ' . $e->getMessage(),
+                'allocated_count' => 0,
+            ], 500);
+        }
+    }
+
+
 
     /**
      * Directly log a telecaller task / note for a lead.
@@ -821,14 +981,104 @@ class LeadsController extends Controller
 
     // Resource API stubs
     public function create() { return view('leads::create'); }
+    
+    
     public function store(Request $request) { return response()->json(['success' => true]); }
     public function show($id) { return view('leads::show'); }
     public function edit($id) { return view('leads::edit'); }
     public function update(Request $request, $id) { return response()->json(['success' => true]); }
+    
+
+
+    public function applyCounsellerCoupon(Request $request, string $applinano): \Illuminate\Http\JsonResponse
+    {
+        $request->validate([
+            'coupon_id' => ['nullable', 'integer'],
+        ]);
+
+        $user = auth()->user();
+        $roleId = $user ? $user->getActiveRoleId() : RoleService::telecallerRoleId();
+        $cleanTarget = str_replace('APP', '', trim($applinano));
+
+        if (RoleService::isTelecaller($roleId) && $user) {
+            $empCode = $user->usercode;
+            $studentForPhone = CrmStudentRegistration::where('applinano', $cleanTarget)->first();
+            $stdPhone = $studentForPhone?->phoneno;
+
+            $isAllocated = TelecallerLead::where('empcode', $empCode)
+                ->where(function ($q) use ($applinano, $cleanTarget, $stdPhone) {
+                    $q->where('applino', $applinano)
+                      ->orWhere('applino', $cleanTarget)
+                      ->orWhere('phoneno', $cleanTarget);
+                    if (!empty($stdPhone)) {
+                        $q->orWhere('phoneno', $stdPhone);
+                    }
+                })
+                ->exists();
+
+            if (!$isAllocated) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized. This student lead is not allocated to you.',
+                ], 403);
+            }
+        }
+
+        $couponId = $request->filled('coupon_id') ? (int) $request->input('coupon_id') : null;
+        $counsellerId = (string) ($user?->usercode ?? 'SYSTEM');
+        $res = \Modules\Finance\Services\CouponService::assignCounsellerCouponToStudent(
+            $cleanTarget,
+            $couponId,
+            $counsellerId,
+            $request->ip() ?: '127.0.0.1'
+        );
+
+        return response()->json($res, $res['success'] ? 200 : 422);
+    }
+
+    /**
+     * Remove an assigned Counseller Coupon from an unpaid student.
+     */
+    public function removeCounsellerCoupon(Request $request, string $applinano): \Illuminate\Http\JsonResponse
+    {
+        $user = auth()->user();
+        $roleId = $user ? $user->getActiveRoleId() : RoleService::telecallerRoleId();
+        $cleanTarget = str_replace('APP', '', trim($applinano));
+
+        if (RoleService::isTelecaller($roleId) && $user) {
+            $empCode = $user->usercode;
+            $studentForPhone = CrmStudentRegistration::where('applinano', $cleanTarget)->first();
+            $stdPhone = $studentForPhone?->phoneno;
+
+            $isAllocated = TelecallerLead::where('empcode', $empCode)
+                ->where(function ($q) use ($applinano, $cleanTarget, $stdPhone) {
+                    $q->where('applino', $applinano)
+                      ->orWhere('applino', $cleanTarget)
+                      ->orWhere('phoneno', $cleanTarget);
+                    if (!empty($stdPhone)) {
+                        $q->orWhere('phoneno', $stdPhone);
+                    }
+                })
+                ->exists();
+
+            if (!$isAllocated) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized. This student lead is not allocated to you.',
+                ], 403);
+            }
+        }
+
+        $res = \Modules\Finance\Services\CouponService::removeCounsellerCouponFromStudent($cleanTarget);
+        return response()->json($res, $res['success'] ? 200 : 422);
+    }
+    
     /**
      * Fetch previous telecaller task history from crm.telecaller_leads_tasks for a lead.
      */
     public function taskHistory(Request $request, string $applinano): \Illuminate\Http\JsonResponse
+
+    
     {
         $cleanAppli = trim(str_replace('APP', '', $applinano));
         $phone = trim((string) $request->query('phone', ''));
@@ -1048,20 +1298,48 @@ class LeadsController extends Controller
             'total_duplicates' => $totalDuplicates,
         ];
 
-        $fileSizeStr = round($file->getSize() / 1024, 1) . ' KB';
+
+
+                $fileSizeStr = round($file->getSize() / 1024, 1) . ' KB';
+        $uploadedAtFormatted = now()->format('d M Y, h:i A');
+
+        // 1. Record file upload in dedicated crm.leads_upload database table
+        $uploadId = null;
+        try {
+            $dbUpload = \Modules\Leads\Models\LeadsUpload::create([
+                'file_name' => $file->getClientOriginalName(),
+                'file_size' => $fileSizeStr,
+                'total_records' => $totalFound,
+                'new_leads_added' => $insertedCount,
+                'duplicates_skipped' => $totalDuplicates,
+                'upload_status' => 'Completed',
+                'uploaded_by' => $userCode,
+                'upload_date_time' => now(),
+            ]);
+            $uploadId = $dbUpload?->id;
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('[LeadsUpload] DB insertion failed: ' . $e->getMessage());
+        }
+
         $fileRecord = [
-            'id' => 'up_' . time(),
+            'id' => $uploadId ? (string) $uploadId : ('up_' . time()),
+            'file_name' => $file->getClientOriginalName(),
             'filename' => $file->getClientOriginalName(),
+            'file_size' => $fileSizeStr,
             'filesize' => $fileSizeStr,
             'total_records' => $totalFound,
+            'new_leads_added' => $insertedCount,
             'inserted_count' => $insertedCount,
+            'duplicates_skipped' => $totalDuplicates,
             'duplicates_count' => $totalDuplicates,
-            'status' => 'Success',
+            'upload_status' => 'Completed',
+            'status' => 'Completed',
             'uploaded_by' => $userCode,
-            'uploaded_at' => now()->format('d M Y, h:i A'),
+            'upload_date_time' => $uploadedAtFormatted,
+            'uploaded_at' => $uploadedAtFormatted,
         ];
 
-        // Record file upload in persistent history
+        // 2. Secondary backup in JSON history
         try {
             $historyPath = storage_path('app/leads_uploads_history.json');
             $history = [];
@@ -1070,9 +1348,13 @@ class LeadsController extends Controller
                 if (is_array($raw)) $history = $raw;
             }
             array_unshift($history, $fileRecord);
-            $history = array_slice($history, 0, 30);
+            $history = array_slice($history, 0, 50);
             @file_put_contents($historyPath, json_encode($history, JSON_PRETTY_PRINT));
         } catch (\Throwable $e) {}
+
+
+
+
 
         $successMessage = "File '{$file->getClientOriginalName()}' uploaded successfully! {$insertedCount} new leads were added to crm.leads.";
 

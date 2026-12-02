@@ -25,6 +25,9 @@ use Modules\Crm\Services\KpiAnalyticsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\Log;
+use Modules\Finance\Models\CouponInfoPersonal;
+use Modules\Finance\Services\CouponService;
 
 class CrmController extends Controller
 {
@@ -34,7 +37,9 @@ class CrmController extends Controller
     public function index(Request $request): View|\Illuminate\Http\RedirectResponse
     {
         $user = Auth::user();
+
         $roleId = $user ? $user->getActiveRoleId() : RoleService::defaultStaffRoleId();
+
         $roleName = $user ? $user->role_label : 'CRM Official';
 
         $currentRoute = $request->route() ? $request->route()->getName() : '';
@@ -146,15 +151,36 @@ class CrmController extends Controller
         $allStudents = collect();
         // 1. Fetch from crm.student_registration (Core CRM table)
         try {
+
             $crmQuery = CrmStudentRegistration::with([
                 'program', 'branch', 'campus', 'state', 'country',
-                'personalInfo', 'academicDetails', 'payDetail'
+                'personalInfo', 'academicDetails', 'payDetail', 'uploads', 'examSchedule'
             ]);
+            if ($activeTab === 'couponinfo') {
+                $crmQuery->has('personalInfo')
+                    ->where(function ($q) {
+                        $q->whereNull('programlevel')
+                            ->orWhere(function ($sub) {
+                                $sub->whereRaw('UPPER(programlevel) NOT LIKE ?', ['%PHD%'])
+                                    ->whereRaw('UPPER(programlevel) NOT LIKE ?', ['%DOCTOR%']);
+                            });
+                    })
+                    ->where(function ($q) {
+                        $q->whereNull('crmid')
+                            ->orWhereRaw('UPPER(crmid) NOT LIKE ?', ['PHD%']);
+                    });
+            }
             if ($searchQuery) {
                 $crmQuery->where(function ($q) use ($searchQuery) {
                     $q->where('name', 'like', "%{$searchQuery}%")
                         ->orWhere('applinano', 'like', "%{$searchQuery}%")
-                        ->orWhere('phoneno', 'like', "%{$searchQuery}%");
+
+
+        
+      
+                        
+                        ->orWhere('phoneno', 'like', "%{$searchQuery}%")
+                        ->orWhere('crmid', 'like', "%{$searchQuery}%");
                 });
             }
             if ($filterPhone) {
@@ -167,6 +193,22 @@ class CrmController extends Controller
                 $crmQuery->whereDate('log_timestamp', $filterDate);
             }
             $allStudents = $crmQuery->latest('log_timestamp')->take(100)->get();
+
+            if ($activeTab === 'couponinfo') {
+                $allStudents = $allStudents->filter(function ($s) {
+                    if (empty($s->personalInfo)) return false;
+                    $level = strtoupper(trim((string)($s->programlevel ?? '')));
+                    $crmid = strtoupper(trim((string)($s->crmid ?? '')));
+                    $pName = strtoupper(trim((string)($s->program?->program_name ?? '')));
+                    $pShort = strtoupper(trim((string)($s->program?->program_short_name ?? '')));
+                    return !str_contains($level, 'PHD') &&
+                           !str_contains($level, 'DOCTOR') &&
+                           !str_starts_with($crmid, 'PHD') &&
+                           !str_contains($pName, 'PHD') &&
+                           !str_contains($pShort, 'PHD') &&
+                           !str_contains($pName, 'DOCTOR');
+                })->values();
+            }
         } catch (\Throwable $e) {}
 
         // 2. If CRM table has no records matching filters, check admissions.student_registrations
@@ -274,13 +316,25 @@ class CrmController extends Controller
             ];
         }
 
-        // Fetch coupon batches, personal coupons, and pay details via Eloquent
+        // Fetch coupon batches (DEFAULT only from finance.couponinfo)
         $couponBatches = CouponInfo::where('coupontype', 'DEFAULT')->orderBy('id', 'asc')->get();
-        $personalCoupons = CouponInfo::where('coupontype', 'PERSONAL')->get()->keyBy('applino');
+        $activeDefaultCoupon = CouponService::getActiveDefaultCoupon();
+        // Fetch personal coupons strictly from finance.couponinfo_personal
+        CouponService::ensurePersonalCouponsSynced();
+        $personalCoupons = CouponInfoPersonal::all();
+        $personalCouponsByAppli = $personalCoupons->filter(fn($c) => !empty($c->applino))->keyBy('applino');
         $payDetails = PayDetail::all()->keyBy('applino');
+
+        $receiptDetails = collect();
+        try {
+            $receiptDetails = ReceiptDetail::all()->keyBy('applino');
+        } catch (\Throwable $e) {}
 
         $kpiService = app(KpiAnalyticsService::class);
         $paidAppNos = $kpiService->getVerifiedPaidAppNumbers();
+
+        // Eloquent KPI Metrics (Computed via KpiAnalyticsService)
+
 
         // Eloquent KPI Metrics (Computed via KpiAnalyticsService)
         $studentKpi = $kpiService->getStudentKpiMetrics();
@@ -332,8 +386,11 @@ class CrmController extends Controller
             'unallocatedLeadsCount',
             'leadAssignments',
             'couponBatches',
+            'activeDefaultCoupon',
             'personalCoupons',
+            'personalCouponsByAppli',
             'payDetails',
+            'receiptDetails',
             'paidAppNos',
             'kpiTotal',
             'kpiStage1Profile',

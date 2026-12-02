@@ -102,17 +102,23 @@
         </table>
     </div>
 @elseif(($activeTab ?? '') === 'allotted')
-    <div class="table-responsive">
-        <table class="tele-table">
+    <div id="allottedTopScroll" class="allotted-top-scroll" aria-hidden="true">
+        <div id="allottedTopScrollInner" style="height: 1px;"></div>
+    </div>
+    <div id="allottedTableScroll" class="table-responsive allotted-table-scroll">
+        <table class="tele-table" id="allottedLeadsTable">
             <thead>
                 <tr>
-                    <th style="white-space: nowrap;">Phone Number</th>
-                    <th style="white-space: nowrap;">Student Created Timestamp</th>
-                    <th style="white-space: nowrap;">Allocated Timestamp</th>
-                    <th style="white-space: nowrap;">Current Step</th>
+                    <th class="sticky-phone-col" style="white-space: nowrap;">Phone Number</th>
                     <th style="white-space: nowrap;">Application</th>
                     <th style="white-space: nowrap;">CRM ID</th>
-                    <th style="text-align: right; white-space: nowrap;">Action</th>
+                    <th style="white-space: nowrap;">Current Step</th>
+                    <th style="text-align: center; white-space: nowrap;">Register Form</th>
+                    <th style="text-align: center; white-space: nowrap;">Personal Details</th>
+                    <th style="text-align: center; white-space: nowrap;">Academic Info</th>
+                    <th style="text-align: center; white-space: nowrap;">Document Upload</th>
+                    <th style="text-align: center; white-space: nowrap;">Fee Payment</th>
+                    <th style="text-align: center; white-space: nowrap;">Exam Slot Booking</th>
                 </tr>
             </thead>
             <tbody id="teleTableBody">
@@ -126,7 +132,27 @@
                             ? (string) $lead->personal_crmid
                             : ((!empty($lead->crmid) && $lead->crmid !== '0') ? (string) $lead->crmid : '0');
 
-                        // 1. Student Created Timestamp taken directly from leads table column log_timestamp
+                        // Lookup student registration if loaded
+                        $std = null;
+                        if (isset($studentByAppli) && $leadAppli !== '0') {
+                            $std = $studentByAppli->get($leadAppli);
+                        }
+                        if (!$std && isset($studentByPhone) && $leadPhone !== '0') {
+                            $std = $studentByPhone->get($leadPhone);
+                        }
+
+                        if ($std) {
+                            if (($leadAppli === '0' || empty($leadAppli)) && !empty($std->applinano)) {
+                                $leadAppli = (string)$std->applinano;
+                            }
+                            if (($leadCrmId === '0' || empty($leadCrmId)) && !empty($std->crmid)) {
+                                $leadCrmId = (string)$std->crmid;
+                            }
+                        }
+
+                        $leadKey = ($leadAppli !== '0' && !empty($leadAppli)) ? $leadAppli : $leadPhone;
+
+                        // 1. Student Created Timestamp
                         $studentCreatedTs = '0';
                         if (!empty($lead->lead_log_timestamp)) {
                             $studentCreatedTs = $lead->lead_log_timestamp instanceof \DateTimeInterface 
@@ -150,7 +176,7 @@
                                 : date('Y-m-d H:i:s', strtotime($lead->lead_allocated_at));
                         }
 
-                        $leadProgUpper = strtoupper(trim((string)($lead->student_program ?? '')));
+                        $leadProgUpper = strtoupper(trim((string)($std?->programlevel ?? ($lead->student_program ?? ''))));
                         $isPhdLead = str_contains($leadProgUpper, 'PHD') || str_contains($leadProgUpper, 'DOCTOR') || str_starts_with(strtoupper((string)$leadAppli), 'PHD');
 
                         $allowedStages = ($leadAppli !== '0' && isset($stageEligibilityMap[$leadAppli]))
@@ -161,6 +187,10 @@
                             ? $latestStageTasksByPhone[$leadPhone]
                             : (($leadAppli !== '0' && isset($latestStageTasksByAppli[$leadAppli])) ? $latestStageTasksByAppli[$leadAppli] : null);
 
+                        $lastOverallTask = ($leadPhone !== '0' && isset($latestTaskByPhone[$leadPhone]))
+                            ? $latestTaskByPhone[$leadPhone]
+                            : (($leadAppli !== '0' && isset($latestTaskByAppli[$leadAppli])) ? $latestTaskByAppli[$leadAppli] : $lastStageTask);
+
                         $currentStep = \App\Services\TelecallerService::resolveCurrentStep(
                             $lead->empcode ?? null,
                             $allowedStages,
@@ -169,86 +199,290 @@
                         );
                         $badgeStyle = \App\Services\TelecallerService::getStageBadgeStyle($currentStep);
 
-                        $candidateName = $lead->student_name ?: 'Candidate';
-                        $candidateProgram = $lead->student_program ?: 'UG Program';
-                        $candidateRemarks = $lead->student_remarks ?: '';
+                        $candidateName = $std?->personalInfo?->name ?? ($std?->name ?? ($lead->student_name ?: 'Candidate'));
+                        $candidateProgram = $std?->program?->program_name ?? ($std?->programlevel ?? ($lead->student_program ?: 'UG Program'));
+                        $candidateRemarks = $lastOverallTask?->stage_remark ?: ($lead->student_remarks ?: '');
+                        $callPersonVal = $lastOverallTask?->stage_callperson ?: 'Student / Candidate';
+                        $callDateTimeVal = $lastOverallTask?->stage_calltime ? \Carbon\Carbon::parse($lastOverallTask->stage_calltime)->format('d-m-Y h:i A') : now()->format('d-m-Y h:i A');
+                        $callDurationVal = $lastOverallTask?->stage_call_duration ?: '5 mins';
+
+                        // Stages completion checks
+                        // 1. Telecaller Stage
+                        $hasTcCall = !empty($lastOverallTask);
+                        $tcPill = $hasTcCall ? 'pill-done' : 'pill-na';
+                        $tcText = $hasTcCall ? 'Completed' : '-';
+
+                        // 2. Register Form
+                        $hasReg = ($leadAppli !== '0' && $leadAppli !== '00000000') || !empty($std);
+                        $regPill = $hasReg ? 'pill-done' : 'pill-na';
+                        $regText = $hasReg ? 'Completed' : '-';
+
+                        // 3. Personal Details
+                        $perInfo = $std?->personalInfo ?? $std?->personal;
+                        $hasPer = (!empty($perInfo) && !empty($perInfo->gender)) || in_array(strtolower((string)($std?->stage1 ?? '')), ['completed', 'paid', 'approved', 'done']);
+                        $perPill = $hasPer ? 'pill-done' : 'pill-na';
+                        $perText = $hasPer ? 'Completed' : '-';
+
+                        // 4. Academic Info
+                        $acaInfo = $std?->academicDetails ?? $std?->academic;
+                        $hasAca = (!empty($acaInfo) && (!empty($acaInfo->tenth_school_name) || !empty($acaInfo->pu2_college_name))) || in_array(strtolower((string)($std?->stage2 ?? '')), ['completed', 'approved', 'done']);
+                        $acaPill = $hasAca ? 'pill-done' : 'pill-na';
+                        $acaText = $hasAca ? 'Completed' : '-';
+
+                        // 5. Document Upload
+                        $docInfo = $std?->uploads;
+                        $hasDoc = !empty($docInfo) || in_array(strtolower((string)($std?->stage3 ?? '')), ['completed', 'approved', 'done']);
+                        $docPill = $hasDoc ? 'pill-done' : 'pill-na';
+                        $docText = $hasDoc ? 'Completed' : '-';
+
+                        // 6. Fee Payment
+                        $hasPaidRecord = in_array(strtolower((string)($std?->stage4 ?? '')), ['paid', 'completed', 'approved', 'done']) 
+                            || ($std?->payDetail && ($std->payDetail->txnstatus === 'success' || (float)($std->payDetail->paidamount ?? 0) > 0))
+                            || !empty($std?->receipt);
+                        $feePill = $hasPaidRecord ? 'pill-done' : 'pill-na';
+                        $feeText = $hasPaidRecord ? 'Completed' : '-';
+
+                        // 7. Exam Slot Booking
+                        $slotInfo = $std?->examSchedule;
+                        $isSlotBooked = !$isPhdLead && (in_array(strtolower((string)($std?->stage5 ?? '')), ['completed', 'approved', 'done', 'booked', 'paid']) || !empty($slotInfo));
+                        $slotPill = ($isPhdLead || $isSlotBooked) ? 'pill-done' : 'pill-na';
+                        $slotText = $isPhdLead ? 'Exempted' : ($isSlotBooked ? 'Completed' : '-');
+
+                        // Data payloads for the stage modal
+                        $personalData = [
+                            'isFilled' => $hasPer,
+                            'parentName' => $perInfo?->parent_name ?: '-',
+                            'parentPhone' => $perInfo?->parentphono ?: '-',
+                            'dob' => $perInfo?->dob ? \Carbon\Carbon::parse($perInfo->dob)->format('d/m/Y') : '-',
+                            'gender' => $perInfo?->gender ?: '-',
+                            'caste' => $perInfo?->caste_category ?: '-',
+                            'village' => $perInfo?->village ?: '-',
+                            'city' => $perInfo?->city_mandal ?: '-',
+                            'district' => $perInfo?->district ?: '-',
+                            'state' => $perInfo?->state ?: '-',
+                            'pincode' => $perInfo?->pincode ?: '-',
+                            'referredBy' => $perInfo?->referedby ?: '-',
+                        ];
+
+                        $academicData = [
+                            'isFilled' => $hasAca,
+                            'tenthSchool' => $acaInfo?->tenth_school_name ?: '-',
+                            'tenthBoard' => $acaInfo?->tenth_study_board ?: '-',
+                            'tenthCity' => $acaInfo?->tenth_school_city ?: '-',
+                            'tenthYear' => $acaInfo?->tenth_passed_year ?: '-',
+                            'tenthMarks' => $acaInfo?->tenth_marks_earned ?: ($acaInfo?->tenth_percentage ? $acaInfo->tenth_percentage . '%' : '-'),
+                            'interCollege' => $acaInfo?->pu2_college_name ?: '-',
+                            'interBoard' => $acaInfo?->pu2_study_board ?: '-',
+                            'interCity' => $acaInfo?->pu2_college_city ?: '-',
+                            'interYear' => $acaInfo?->pu2_passed_year ?: '-',
+                            'interMarks' => $acaInfo?->pu2_marks_earned ?: ($acaInfo?->pu2_percentage ? $acaInfo->pu2_percentage . '%' : '-'),
+                            'interStatus' => $acaInfo?->pu2_current_status ?: '-',
+                            'ugCollege' => $acaInfo?->ug_college_name ?: '-',
+                            'ugUniversity' => $acaInfo?->ug_university_board ?: '-',
+                            'ugYear' => $acaInfo?->ug_passed_year ?: '-',
+                            'ugMarks' => $acaInfo?->ug_marks_earned ?: ($acaInfo?->ug_percentage ? $acaInfo->ug_percentage . '%' : '-'),
+                            'pgCollege' => $acaInfo?->pg_college_name ?: '-',
+                            'pgUniversity' => $acaInfo?->pg_university_board ?: '-',
+                            'pgYear' => $acaInfo?->pg_passed_year ?: '-',
+                            'pgMarks' => $acaInfo?->pg_marks_earned ?: ($acaInfo?->pg_percentage ? $acaInfo->pg_percentage . '%' : '-'),
+                        ];
+
+                        $persCouponObj = ($leadAppli !== '0' && isset($personalCouponsByAppli)) ? $personalCouponsByAppli->get($leadAppli) : null;
+                        $baseFeeVal = (float) ($std?->payDetail?->feepayable ?: 1200.00);
+                        if ($hasPaidRecord) {
+                            $defCouponCode = $std?->payDetail?->defcoupon ?: ($activeDefaultCoupon?->couponsno ?? 'None');
+                            $defDiscountVal = (float) ($std?->payDetail?->defcouponamount ?: ($std?->receipt?->defcouponamount ?? 0));
+                            $perCouponCode = $std?->payDetail?->percoupon ?: ($persCouponObj?->couponsno ?? '');
+                            $perDiscountVal = (float) ($std?->payDetail?->percouponamount ?: ($std?->receipt?->percouponamount ?? 0));
+                            $perCouponTypeVal = strtoupper(trim((string) ($std?->payDetail?->percoupon_type ?: ($persCouponObj?->coupontype ?? ($perCouponCode ? 'PERSONAL' : '')))));
+                            $counsellerIdVal = (string) ($std?->payDetail?->counseller_id ?: ($perCouponTypeVal === 'COUNSELLER' ? ($persCouponObj?->counseller_id ?: $persCouponObj?->log_userid) : ''));
+                            $totalDiscountVal = (float) ($std?->payDetail?->totalcouponamount ?: ($std?->receipt?->totalcouponamount ?? min($baseFeeVal, $defDiscountVal + $perDiscountVal)));
+                            $paidOrNetVal = (float) ($std?->payDetail?->paidamount ?: max(0, $baseFeeVal - $totalDiscountVal));
+                        } else {
+                            if ($isPhdLead) {
+                                $defCouponCode = 'None';
+                                $defDiscountVal = 0.00;
+                                $perCouponCode = '';
+                                $perDiscountVal = 0.00;
+                                $perCouponTypeVal = '';
+                                $counsellerIdVal = '';
+                                $totalDiscountVal = 0.00;
+                                $paidOrNetVal = $baseFeeVal;
+                            } else {
+                                $defCouponCode = isset($activeDefaultCoupon) && $activeDefaultCoupon ? ($activeDefaultCoupon->couponsno ?: $activeDefaultCoupon->couponname) : 'None';
+                                $defDiscountVal = isset($activeDefaultCoupon) && $activeDefaultCoupon ? (float) $activeDefaultCoupon->discountamount : 0.00;
+                                $isActivePer = $persCouponObj && strtoupper(trim((string) $persCouponObj->coupstatus)) === 'ACTIVE';
+                                $perCouponCode = $isActivePer ? (string) ($persCouponObj->couponsno ?? '') : '';
+                                $perDiscountVal = $isActivePer ? min(max(0, $baseFeeVal - $defDiscountVal), (float) ($persCouponObj->discountamount ?? 0)) : 0.00;
+                                $perCouponTypeVal = $isActivePer ? strtoupper(trim((string) ($persCouponObj->coupontype ?? 'PERSONAL'))) : '';
+                                $counsellerIdVal = ($isActivePer && $perCouponTypeVal === 'COUNSELLER') ? (string) ($persCouponObj->counseller_id ?: $persCouponObj->log_userid) : '';
+                                $totalDiscountVal = min($baseFeeVal, $defDiscountVal + $perDiscountVal);
+                                $paidOrNetVal = max(0, $baseFeeVal - $totalDiscountVal);
+                            }
+                        }
+                        $appliedCouponSummary = collect([$defCouponCode !== 'None' ? $defCouponCode : null, $perCouponCode ?: null])->filter()->implode(' + ') ?: 'None';
+
+                        $paymentData = [
+                            'isFilled' => $hasPaidRecord,
+                            'isPaid' => $hasPaidRecord,
+                            'isPhd' => $isPhdLead,
+                            'status' => $hasPaidRecord ? 'Paid & Verified' : 'Fee Due / Unpaid',
+                            'feePayable' => number_format($baseFeeVal, 2),
+                            'amountPaid' => number_format($hasPaidRecord ? $paidOrNetVal : 0, 2),
+                            'netPayable' => number_format($paidOrNetVal, 2),
+                            'txnId' => $std?->payDetail?->txncrmid ?: ($std?->payDetail?->txnpayuid ?: ($std?->receipt?->receiptno ?: '-')),
+                            'payType' => $std?->payDetail?->paytype ?: ($std?->receipt?->paytype ?: ($hasPaidRecord ? 'Online (PayU Payment Gateway)' : 'Online Admission Settlement')),
+                            'txnDate' => $std?->payDetail?->txndatetime ? \Carbon\Carbon::parse($std->payDetail->txndatetime)->format('d M Y, h:i A') : ($std?->receipt?->receiptdatetime ? \Carbon\Carbon::parse($std->receipt->receiptdatetime)->format('d M Y, h:i A') : '-'),
+                            'coupon' => $appliedCouponSummary,
+                            'couponAmount' => number_format($totalDiscountVal, 2),
+                            'defCoupon' => $defCouponCode,
+                            'defDiscount' => number_format($defDiscountVal, 2),
+                            'perCoupon' => $perCouponCode,
+                            'perDiscount' => number_format($perDiscountVal, 2),
+                            'perCouponType' => $perCouponTypeVal,
+                            'sourceCouponId' => $persCouponObj?->source_coupon_id ?? null,
+                            'counsellerId' => $counsellerIdVal,
+                        ];
+
+                        $docsData = [
+                            'isFilled' => $hasDoc,
+                            'isUploaded' => $hasDoc,
+                            'tenthDoc' => $docInfo?->tenth_file_name ?: '-',
+                            'interDoc' => $docInfo?->inter_file_name ?: '-',
+                            'aadharDoc' => $docInfo?->aadhar_file_name ?: '-',
+                            'transferDoc' => $docInfo?->transfer_file_name ?: '-',
+                            'conductDoc' => $docInfo?->study_conduct_file_name ?: '-',
+                            'ugDoc' => $docInfo?->btech_file_name ?: ($docInfo?->pg_file_name ?: '-'),
+                            'uploadDate' => $docInfo?->log_timestamp ? \Carbon\Carbon::parse($docInfo->log_timestamp)->format('d M Y, h:i A') : '-',
+                        ];
+
+                        $slotData = [
+                            'isFilled' => $isSlotBooked || $isPhdLead,
+                            'isDone' => $isSlotBooked || $isPhdLead,
+                            'isBooked' => $isSlotBooked,
+                            'slotName' => $slotInfo?->exam_slot ?: ($isPhdLead ? 'Exempted (Ph.D Research Candidate)' : '-'),
+                            'examDate' => $slotInfo?->examdate ? \Carbon\Carbon::parse($slotInfo->examdate)->format('d/m/Y') : ($isPhdLead ? '-' : '-'),
+                            'examStatus' => $slotInfo ? 'Qualified' : ($isPhdLead ? 'Qualified' : '-'),
+                            'hallTicket' => $slotInfo ? ('HT-' . $leadAppli) : ($isPhdLead ? 'Exempted' : '-'),
+                        ];
+
+                        $telecallerData = [
+                            'isFilled' => $hasTcCall,
+                            'hasTask' => $hasTcCall,
+                            'stageName' => $lastOverallTask?->stage_name ?: $currentStep,
+                            'callPerson' => $callPersonVal,
+                            'callDateTime' => $callDateTimeVal,
+                            'callDuration' => $callDurationVal,
+                            'remarks' => $candidateRemarks ?: '-',
+                            'callerEmp' => $lastOverallTask?->empcode ?: ($lead->empcode ?: '-'),
+                        ];
+
+                        $studentPayload = [
+                            'leadKey' => $leadKey,
+                            'appliNo' => $leadAppli !== '0' ? $leadAppli : '-',
+                            'name' => $candidateName,
+                            'phone' => $leadPhone,
+                            'crmid' => $leadCrmId !== '0' ? $leadCrmId : '-',
+                            'email' => $std?->emailid ?? '-',
+                            'campus' => $std?->campus?->campus_name ?? $std?->campuscode ?? 'VFSTR Vadlamudi Main Campus',
+                            'programLevel' => $candidateProgram,
+                            'program' => $candidateProgram,
+                            'branch' => $std?->branch?->branch_name ?? $std?->branchid ?? '-',
+                            'regDate' => $std?->log_timestamp ? \Carbon\Carbon::parse($std->log_timestamp)->format('d M Y, h:i A') : ($studentCreatedTs !== '0' ? $studentCreatedTs : '-'),
+                            'currentStep' => $currentStep,
+                            'isRegistered' => $hasReg,
+                            'isPhd' => $isPhdLead,
+                            'personal' => $personalData,
+                            'academic' => $academicData,
+                            'docs' => $docsData,
+                            'payment' => $paymentData,
+                            'fee' => $paymentData,
+                            'slot' => $slotData,
+                            'telecaller' => $telecallerData,
+                        ];
                     @endphp
-                    <tr id="row-allotted-{{ $leadPhone }}">
-                        <!-- 1. Phone Number -->
-                        <td style="white-space: nowrap;">
+                    <tr id="student-row-{{ $leadKey }}" class="register-track-row" data-student="{{ json_encode($studentPayload) }}">
+                        <!-- 1. Phone Number (Fixed sticky left column during horizontal scroll) -->
+                        <td class="sticky-phone-col" style="white-space: nowrap;">
                             <div style="font-weight: 700; color: #0f172a; font-family: 'JetBrains Mono', monospace; font-size: 0.88rem; white-space: nowrap;">
                                 {{ $leadPhone }}
                             </div>
                         </td>
 
-                        <!-- 2. Student Created Timestamp (sourced from leads table log_timestamp) -->
+                        <!-- 2. Application -->
                         <td style="white-space: nowrap;">
-                            @if($studentCreatedTs !== '0')
-                                <div style="color: #334155; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; white-space: nowrap;">
-                                    {{ $studentCreatedTs }}
-                                </div>
+                            @if($leadAppli !== '0' && !empty($leadAppli))
+                                <strong style="color: #0f172a; font-family: 'JetBrains Mono', monospace; font-size: 0.86rem; white-space: nowrap;">
+                                    {{ $leadAppli }}
+                                </strong>
                             @else
-                                <span style="font-weight: 600; color: #64748b; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; white-space: nowrap;">0</span>
+                                <span class="tracking-pill pill-na" style="min-width: 32px; padding: 2px 8px;">-</span>
                             @endif
                         </td>
 
-                        <!-- 3. Allocated Timestamp -->
+                        <!-- 3. CRM ID -->
                         <td style="white-space: nowrap;">
-                            @if($allocatedTs !== '0')
-                                <div style="color: #334155; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; white-space: nowrap;">
-                                    {{ $allocatedTs }}
-                                </div>
+                            @if($leadCrmId !== '0' && !empty($leadCrmId))
+                                <span style="display: inline-flex; align-items: center; font-size: 0.78rem; font-weight: 700; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 2px 7px; border-radius: 5px; font-family: 'JetBrains Mono', monospace; white-space: nowrap;">
+                                    {{ $leadCrmId }}
+                                </span>
                             @else
-                                <span style="font-weight: 600; color: #64748b; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; white-space: nowrap;">0</span>
+                                <span class="tracking-pill pill-na" style="min-width: 32px; padding: 2px 8px;">-</span>
                             @endif
                         </td>
 
-                        <!-- 4. Current Step -->
+                        <!-- 4. Current Step (Present one with color and correct functionality) -->
                         <td style="white-space: nowrap;">
                             <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; background: {{ $badgeStyle['bg'] }}; color: {{ $badgeStyle['color'] }}; border: 1px solid {{ $badgeStyle['border'] }};">
                                 {{ $currentStep }}
                             </span>
                         </td>
 
-                        <!-- 5. Application -->
-                        <td style="white-space: nowrap;">
-                            @if($leadAppli !== '0')
-                                <span style="font-weight: 700; color: #0f172a; font-family: 'JetBrains Mono', monospace; font-size: 0.84rem; white-space: nowrap;">
-                                    {{ $leadAppli }}
-                                </span>
-                            @else
-                                <span style="font-weight: 600; color: #64748b; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; white-space: nowrap;">0</span>
-                            @endif
+                        <!-- 5. Register Form -->
+                        <td style="text-align: center; white-space: nowrap;">
+                            <span class="tracking-pill {{ $regPill }}" style="cursor: pointer;" onclick="openStudentStageModal('{{ $leadKey }}', 'registration')" title="Click to view Registration details">
+                                {{ $regText }}
+                            </span>
                         </td>
 
-                        <!-- 6. CRM ID -->
-                        <td style="white-space: nowrap;">
-                            @if($leadCrmId !== '0')
-                                <span style="display: inline-flex; align-items: center; font-size: 0.78rem; font-weight: 700; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 2px 7px; border-radius: 5px; font-family: 'JetBrains Mono', monospace; white-space: nowrap;">
-                                    {{ $leadCrmId }}
-                                </span>
-                            @else
-                                <span style="font-weight: 600; color: #64748b; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; white-space: nowrap;">0</span>
-                            @endif
+                        <!-- 6. Personal Details -->
+                        <td style="text-align: center; white-space: nowrap;">
+                            <span class="tracking-pill {{ $perPill }}" style="cursor: pointer;" onclick="openStudentStageModal('{{ $leadKey }}', 'personal')" title="Click to view Personal details">
+                                {{ $perText }}
+                            </span>
                         </td>
 
-                        <!-- 7. Action Button -->
-                        <td style="text-align: right; white-space: nowrap;">
-                            <button type="button" 
-                                    class="tele-btn-action tele-btn-wizard" 
-                                    style="white-space: nowrap;"
-                                    onclick="openWizardModal('{{ $leadAppli !== '0' ? $leadAppli : $leadPhone }}', '{{ addslashes($candidateName) }}', '{{ $leadPhone }}', '{{ addslashes($candidateProgram) }}', {}, '{{ addslashes($candidateRemarks) }}', '{{ addslashes($currentStep) }}', @js($allowedStages))"
-                                    title="Open action wizard to log call & update status">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                                </svg>
-                                <span>Action</span>
-                            </button>
+                        <!-- 7. Academic Info -->
+                        <td style="text-align: center; white-space: nowrap;">
+                            <span class="tracking-pill {{ $acaPill }}" style="cursor: pointer;" onclick="openStudentStageModal('{{ $leadKey }}', 'academic')" title="Click to view Academic details">
+                                {{ $acaText }}
+                            </span>
+                        </td>
+
+                        <!-- 8. Document Upload -->
+                        <td style="text-align: center; white-space: nowrap;">
+                            <span class="tracking-pill {{ $docPill }}" style="cursor: pointer;" onclick="openStudentStageModal('{{ $leadKey }}', 'docs')" title="Click to view Document Upload details">
+                                {{ $docText }}
+                            </span>
+                        </td>
+
+                        <!-- 9. Fee Payment -->
+                        <td style="text-align: center; white-space: nowrap;">
+                            <span class="tracking-pill {{ $feePill }}" style="cursor: pointer;" onclick="openStudentStageModal('{{ $leadKey }}', 'fee')" title="Click to view Fee Payment details">
+                                {{ $feeText }}
+                            </span>
+                        </td>
+
+                        <!-- 10. Exam Slot Booking -->
+                        <td style="text-align: center; white-space: nowrap;">
+                            <span class="tracking-pill {{ $slotPill }}" style="cursor: pointer;" onclick="openStudentStageModal('{{ $leadKey }}', 'slot')" title="Click to view Exam Slot details">
+                                {{ $slotText }}
+                            </span>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" style="text-align: center; padding: 3rem 1.5rem; color: #94a3b8;">
+                        <td colspan="10" style="text-align: center; padding: 3rem 1.5rem; color: #94a3b8;">
                             <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 0.5rem;">
                                 <circle cx="11" cy="11" r="8"></circle>
                                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>

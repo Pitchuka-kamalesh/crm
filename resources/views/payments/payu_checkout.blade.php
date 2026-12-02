@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admission Fee Checkout | VFSTR Admissions</title>
+    <title>Application Fee Checkout | VFSTR Applications</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/png" href="/images/vignan-logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -421,7 +421,7 @@
             <img src="/images/vignan-logo.png" alt="VFSTR">
             <div>
                 <div class="brand-title">VIGNAN'S UNIVERSITY</div>
-                <div class="brand-sub">Admission Fee Settlement</div>
+                <div class="brand-sub">Application Fee Settlement</div>
             </div>
         </div>
         <span class="txn-chip">TXN: {{ $txnid }}</span>
@@ -433,7 +433,7 @@
         <div class="amount-hero">
             <div class="amount-hero-label">Total Payable Amount</div>
             <div class="amount-hero-val">₹ {{ number_format($amount, 2) }}</div>
-            <div class="amount-hero-sub">Stage 1 Admission Registration Fee</div>
+            <div class="amount-hero-sub">Stage 1 Application Registration Fee</div>
         </div>
 
         <!-- Candidate & Fee Breakdown -->
@@ -451,23 +451,37 @@
                 <span class="sr-val">+91 {{ $phone }}</span>
             </div>
             <div class="summary-row">
-                <span class="sr-label">Base Admission Fee</span>
+                <span class="sr-label">Base Application Fee</span>
                 <span class="sr-val">₹ {{ number_format($breakdown['base_fee'] ?? 1200, 2) }}</span>
             </div>
 
+
             @if(!empty($breakdown['def_discount']) && $breakdown['def_discount'] > 0)
                 <div class="summary-row">
-                    <span class="sr-label">Default Concession <span class="code-pill">{{ $breakdown['def_coupon'] }}</span></span>
+                    <span class="sr-label">{{ !empty($breakdown['def_coupon_name']) ? $breakdown['def_coupon_name'] : 'Default Concession' }} @if(!empty($breakdown['def_coupon']))<span class="code-pill">{{ $breakdown['def_coupon'] }}</span>@endif</span>
                     <span class="sr-val" style="color: #059669;">- ₹ {{ number_format($breakdown['def_discount'], 2) }}</span>
                 </div>
             @endif
 
             @if(!empty($breakdown['per_discount']) && $breakdown['per_discount'] > 0)
+                @php
+                    $isCounsellerCheckout = strtoupper(trim((string) ($breakdown['per_coupon_type'] ?? ''))) === 'COUNSELLER';
+                @endphp
                 <div class="summary-row">
-                    <span class="sr-label">Personal Concession <span class="code-pill">{{ $breakdown['per_coupon'] }}</span></span>
+                    <span class="sr-label">
+                        {{ $isCounsellerCheckout ? 'Counseller Concession' : 'Personal Concession' }}
+                        <span class="code-pill">{{ $breakdown['per_coupon'] }}</span>
+                        @if($isCounsellerCheckout && !empty($breakdown['counseller_id']))
+                            <span class="code-pill" style="background:#e0e7ff; color:#3730a3;">ID: {{ $breakdown['counseller_id'] }}</span>
+                        @endif
+                    </span>
                     <span class="sr-val" style="color: #059669;">- ₹ {{ number_format($breakdown['per_discount'], 2) }}</span>
                 </div>
             @endif
+
+
+
+
 
             <div class="summary-row">
                 <span class="sr-label" style="font-weight: 700; color: #0f172a;">Net Settlement Amount</span>
@@ -477,13 +491,13 @@
 
         <!-- Official Receipt Guarantee Notice -->
         <div class="receipt-notice">
-            <span class="receipt-notice-icon">🧾</span>
+            <span class="receipt-notice-icon"></span>
             <div>
-                <strong>Official Admission Fee Receipt (Form VFSTR-REC):</strong> Upon confirmation, your digitally-verified university fee receipt is instantly generated and linked permanently to your student profile.
+                <strong>Official Application Fee Receipt (Form VFSTR-REC):</strong> Upon confirmation, your digitally-verified university fee receipt is instantly generated and linked permanently to your student profile.
             </div>
         </div>
 
-        <!-- Direct Secure Admission Fee Settlement Form (No external PayU gateway redirect; zero 504 errors) -->
+        <!-- Direct Secure Application Fee Settlement Form (No external PayU gateway redirect; zero 504 errors) -->
         <form action="{{ $gatewayUrl }}" method="POST" id="payuGatewayForm" onsubmit="const b=document.getElementById('btnPayNow'); const o=document.getElementById('processingOverlay'); if(b){ b.disabled=true; } if(o){ o.classList.add('active'); }">
             @csrf
     @foreach($params as $key => $value)
@@ -505,15 +519,19 @@
             <div class="simulator-box">
                 <form action="{{ route('payu.response') }}" method="POST" id="payuCompleteForm">
                     @csrf
+                   
                     <input type="hidden" name="status" value="success">
                     <input type="hidden" name="txnid" value="{{ $txnid }}">
                     <input type="hidden" name="amount" value="{{ $amount }}">
                     <input type="hidden" name="udf1" value="{{ $applino }}">
-                    <input type="hidden" name="udf4" value="{{ $params['udf4'] ?? '27EARLYB100' }}">
+                    <input type="hidden" name="udf4" value="{{ $params['udf4'] ?? '' }}">
                     <input type="hidden" name="udf5" value="{{ $params['udf5'] ?? '' }}">
                     <input type="hidden" name="mihpayid" value="DEV{{ date('His') }}{{ rand(1000, 9999) }}">
                     <input type="hidden" name="bank_ref_no" value="BANK{{ date('Ymd') }}{{ rand(1000, 9999) }}">
                     <input type="hidden" name="mode" value="Dev Simulator">
+
+
+
                     <input type="hidden" name="firstname" value="{{ $name }}">
                     <input type="hidden" name="email" value="{{ $email }}">
 
@@ -556,7 +574,7 @@
 
 <div class="processing-overlay" id="processingOverlay">
     <div class="spinner-ring"></div>
-    <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 4px;">Processing Admission Fee Settlement...</h3>
+    <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 4px;">Processing Application Fee Settlement...</h3>
     <p style="font-size: 0.84rem; color: #cbd5e1;">Generating digitally-verified fee receipt and unlocking Stage 5</p>
 </div>
 

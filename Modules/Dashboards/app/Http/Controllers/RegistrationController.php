@@ -32,7 +32,7 @@ use Illuminate\View\View;
 class RegistrationController extends Controller
 {
     /**
-     * Show the Official Vignan Admission Registration Form.
+     * Show the Official Vignan Application Form.
      */
     public function show(Request $request): View
     {
@@ -226,7 +226,7 @@ class RegistrationController extends Controller
                     'branchid'     => $branchId,
                     'ableto'       => $ableTo,
                     'std_status'   => 'Applied',
-                    'stage1'       => 'not_paid',
+                    'stage1'       => 'NA',
                     'stage2'       => 'NA',
                     'stage3'       => 'NA',
                     'stage4'       => 'NA',
@@ -484,6 +484,18 @@ class RegistrationController extends Controller
                 registerNo: $appliNano,
                 ip: $request->ip()
             );
+
+           $regStageMsg = "Hello {$applicantName} (App ID: {$appliNano}), Welcome to V-SAT 2027 Admission Portal! Please log in to complete your Personal Details: https://vucrm.vumoodle.in/";
+            $whatsAppService->sendStageUpdate(
+                phone: $cleanMobile,
+                stageMessage: $regStageMsg,
+                candidateName: $applicantName,
+                applicationId: $appliNano,
+                ip: $request->ip()
+            );
+
+
+
         } catch (Exception $e) {
             Log::info('[RegistrationController] WhatsApp notice: ' . $e->getMessage());
         }
