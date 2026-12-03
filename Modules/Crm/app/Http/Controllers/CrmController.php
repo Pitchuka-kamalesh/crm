@@ -73,7 +73,7 @@ class CrmController extends Controller
             }
         }
         if ($activeTab === 'kpi' || $activeTab === 'studentkpi') {
-            if (\Modules\Auth\Services\RoleService::isTelecaller($roleId)) {
+            if (RoleService::isTelecaller($roleId)) {
                 return redirect()->route('kpi.telecallerkpi', ['tab' => 'telecallerkpi']);
             }
             return redirect()->route('kpi.studentkpi', ['tab' => 'studentkpi']);
@@ -82,7 +82,7 @@ class CrmController extends Controller
             return redirect()->route('kpi.telecallerkpi', ['tab' => 'telecallerkpi']);
         }
         if ($activeTab === 'leadskpi') {
-            if (\Modules\Auth\Services\RoleService::isTelecaller($roleId)) {
+            if (RoleService::isTelecaller($roleId)) {
                 return redirect()->route('kpi.telecallerkpi', ['tab' => 'telecallerkpi']);
             }
             return redirect()->route('kpi.leadskpi', ['tab' => 'leadskpi']);
@@ -91,7 +91,7 @@ class CrmController extends Controller
         // Summary counts from Eloquent Models (Read-Only)
         $totalCrmRegistrations = 0;
         try {
-            $totalCrmRegistrations = RoleService::applyPhdScope(CrmStudentRegistration::query(), $roleId)->count();
+            $totalCrmRegistrations = CrmStudentRegistration::forRole($roleId)->count();
         } catch (\Throwable $e) {}
 
         $totalAdmRegistrations = 0;
@@ -110,9 +110,7 @@ class CrmController extends Controller
 
         $totalPrograms = 0;
         try {
-            $totalPrograms = RoleService::isPhdIncharge($roleId)
-                ? Program::whereIn('program_id', RoleService::PHD_PROGRAM_IDS)->count()
-                : Program::count();
+            $totalPrograms = Program::forRole($roleId)->count();
         } catch (\Throwable $e) {}
 
         $totalBranches = 0;
@@ -128,7 +126,7 @@ class CrmController extends Controller
         // Recent student registrations
         $recentStudents = collect();
         try {
-            $recentStudents = RoleService::applyPhdScope(CrmStudentRegistration::query(), $roleId)
+            $recentStudents = CrmStudentRegistration::forRole($roleId)
                 ->latest('log_timestamp')
                 ->take(10)
                 ->get();
@@ -159,8 +157,7 @@ class CrmController extends Controller
             $crmQuery = CrmStudentRegistration::with([
                 'program', 'branch', 'campus', 'state', 'country',
                 'personalInfo', 'academicDetails', 'payDetail', 'uploads', 'examSchedule'
-            ]);
-            RoleService::applyPhdScope($crmQuery, $roleId);
+            ])->forRole($roleId);
             if ($activeTab === 'couponinfo') {
                 $crmQuery->has('personalInfo')
                     ->where(function ($q) {
@@ -192,7 +189,7 @@ class CrmController extends Controller
             if ($filterDate) {
                 $crmQuery->whereDate('log_timestamp', $filterDate);
             }
-            $allStudents = $crmQuery->latest('log_timestamp')->take(100)->get();
+            $allStudents = $crmQuery->latest('log_timestamp')->get();
 
             if ($activeTab === 'couponinfo') {
                 $allStudents = $allStudents->filter(function ($s) {
@@ -232,7 +229,7 @@ class CrmController extends Controller
                 if ($filterDate) {
                     $query->whereDate('log_timestamp', $filterDate);
                 }
-                $allStudents = $query->latest('log_timestamp')->take(100)->get();
+                $allStudents = $query->latest('log_timestamp')->get();
             } catch (\Throwable $e) {}
         }
 

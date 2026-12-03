@@ -61,7 +61,7 @@ class StudentKpiController extends Controller
 
         // 2. Conversion funnel metrics across the 5 student onboarding stages:
         // Stage 1 (Personal Profile) -> Stage 2 (Academic Info) -> Stage 3 (Document Upload) -> Stage 4 (Fee Payment) -> Stage 5 (Exam Slot Booking)
-        $baseScoped = fn() => RoleService::applyPhdScope(CrmStudentRegistration::query(), $roleId);
+        $baseScoped = fn() => CrmStudentRegistration::forRole($roleId);
         $totalApplicants = $baseScoped()->count();
         $kpiTotal = max(1, $totalApplicants);
 
@@ -106,7 +106,7 @@ class StudentKpiController extends Controller
         $kpiStage5Done = $kpiStage5Slot;
 
         // 3. Top branch distribution using Eloquent model with master.branches join
-        $branchDistribution = RoleService::applyPhdScope(CrmStudentRegistration::query(), $roleId, 'crm.student_registration.programid')
+        $branchDistribution = CrmStudentRegistration::forRole($roleId, 'crm.student_registration.programid')
             ->leftJoin('master.branches as b', 'crm.student_registration.branchid', '=', 'b.branch_id')
             ->select(
                 DB::raw("COALESCE(b.branch_long_name, b.branch_short_name, 'General Engineering') as branch_name"),
@@ -122,7 +122,7 @@ class StudentKpiController extends Controller
         $filterBranch = $request->input('branch_id');
         $filterStage = $request->input('stage');
 
-        $studentsQuery = RoleService::applyPhdScope(CrmStudentRegistration::with([
+        $studentsQuery = CrmStudentRegistration::with([
             'personalInfo',
             'academicDetails',
             'program',
@@ -131,7 +131,7 @@ class StudentKpiController extends Controller
             'receipt',
             'uploads',
             'examSchedule',
-        ]), $roleId);
+        ])->forRole($roleId);
 
         if ($search !== '') {
             $studentsQuery->where(function ($q) use ($search) {
@@ -172,9 +172,7 @@ class StudentKpiController extends Controller
         $students = $studentsQuery->latest('log_timestamp')->paginate(20)->withQueryString();
 
         // Additional counts for dashboard header
-        $totalPrograms = RoleService::isPhdIncharge($roleId)
-            ? Program::whereIn('program_id', RoleService::PHD_PROGRAM_IDS)->count()
-            : Program::count();
+        $totalPrograms = Program::forRole($roleId)->count();
         $totalBranches = Branch::count();
         $totalCampuses = Campus::count();
         $allBranches = Branch::orderBy('branch_short_name')->get();
@@ -231,14 +229,14 @@ class StudentKpiController extends Controller
         $search = trim($request->input('q', ''));
         $filterStage = $request->input('stage');
 
-        $studentsQuery = RoleService::applyPhdScope(CrmStudentRegistration::with([
+        $studentsQuery = CrmStudentRegistration::with([
             'personalInfo',
             'academicDetails',
             'uploads',
             'payDetail',
             'receipt',
             'examSchedule',
-        ]), $roleId);
+        ])->forRole($roleId);
 
         if ($search !== '') {
             $studentsQuery->where(function ($q) use ($search) {

@@ -10,6 +10,14 @@ class Program extends Model
     protected $primaryKey = 'program_id';
     public $timestamps = false;
 
+    public function scopeForRole($query, int|string|null $roleId)
+    {
+        if (\Modules\Auth\Services\RoleService::isPhdIncharge($roleId)) {
+            $query->whereIn('program_id', CrmStudentRegistration::PHD_PROGRAM_IDS);
+        }
+        return $query;
+    }
+
     protected $fillable = [
         'program_id',
         'program_type_id',

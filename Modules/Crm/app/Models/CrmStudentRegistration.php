@@ -12,11 +12,21 @@ use Illuminate\Support\Facades\Log;
 
 class CrmStudentRegistration extends Model
 {
+    public const PHD_PROGRAM_IDS = [18, 34];
+
     protected $table = 'crm.student_registration';
     protected $primaryKey = 'applinano';
     public $incrementing = false;
     protected $keyType = 'string';
     public $timestamps = false;
+
+    public function scopeForRole(Builder $query, int|string|null $roleId, string $column = 'programid'): Builder
+    {
+        if (\Modules\Auth\Services\RoleService::isPhdIncharge($roleId)) {
+            $query->whereIn($column, self::PHD_PROGRAM_IDS);
+        }
+        return $query;
+    }
 
     protected $fillable = [
         'applinano',

@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Log;
 class RoleService
 {
     public const PHD_INCHARGE_ROLE_ID = 7;
-    public const PHD_PROGRAM_IDS = [18, 34];
 
     public static function employeeRoleId(): int
     {
@@ -69,15 +68,6 @@ class RoleService
     public static function isPhdIncharge(int|string|null $roleId): bool
     {
         return (int) $roleId === self::PHD_INCHARGE_ROLE_ID;
-    }
-
-    public static function applyPhdScope($query, int|string|null $roleId = null, string $column = 'programid')
-    {
-        $resolvedRole = $roleId !== null ? (int) $roleId : (auth()->check() ? (int) auth()->user()->getActiveRoleId() : 0);
-        if (self::isPhdIncharge($resolvedRole)) {
-            $query->whereIn($column, self::PHD_PROGRAM_IDS);
-        }
-        return $query;
     }
 
     public static function getRoleBadgeLabel(?int $roleId): string

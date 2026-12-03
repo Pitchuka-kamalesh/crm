@@ -94,10 +94,6 @@ class LeadsController extends Controller
             // New table sourced directly from database crm.leads
             $leadsQuery = Lead::query();
 
-            if (RoleService::isPhdIncharge($roleId)) {
-                $allottedQuery->whereIn('crm.student_registration.programid', RoleService::PHD_PROGRAM_IDS);
-            }
-
             if ($searchQuery) {
                 $leadsQuery->where(function ($q) use ($searchQuery) {
                     $q->whereRaw("CAST(phoneno AS TEXT) LIKE ?", ["%{$searchQuery}%"])
@@ -209,7 +205,7 @@ class LeadsController extends Controller
                 ]);
 
             if (RoleService::isPhdIncharge($roleId)) {
-                $allottedQuery->whereIn('crm.student_registration.programid', RoleService::PHD_PROGRAM_IDS);
+                $allottedQuery->whereIn('crm.student_registration.programid', CrmStudentRegistration::PHD_PROGRAM_IDS);
             }
 
             if ($searchQuery) {
@@ -228,11 +224,7 @@ class LeadsController extends Controller
         } else {
             $allocatedApplis = TelecallerLead::pluck('applino');
 
-            $leadsQuery = CrmStudentRegistration::with(['program', 'branch', 'campus', 'state', 'country']);
-            RoleService::applyPhdScope($leadsQuery, $roleId);
-            if (RoleService::isPhdIncharge($roleId)) {
-                $allottedQuery->whereIn('crm.student_registration.programid', RoleService::PHD_PROGRAM_IDS);
-            }
+            $leadsQuery = CrmStudentRegistration::with(['program', 'branch', 'campus', 'state', 'country'])->forRole($roleId);
 
             if ($searchQuery) {
                 $leadsQuery->where(function ($q) use ($searchQuery) {
@@ -290,7 +282,7 @@ class LeadsController extends Controller
             }
 
             // If logged in as Tele Caller and on allotted tab, show assigned leads or all if not assigned
-            if (\App\Services\RoleService::isTelecaller($roleId) && $activeTab === 'allotted' && $user) {
+            if (RoleService::isTelecaller($roleId) && $activeTab === 'allotted' && $user) {
                 $assignedApplis = TelecallerLead::where('empcode', $user->usercode)->pluck('applino');
                 if ($assignedApplis->isNotEmpty()) {
                     $leadsQuery->whereIn('applinano', $assignedApplis);
@@ -313,8 +305,8 @@ class LeadsController extends Controller
         $unallocatedCount = $metrics['unallocated'];
         $totalTasksCount = $metrics['total_tasks'];
         $callsMadeToday = $totalTasksCount;
-        $followupsScheduled = RoleService::applyPhdScope(CrmStudentRegistration::where('std_status', 'Follow-up'), $roleId)->count();
-        $converted = RoleService::applyPhdScope(CrmStudentRegistration::whereIn('std_status', ['Fee Paid', 'Registered']), $roleId)->count();
+        $followupsScheduled = CrmStudentRegistration::forRole($roleId)->where('std_status', 'Follow-up')->count();
+        $converted = CrmStudentRegistration::forRole($roleId)->whereIn('std_status', ['Fee Paid', 'Registered'])->count();
 
         // DB allocations and page-scoped latest tasks from crm.telecaller_leads / crm.telecaller_leads_tasks
         $dbAllocations = collect();
@@ -474,7 +466,7 @@ class LeadsController extends Controller
         $availablePrograms = Program::orderBy('program_short_name')->get();
 
         // Available roles for switcher (strictly user's assigned roles from DB)
-        $userAssigned = \App\Services\RoleService::getAssignedRoles($user->usercode);
+        $userAssigned = RoleService::getAssignedRoles($user->usercode);
         $availableRoles = !empty($userAssigned)
             ? collect($userAssigned)->map(fn($r) => (object)['role_id' => (int)$r['role_id'], 'role_name' => $r['role_name']])
             : Role::where('role_id', $roleId)->get();
@@ -1057,7 +1049,7 @@ class LeadsController extends Controller
         $user = auth()->user();
         $roleId = $user ? $user->getActiveRoleId() : null;
 
-        if (\App\Services\RoleService::isTelecaller($roleId) && $user) {
+        if (RoleService::isTelecaller($roleId) && $user) {
             $empCode = $user->usercode;
             $isAllocated = TelecallerLead::where('empcode', $empCode)
                 ->where(function ($q) use ($cleanAppli, $phone) {

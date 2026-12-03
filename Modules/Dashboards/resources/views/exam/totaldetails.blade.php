@@ -379,12 +379,7 @@
                     </div>
                 </div>
 
-                <div style="overflow-x:auto;">
-                    <table class="student-table" style="width:100%; border-collapse:collapse;">
-                        <thead>
-                            <tr>
-                                <th style="text-align:center; width:45px;">S.No</th>
-                                <th>App No</th>
+                                <th class="sticky-app-col">App No</th>
                                 <th>CRM ID</th>
                                 <th>Candidate Name</th>
                                 <th>Phone No</th>
@@ -474,7 +469,7 @@
                                     <td style="text-align:center; color:#64748b; font-weight:600;">
                                         {{ $students->firstItem() + $idx }}
                                     </td>
-                                    <td>
+                                    <td class="sticky-app-col">
                                         <span class="mono-code" style="color:#1e40af;">#{{ $s->applinano }}</span>
                                     </td>
                                     <td>
@@ -870,6 +865,62 @@
             closeDossierModal();
         }
     });
+
+    // Dual Horizontal Scrollbar Sync (Top + Bottom) for TotalDetails Table
+    (function() {
+        const topScroll = document.getElementById('totalDetailsTopScroll');
+        const topInner = document.getElementById('totalDetailsTopScrollInner');
+        const tableScroll = document.getElementById('totalDetailsTableScroll');
+        const tableEl = document.getElementById('totalDetailsTable');
+
+        if (!topScroll || !topInner || !tableScroll || !tableEl) return;
+
+        const syncWidth = function() {
+            const width = tableEl.scrollWidth;
+            topInner.style.width = width + 'px';
+            topScroll.style.display = width > tableScroll.clientWidth ? 'block' : 'none';
+        };
+
+        let activeDriver = null;
+        let driverTimer = null;
+        const lockDriver = function(name) {
+            activeDriver = name;
+            if (driverTimer) clearTimeout(driverTimer);
+            driverTimer = setTimeout(function() { activeDriver = null; }, 180);
+        };
+
+        ['pointerdown', 'mousedown', 'touchstart', 'wheel', 'keydown'].forEach(function(evt) {
+            topScroll.addEventListener(evt, function() { lockDriver('top'); }, { passive: true });
+            tableScroll.addEventListener(evt, function() { lockDriver('table'); }, { passive: true });
+        });
+
+        topScroll.onscroll = function() {
+            if (activeDriver && activeDriver !== 'top') return;
+            lockDriver('top');
+            const target = Math.round(topScroll.scrollLeft);
+            if (Math.abs(tableScroll.scrollLeft - target) >= 2) {
+                tableScroll.scrollLeft = target;
+            }
+        };
+
+        tableScroll.onscroll = function() {
+            if (activeDriver && activeDriver !== 'table') return;
+            lockDriver('table');
+            const target = Math.round(tableScroll.scrollLeft);
+            if (Math.abs(topScroll.scrollLeft - target) >= 2) {
+                topScroll.scrollLeft = target;
+            }
+        };
+
+        syncWidth();
+        if (typeof ResizeObserver !== 'undefined') {
+            const ro = new ResizeObserver(syncWidth);
+            ro.observe(tableScroll);
+            ro.observe(tableEl);
+        } else {
+            window.addEventListener('resize', syncWidth);
+        }
+    })();
 </script>
 </body>
 </html>
