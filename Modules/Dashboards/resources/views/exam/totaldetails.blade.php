@@ -375,10 +375,86 @@
                         Registered Students Directory (Showing {{ $students->firstItem() ?? 0 }} - {{ $students->lastItem() ?? 0 }} of {{ $students->total() }})
                     </div>
                     <div style="font-size:0.75rem; color:#64748b;">
-                        Click <strong>View Dossier</strong> on any student to view complete profile & academic breakdown
+                        Click <strong>View Details</strong> on any student to view complete profile & academic breakdown
                     </div>
                 </div>
 
+                <style>
+                    .td-top-scroll {
+                        overflow-x: auto;
+                        overflow-y: hidden;
+                        width: 100%;
+                        background: #f8fafc;
+                        border-bottom: 1px solid #e2e8f0;
+                        scrollbar-width: auto;
+                        scrollbar-color: #64748b #e2e8f0;
+                    }
+                    .td-table-scroll {
+                        overflow: auto;
+                        max-height: 68vh;
+                        width: 100%;
+                        position: relative;
+                        scrollbar-width: auto;
+                        scrollbar-color: #64748b #e2e8f0;
+                    }
+                    .td-top-scroll::-webkit-scrollbar,
+                    .td-table-scroll::-webkit-scrollbar {
+                        height: 16px;
+                        width: 14px;
+                    }
+                    .td-top-scroll::-webkit-scrollbar-track,
+                    .td-table-scroll::-webkit-scrollbar-track {
+                        background: #e2e8f0;
+                        border-radius: 8px;
+                    }
+                    .td-top-scroll::-webkit-scrollbar-thumb,
+                    .td-table-scroll::-webkit-scrollbar-thumb {
+                        background: #64748b;
+                        border-radius: 8px;
+                        border: 3px solid #e2e8f0;
+                    }
+                    .td-top-scroll::-webkit-scrollbar-thumb:hover,
+                    .td-table-scroll::-webkit-scrollbar-thumb:hover {
+                        background: #334155;
+                    }
+                    #totalDetailsTable thead th {
+                        position: sticky;
+                        top: 0;
+                        z-index: 15;
+                        background: #f8fafc;
+                        box-shadow: inset 0 -1px 0 #e2e8f0;
+                    }
+                    #totalDetailsTable th.sticky-app-col {
+                        position: sticky;
+                        left: 0;
+                        top: 0;
+                        z-index: 30;
+                        background: #f8fafc;
+                        border-right: 1px solid #e2e8f0;
+                        box-shadow: 2px 0 6px rgba(15, 23, 42, 0.06);
+                    }
+                    #totalDetailsTable td.sticky-app-col {
+                        position: sticky;
+                        left: 0;
+                        z-index: 10;
+                        background: #ffffff;
+                        border-right: 1px solid #e2e8f0;
+                        box-shadow: 2px 0 6px rgba(15, 23, 42, 0.04);
+                    }
+                    #totalDetailsTable tbody tr:hover td.sticky-app-col {
+                        background: #f8fafc;
+                    }
+                </style>
+
+                <div id="totalDetailsTopScroll" class="td-top-scroll" style="display: none;">
+                    <div id="totalDetailsTopScrollInner" style="height: 1px;"></div>
+                </div>
+
+                <div class="td-table-scroll" id="totalDetailsTableScroll">
+                    <table class="student-table" id="totalDetailsTable" style="width:100%; border-collapse:collapse;">
+                        <thead>
+                            <tr>
+                                <th style="text-align:center; width:45px;">S.No</th>
                                 <th class="sticky-app-col">App No</th>
                                 <th>CRM ID</th>
                                 <th>Candidate Name</th>
@@ -538,7 +614,7 @@
                                                 onclick='openDossierModal(@json($dossierData))'
                                                 style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:6px; padding:3px 8px; font-size:0.72rem; font-weight:700; cursor:pointer;"
                                                 title="View Everything about this Student">
-                                            🔍 View Dossier
+                                            🔍 View Details
                                         </button>
                                     </td>
                                 </tr>
@@ -572,7 +648,7 @@
         <div class="dossier-header">
             <div>
                 <h3 style="margin:0; font-size:1.05rem; font-weight:800; display:flex; align-items:center; gap:8px;">
-                    <span>🎓 Student Dossier:</span>
+                    <span>🎓 Student Details:</span>
                     <span id="m_name" style="color:#60a5fa;"></span>
                     <span id="m_app_badge" class="mono-code" style="background:rgba(255,255,255,0.15); padding:2px 8px; border-radius:6px; font-size:0.78rem;"></span>
                 </h3>
@@ -783,7 +859,7 @@
 
         <div style="padding:0.75rem 1.25rem; background:#f1f5f9; display:flex; justify-content:flex-end;">
             <button type="button" onclick="closeDossierModal()" class="btn" style="background:#0F2A4A; color:#fff; padding:0.45rem 1.2rem; font-weight:700; border-radius:6px; border:none; cursor:pointer;">
-                Close Dossier
+                Close Details
             </button>
         </div>
     </div>
