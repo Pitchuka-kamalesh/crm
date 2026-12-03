@@ -210,43 +210,43 @@
                         // 1. Telecaller Stage
                         $hasTcCall = !empty($lastOverallTask);
                         $tcPill = $hasTcCall ? 'pill-done' : 'pill-na';
-                        $tcText = $hasTcCall ? 'Completed' : '-';
+                        $tcText = $hasTcCall ? '✅' : '⏳';
 
                         // 2. Register Form
                         $hasReg = ($leadAppli !== '0' && $leadAppli !== '00000000') || !empty($std);
                         $regPill = $hasReg ? 'pill-done' : 'pill-na';
-                        $regText = $hasReg ? 'Completed' : '-';
+                        $regText = $hasReg ? '✅' : '⏳';
 
                         // 3. Personal Details
                         $perInfo = $std?->personalInfo ?? $std?->personal;
                         $hasPer = (!empty($perInfo) && !empty($perInfo->gender)) || in_array(strtolower((string)($std?->stage1 ?? '')), ['completed', 'paid', 'approved', 'done']);
                         $perPill = $hasPer ? 'pill-done' : 'pill-na';
-                        $perText = $hasPer ? 'Completed' : '-';
+                        $perText = $hasPer ? '✅' : '⏳';
 
                         // 4. Academic Info
                         $acaInfo = $std?->academicDetails ?? $std?->academic;
                         $hasAca = (!empty($acaInfo) && (!empty($acaInfo->tenth_school_name) || !empty($acaInfo->pu2_college_name))) || in_array(strtolower((string)($std?->stage2 ?? '')), ['completed', 'approved', 'done']);
                         $acaPill = $hasAca ? 'pill-done' : 'pill-na';
-                        $acaText = $hasAca ? 'Completed' : '-';
+                        $acaText = $hasAca ? '✅' : '⏳';
 
                         // 5. Document Upload
                         $docInfo = $std?->uploads;
                         $hasDoc = !empty($docInfo) || in_array(strtolower((string)($std?->stage3 ?? '')), ['completed', 'approved', 'done']);
                         $docPill = $hasDoc ? 'pill-done' : 'pill-na';
-                        $docText = $hasDoc ? 'Completed' : '-';
+                        $docText = $hasDoc ? '✅' : '⏳';
 
                         // 6. Fee Payment
                         $hasPaidRecord = in_array(strtolower((string)($std?->stage4 ?? '')), ['paid', 'completed', 'approved', 'done']) 
                             || ($std?->payDetail && ($std->payDetail->txnstatus === 'success' || (float)($std->payDetail->paidamount ?? 0) > 0))
                             || !empty($std?->receipt);
                         $feePill = $hasPaidRecord ? 'pill-done' : 'pill-na';
-                        $feeText = $hasPaidRecord ? 'Completed' : '-';
+                        $feeText = $hasPaidRecord ? '✅' : '⏳';
 
                         // 7. Exam Slot Booking
                         $slotInfo = $std?->examSchedule;
                         $isSlotBooked = !$isPhdLead && (in_array(strtolower((string)($std?->stage5 ?? '')), ['completed', 'approved', 'done', 'booked', 'paid']) || !empty($slotInfo));
                         $slotPill = ($isPhdLead || $isSlotBooked) ? 'pill-done' : 'pill-na';
-                        $slotText = $isPhdLead ? 'Exempted' : ($isSlotBooked ? 'Completed' : '-');
+                        $slotText = $isPhdLead ? 'Exempted' : ($isSlotBooked ? '✅' : '⏳');
 
                         // Data payloads for the stage modal
                         $personalData = [
