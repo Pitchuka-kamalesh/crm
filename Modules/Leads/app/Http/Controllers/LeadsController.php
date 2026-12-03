@@ -1579,5 +1579,127 @@ class LeadsController extends Controller
         return response()->stream($callback, 200, $headers);
     }
 
+    /**
+     * Display per-counsellor lead allocation and stage completion summary (/leads/leadsdetails).
+     */
+    public function leadsDetails(Request $request): View
+    {
+        $user = Auth::user();
+        $roleId = $user ? (int) $user->getActiveRoleId() : (int) RoleService::telecallerRoleId();
+        $roleName = $user ? $user->role_label : 'Tele Caller';
+        $search = trim((string) $request->input('q', ''));
+
+        $summary = TelecallerService::getCounsellorStageSummary($roleId, $search);
+
+        return view('leads::leadsdetails', [
+            'user'        => $user,
+            'roleId'      => $roleId,
+            'roleName'    => $roleName,
+            'roleMenus'   => MenuAccessRole::forRole($roleId),
+            'search'      => $search,
+            'counsellors' => $summary['rows'],
+            'totals'      => $summary['totals'],
+        ]);
+    }
+
+    /**
+     * Return JSON drilldown list of students/leads & counsellor-filled details for a specific metric.
+     */
+    public function leadsDetailsItems(Request $request, string $empcode): \Illuminate\Http\JsonResponse
+    {
+        $user = Auth::user();
+        $roleId = $user ? (int) $user->getActiveRoleId() : (int) RoleService::telecallerRoleId();
+        $metric = trim((string) $request->query('metric', 'allocated'));
+
+        $allowedMetrics = ['allocated', 'registration', 'pers', 'acad', 'docs', 'fee', 'exam_slot', 'coupons_used'];
+        if (!in_array($metric, $allowedMetrics, true)) {
+            $metric = 'allocated';
+        }
+
+        $items = TelecallerService::getCounsellorMetricDetails($empcode, $metric, $roleId);
+
+        return response()->json([
+            'success' => true,
+            'empcode' => $empcode,
+            'metric'  => $metric,
+            'count'   => count($items),
+            'items'   => $items,
+        ]);
+    }
+
+    /**
+     * Export per-counsellor lead allocation and stage completion summary to CSV.
+     */
+    public function exportLeadsDetails(Request $request)
+    {
+        $user = Auth::user();
+        $roleId = $user ? (int) $user->getActiveRoleId() : (int) RoleService::telecallerRoleId();
+        $search = trim((string) $request->input('q', ''));
+
+        $summary = TelecallerService::getCounsellorStageSummary($roleId, $search);
+        $fileName = 'Counsellor_Leads_Details_' . date('Y-m-d_His') . '.csv';
+
+        $headers = [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
+            'Pragma'              => 'no-cache',
+            'Cache-Control'       => 'must-revalidate, post-check=0, pre-check=0',
+            'Expires'             => '0',
+        ];
+
+        return response()->stream(function () use ($summary) {
+            $handle = fopen('php://output', 'w');
+            fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
+
+            fputcsv($handle, [
+                'S.No',
+                'Counsellor Name',
+                'Emp Code',
+                'Leads Allocated',
+                'Registration',
+                'Pers',
+                'Acad',
+                'Docs',
+                'Fee',
+                'Exam Slot',
+                'Coupons Used',
+            ]);
+
+            $sno = 1;
+            foreach ($summary['rows'] as $row) {
+                fputcsv($handle, [
+                    $sno++,
+                    $row['full_name'],
+                    $row['emp_code'],
+                    $row['leads_allocated'],
+                    $row['registration'],
+                    $row['pers'],
+                    $row['acad'],
+                    $row['docs'],
+                    $row['fee'],
+                    $row['exam_slot'],
+                    $row['coupons_used'],
+                ]);
+            }
+
+            $t = $summary['totals'];
+            fputcsv($handle, [
+                '',
+                'TOTAL (' . $t['counsellors'] . ' Counsellors)',
+                '',
+                $t['leads_allocated'],
+                $t['registration'],
+                $t['pers'],
+                $t['acad'],
+                $t['docs'],
+                $t['fee'],
+                $t['exam_slot'],
+                $t['coupons_used'],
+            ]);
+
+            fclose($handle);
+        }, 200, $headers);
+    }
+
     public function destroy($id) { return response()->json(['success' => true]); }
 }
