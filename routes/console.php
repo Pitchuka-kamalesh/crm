@@ -2,6 +2,7 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -30,3 +31,7 @@ Artisan::command('leads:auto-allocate {--count=0 : Number of leads to allocate (
         return 1;
     }
 })->purpose('Auto-allocate unallocated leads across telecallers in ASC round-robin sequence (10K bucket cap)');
+
+Schedule::command('leads:auto-allocate')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();

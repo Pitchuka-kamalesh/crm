@@ -105,7 +105,7 @@ class RegistrationController extends Controller
         $allowedRefOptions = [
             'via advertisement',
             'via @google search(by own)',
-            'via Emp vtstr',
+            
             'via Conseller / Telecaller',
         ];
         $refRaw = $request->input('referee_by');
