@@ -389,6 +389,8 @@
                             'program' => $candidateProgram,
                             'branch' => $std?->branch?->branch_name ?? $std?->branchid ?? '-',
                             'regDate' => $std?->log_timestamp ? \Carbon\Carbon::parse($std->log_timestamp)->format('d M Y, h:i A') : ($studentCreatedTs !== '0' ? $studentCreatedTs : '-'),
+                            'referredBy' => $std?->referedby ?: ($perInfo?->referedby ?: '-'),
+                            'referredEmpCode' => $std?->empcode ?: ($perInfo?->referedempcode ?: '-'),
                             'currentStep' => $currentStep,
                             'isRegistered' => $hasReg,
                             'isPhd' => $isPhdLead,

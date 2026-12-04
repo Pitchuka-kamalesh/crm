@@ -84,19 +84,58 @@ class RegistrationController extends Controller
         SmsService $smsService
     ): RedirectResponse {
         $request->validate([
-            'applicant_name' => ['nullable', 'string', 'max:150'],
-            'name'           => ['nullable', 'string', 'max:150'],
-            'email'          => ['nullable', 'email', 'max:150'],
-            'mobile'         => ['required', 'string'],
-            'campus_id'      => ['required'],
-            'country_id'     => ['nullable', 'integer'],
-            'state_id'       => ['nullable'],
-            'district_id'    => ['nullable'],
-            'program_level'  => ['required', 'string', 'in:UG,PG,Doctoral,PhD'],
-            'progid'         => ['required', 'integer'],
-            'branch_id'      => ['nullable', 'integer'],
-            'ableto'         => ['nullable'],
+            'applicant_name'  => ['nullable', 'string', 'max:150'],
+            'name'            => ['nullable', 'string', 'max:150'],
+            'email'           => ['nullable', 'email', 'max:150'],
+            'mobile'          => ['required', 'string'],
+            'campus_id'       => ['required'],
+            'country_id'      => ['nullable', 'integer'],
+            'state_id'        => ['nullable'],
+            'district_id'     => ['nullable'],
+            'program_level'   => ['required', 'string', 'in:UG,PG,Doctoral,PhD'],
+            'progid'          => ['required', 'integer'],
+            'branch_id'       => ['nullable', 'integer'],
+            'ableto'          => ['nullable'],
+            'referee_by'      => ['required'],
+            'referee_empcode' => ['nullable', 'string', 'max:50'],
+        ], [
+            'referee_by.required' => 'Please select how you were referred (Referee By).',
         ]);
+
+        $allowedRefOptions = [
+            'via advertisement',
+            'via @google search(by own)',
+            'via Emp vtstr',
+            'via Conseller / Telecaller',
+        ];
+        $refRaw = $request->input('referee_by');
+        $refList = is_array($refRaw)
+            ? array_values(array_intersect(array_map('trim', $refRaw), $allowedRefOptions))
+            : (in_array(trim((string) $refRaw), $allowedRefOptions, true) ? [trim((string) $refRaw)] : []);
+
+        if (empty($refList)) {
+            return back()->withInput()->withErrors([
+                'referee_by' => 'Please select a valid Referee By option.',
+            ]);
+        }
+
+        $needsCounseller = in_array('via Conseller / Telecaller', $refList, true);
+        $needsEmployee   = in_array('via Emp vtstr', $refList, true);
+        $validatedEmpCode = null;
+
+        if ($needsCounseller || $needsEmployee) {
+            $enteredCode = trim((string) $request->input('referee_empcode', ''));
+            $mode = $needsCounseller ? 'counseller' : 'employee';
+            $check = self::checkRefereeEmployee($enteredCode, $mode);
+            if (!$check['valid']) {
+                return back()->withInput()->withErrors([
+                    'referee_empcode' => $check['message'],
+                ]);
+            }
+            $validatedEmpCode = $check['emp_code'];
+        }
+
+        $refBy = implode(', ', $refList);
 
         $applicantName = trim($request->input('applicant_name') ?: $request->input('name') ?: 'Applicant');
         $rawMobile = (string)($request->input('mobile') ?: $request->input('phone') ?: '');
@@ -208,6 +247,8 @@ class RegistrationController extends Controller
                     'branchid'     => $branchId,
                     'ableto'       => $ableTo,
                     'std_status'   => 'Applied',
+                    'referedby'    => $refBy,
+                    'empcode'      => $validatedEmpCode,
                     'log_userid'   => 'SELF_REGISTER',
                     'log_ipaddress'=> $request->ip(),
                     'log_timestamp'=> now(),
@@ -226,6 +267,8 @@ class RegistrationController extends Controller
                     'branchid'     => $branchId,
                     'ableto'       => $ableTo,
                     'std_status'   => 'Applied',
+                    'referedby'    => $refBy,
+                    'empcode'      => $validatedEmpCode,
                     'stage1'       => 'NA',
                     'stage2'       => 'NA',
                     'stage3'       => 'NA',
@@ -292,24 +335,41 @@ class RegistrationController extends Controller
             $applinoInt = is_numeric($appliNano) ? (int) $appliNano : null;
             $existingLead = Lead::where('phoneno', $phoneInt)->first();
             if ($existingLead) {
-                $existingLead->update([
+                $leadUpdates = [
                     'applino'       => $applinoInt,
                     'phnostatus'    => 'Registered',
                     'log_userid'    => 'SELF_REGISTER',
                     'log_ipaddress' => $request->ip() ?? '127.0.0.1',
                     // log_timestamp is fixed from when lead entered first time; do NOT overwrite!
-                ]);
+                ];
+                if ($validatedEmpCode !== null) {
+                    $leadUpdates['empcode'] = $validatedEmpCode;
+                    $leadUpdates['allocated_at'] = now();
+                }
+                $existingLead->update($leadUpdates);
             } else {
                 Lead::create([
                     'phoneno'       => $phoneInt,
                     'applino'       => $applinoInt,
                     'phnostatus'    => 'Registered',
                     'enquirydate'   => now()->toDateString(),
-                    'empcode'       => '0',
-                    'allocated_at'  => null,
+                    'empcode'       => $validatedEmpCode ?? '0',
+                    'allocated_at'  => $validatedEmpCode !== null ? now() : null,
                     'log_userid'    => 'SELF_REGISTER',
                     'log_ipaddress' => $request->ip() ?? '127.0.0.1',
                     'log_timestamp' => now(), // Initial entry timestamp
+                ]);
+            }
+
+            // Reuse existing allocation pipeline to assign the lead into crm.leads & crm.telecaller_leads
+            if ($validatedEmpCode !== null) {
+                \Modules\Leads\Services\TelecallerService::allocateLeads([
+                    'empcode'       => $validatedEmpCode,
+                    'allot_mode'    => 'single',
+                    'phoneno'       => $cleanMobile,
+                    'applino'       => (string) $appliNano,
+                    'log_userid'    => 'SELF_REGISTER',
+                    'log_ipaddress' => $request->ip() ?? '127.0.0.1',
                 ]);
             }
         } catch (\Throwable $e) {
@@ -341,6 +401,8 @@ class RegistrationController extends Controller
                 if ((empty($existingPersonal->district) || $existingPersonal->district === 'Guntur') && $districtName) {
                     $personalUpdates['district'] = $districtName;
                 }
+                $personalUpdates['referedby'] = $refBy;
+                $personalUpdates['referedempcode'] = $validatedEmpCode;
                 if (!empty($personalUpdates)) {
                     $existingPersonal->update($personalUpdates);
                 }
@@ -352,6 +414,8 @@ class RegistrationController extends Controller
                     'country'        => $countryName,
                     'state'          => $stateName,
                     'district'       => $districtName ?? '',
+                    'referedby'      => $refBy,
+                    'referedempcode' => $validatedEmpCode,
                     'terms_accepted' => 'no',
                     'log_userid'     => 'SELF_REGISTER',
                     'log_ipaddress'  => $request->ip() ?? '127.0.0.1',
@@ -640,5 +704,69 @@ class RegistrationController extends Controller
         }
 
         return response()->json(['success' => true]);
+    }
+
+    /**
+     * AJAX endpoint to validate an employee or Role 4 Counseller code on /register.
+     */
+    public function validateRefereeEmployee(Request $request): JsonResponse
+    {
+        $code = trim((string) $request->query('code', ''));
+        $mode = trim((string) $request->query('mode', 'employee'));
+        $result = self::checkRefereeEmployee($code, $mode);
+
+        return response()->json($result);
+    }
+
+    /**
+     * Validate entered employee code against master.employees (and Role 4 when mode = counseller).
+     *
+     * @return array{valid: bool, emp_code: ?string, full_name: ?string, message: string}
+     */
+    public static function checkRefereeEmployee(string $code, string $mode = 'employee'): array
+    {
+        $cleanCode = trim($code);
+        if ($cleanCode === '') {
+            return [
+                'valid'     => false,
+                'emp_code'  => null,
+                'full_name' => null,
+                'message'   => 'Please enter an Employee / Counseller Code.',
+            ];
+        }
+
+        $emp = \Modules\Auth\Models\Employee::where('emp_code', $cleanCode)->first();
+        if (!$emp) {
+            return [
+                'valid'     => false,
+                'emp_code'  => null,
+                'full_name' => null,
+                'message'   => "Employee code '{$cleanCode}' was not found. Please enter a valid employee code.",
+            ];
+        }
+
+        if ($mode === 'counseller') {
+            $counsellerRoleId = \Modules\Auth\Services\RoleService::telecallerRoleId();
+            $hasRole4 = ((int) ($emp->role_id ?? 0) === $counsellerRoleId)
+                || \Modules\Auth\Models\RoleAssigned::where('emp_id', $cleanCode)
+                    ->where('roles_role_id', $counsellerRoleId)
+                    ->exists();
+
+            if (!$hasRole4) {
+                return [
+                    'valid'     => false,
+                    'emp_code'  => null,
+                    'full_name' => (string) ($emp->full_name ?? ''),
+                    'message'   => "Employee '{$cleanCode}' is not a Role 4 Counseller / Telecaller.",
+                ];
+            }
+        }
+
+        return [
+            'valid'     => true,
+            'emp_code'  => (string) $emp->emp_code,
+            'full_name' => (string) ($emp->full_name ?? $emp->emp_code),
+            'message'   => 'Verified: ' . (string) ($emp->full_name ?? $emp->emp_code) . ' (' . $emp->emp_code . ')',
+        ];
     }
 }

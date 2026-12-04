@@ -1135,14 +1135,23 @@ class TelecallerService
             ->get()
             ->keyBy('applinano');
 
-        // 2. Personal Details Table (crm.student_personal_info)
+        // 2. Personal Details Table (crm.student_personal_info - only when gender is filled, not pre-populated shell)
         $personalSet = StudentPersonalInfo::whereIn('applino', $clean)
+            ->whereNotNull('gender')
+            ->where('gender', '!=', '')
             ->pluck('applino')
             ->mapWithKeys(fn ($v) => [(string) $v => true])
             ->all();
 
-        // 3. Academic Details Table (crm.student_academic_details)
+        // 3. Academic Details Table (crm.student_academic_details - only when school/college is filled)
         $academicSet = StudentAcademicDetail::whereIn('applino', $clean)
+            ->where(function ($q) {
+                $q->where(function ($q1) {
+                    $q1->whereNotNull('tenth_school_name')->where('tenth_school_name', '!=', '');
+                })->orWhere(function ($q2) {
+                    $q2->whereNotNull('pu2_college_name')->where('pu2_college_name', '!=', '');
+                });
+            })
             ->pluck('applino')
             ->mapWithKeys(fn ($v) => [(string) $v => true])
             ->all();

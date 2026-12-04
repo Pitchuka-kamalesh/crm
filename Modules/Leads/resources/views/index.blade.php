@@ -4811,8 +4811,9 @@
         })
         .then(res => res.json())
         .then(data => {
-            if (data.success && data.allocated_count > 0) {
-                showToast(`⚡ 15s Auto-Engine: Allocated ${data.allocated_count.toLocaleString()} new lead(s) equally across telecallers in 10K bucket round-robin!`, 'success');
+            const allocatedCount = Number(data.allocated_count ?? data.count ?? 0);
+            if (data.success && allocatedCount > 0) {
+                showToast(`⚡ Auto-Engine: Allocated ${allocatedCount.toLocaleString()} new lead(s) equally across telecallers in 10K bucket round-robin!`, 'success');
                 fetchLeadsTable(currentPage, false);
                 updateMetricsAndBuckets(data);
             }
@@ -5184,6 +5185,10 @@
                         <div class="stage-info-card">
                             <span class="card-lbl">Registration Date</span>
                             <span class="card-val font-mono">${safe(student.regDate)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Referee By</span>
+                            <span class="card-val">${safe(student.referredBy)}${student.referredEmpCode && student.referredEmpCode !== '-' ? ' (Emp: ' + safe(student.referredEmpCode) + ')' : ''}</span>
                         </div>
                         <div class="stage-info-card">
                             <span class="card-lbl">Registration Status</span>

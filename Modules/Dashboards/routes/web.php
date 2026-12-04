@@ -12,6 +12,7 @@ Route::post('/register', [RegistrationController::class, 'store'])->name('regist
 Route::post('/register/autosave', [RegistrationController::class, 'autosave'])->name('register.autosave');
 Route::get('/api/programs/{id}/branches', [RegistrationController::class, 'getBranches'])->name('api.programs.branches');
 Route::get('/api/districts/{stateId}', [RegistrationController::class, 'getDistricts'])->name('api.districts.by-state');
+Route::get('/api/employees/validate', [RegistrationController::class, 'validateRefereeEmployee'])->name('api.employees.validate');
 Route::get('/application/{id}', [ApplicationController::class, 'show'])->name('application.show');
 Route::get('/application/{id}/download', [ApplicationController::class, 'download'])->name('application.download');
 

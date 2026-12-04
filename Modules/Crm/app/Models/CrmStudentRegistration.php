@@ -51,6 +51,8 @@ class CrmStudentRegistration extends Model
         'stage8',
         'std_status',
         'remarks',
+        'referedby',
+        'empcode',
         'log_userid',
         'log_ipaddress',
         'log_timestamp',

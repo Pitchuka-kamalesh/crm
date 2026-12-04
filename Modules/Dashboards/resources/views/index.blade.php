@@ -2515,37 +2515,6 @@
                                 </div>
                             </div>
 
-                            <!-- Row 3: Referee By -->
-                            @php
-                                $savedRefs = array_map('trim', explode(',', $personalInfo?->referedby ?? 'via advertisement'));
-                            @endphp
-                            <div style="margin-top: 1rem;">
-                                <div class="mockup-field-group">
-                                    <label class="mockup-label">Referee By:</label>
-                                    <div class="mockup-radio-grid" style="margin-top: 0.35rem;">
-                                        <label class="mockup-radio-label">
-                                            <input type="checkbox" name="referee_by[]" value="via advertisement" {{ in_array('via advertisement', $savedRefs) ? 'checked' : '' }}>
-                                            <span>via advertisement</span>
-                                        </label>
-                                        <label class="mockup-radio-label">
-                                            <input type="checkbox" name="referee_by[]" value="via @google search(by own)" {{ (in_array('via @google search(by own)', $savedRefs) || in_array('via @by own', $savedRefs)) ? 'checked' : '' }}>
-                                            <span>via @google search(by own)</span>
-                                        </label>
-                                        <label class="mockup-radio-label">
-                                            <input type="checkbox" name="referee_by[]" value="via Emp vtstr" {{ in_array('via Emp vtstr', $savedRefs) ? 'checked' : '' }} onchange="toggleEmpCode()">
-                                            <span>via Emp vtstr</span>
-                                        </label>
-                                        <label class="mockup-radio-label">
-                                            <input type="checkbox" name="referee_by[]" value="via Conseller / Telecaller" {{ in_array('via Conseller / Telecaller', $savedRefs) ? 'checked' : '' }} onchange="toggleEmpCode()">
-                                            <span>via Conseller / Telecaller</span>
-                                        </label>
-                                    </div>
-                                    <div id="ref-empcode-wrap" style="display: {{ (in_array('via Emp vtstr', $savedRefs) || in_array('via Conseller / Telecaller', $savedRefs)) ? 'block' : 'none' }}; margin-top: 0.45rem;">
-                                        <input type="text" name="referee_empcode" class="mockup-input" value="{{ $personalInfo?->referedempcode }}" placeholder="Enter Employee / Counselor Code (optional)">
-                                    </div>
-                                </div>
-                            </div>
-
                             <!-- Address Box (Order by: Country, State, District, City / Mandal / Town, D.No / Colony / Street / Village, Pincode) -->
                             <div class="mockup-subbox" style="margin-top: 1.25rem;">
                                 <h4 class="mockup-subbox-title">Address</h4>
@@ -2628,13 +2597,6 @@
                         </form>
 
                         <script>
-                            function toggleEmpCode() {
-                                const wrap = document.getElementById('ref-empcode-wrap');
-                                const emp = document.querySelector('input[value="via Emp vtstr"]')?.checked;
-                                const cou = document.querySelector('input[value="via Conseller / Telecaller"]')?.checked;
-                                if (wrap) wrap.style.display = (emp || cou) ? 'block' : 'none';
-                            }
-
                             const allStatesData = @json($states);
                             const allDistrictsData = @json($districts);
 

@@ -818,15 +818,6 @@ class DashboardsController extends Controller
 
                     $dobVal = $request->input('dob') ?? $request->input('DOB');
 
-                    // Handle referee_by checkboxes (array or string)
-                    $refByInput = $request->input('referee_by');
-                    if (is_array($refByInput)) {
-                        $refBy = implode(', ', array_filter($refByInput));
-                    } else {
-                        $refBy = (string)($refByInput ?? $request->input('referedby') ?? 'via advertisement');
-                    }
-                    $refEmp = $request->input('referedempcode') ?? $request->input('referee_empcode');
-
                     $genderVal = $request->input('gender') ?? $request->input('Gender') ?? 'Male';
                     $catVal = $request->input('caste_category') ?? $request->input('category') ?? 'OC';
 
@@ -872,8 +863,8 @@ class DashboardsController extends Controller
                             'parent_name' => $parentName,
                             'parentphono' => $cleanParentPhone ?: ($existingInfo?->parentphono ?: $crmStudent->phoneno),
                             'caste_category' => $catVal,
-                            'referedby' => $refBy,
-                            'referedempcode' => $refEmp,
+                            'referedby' => $existingInfo?->referedby ?? ($crmStudent->referedby ?? 'via advertisement'),
+                            'referedempcode' => $existingInfo?->referedempcode ?? ($crmStudent->empcode ?? null),
                             'country' => $countryVal,
                             'state' => $stateVal,
                             'district' => $districtVal,

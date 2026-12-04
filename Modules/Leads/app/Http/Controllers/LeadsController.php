@@ -912,6 +912,7 @@ class LeadsController extends Controller
                 $request->ip() ?: '127.0.0.1'
             );
 
+            $res['allocated_count'] = (int) ($res['count'] ?? 0);
             $res['unallocated_count'] = Lead::where(function ($q) {
                 $q->whereNull('empcode')->orWhere('empcode', '0');
             })->count();
