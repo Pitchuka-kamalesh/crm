@@ -1660,19 +1660,7 @@
                         const codeVal = (empInput?.value || '').trim();
                         if (!codeVal) {
                             e.preventDefault();
-                            showClientError('Please enter and verify the Employee / Counseller Code.', empInput);
-                            return false;
-                        }
-                        const mode = needsCounseller ? 'counseller' : 'employee';
-                        if (window.__refereeEmpVerifiedKey !== (mode + ':' + codeVal)) {
-                            e.preventDefault();
-                            verifyRefereeEmployeeCode().then(ok => {
-                                if (ok) {
-                                    form.requestSubmit ? form.requestSubmit() : form.submit();
-                                } else {
-                                    showClientError(window.__refereeEmpErrorMsg || 'Invalid Employee / Counseller Code.', empInput);
-                                }
-                            });
+                            showClientError('Please enter an Employee / Counseller Code.', empInput);
                             return false;
                         }
                     }
@@ -1761,10 +1749,10 @@
                     return true;
                 }
                 window.__refereeEmpVerifiedKey = null;
-                window.__refereeEmpErrorMsg = (data && data.message) ? data.message : 'Invalid employee code.';
+                window.__refereeEmpErrorMsg = (data && data.message) ? data.message : 'Employee code not found.';
                 if (statusEl) {
-                    statusEl.style.color = '#dc2626';
-                    statusEl.textContent = window.__refereeEmpErrorMsg;
+                    statusEl.style.color = '#b45309';
+                    statusEl.textContent = window.__refereeEmpErrorMsg + ' (You can still register; lead will go to auto-allocation.)';
                 }
                 return false;
             } catch (err) {

@@ -1250,7 +1250,7 @@ class TelecallerService
 
         $allocatedByEmp = [];
 
-        $mergeRow = function (string $empCode, ?string $phone, ?string $applino, ?string $crmid = null, ?string $status = null, ?string $allocatedAt = null) use (&$allocatedByEmp): void {
+        $mergeRow = function (string $empCode, ?string $phone, ?string $applino, ?string $crmid = null, ?string $status = null, ?string $allocatedAt = null, int $sortTs = 0) use (&$allocatedByEmp): void {
             $code = trim($empCode);
             $ph = trim((string) $phone);
             $app = trim((string) $applino);
@@ -1261,11 +1261,18 @@ class TelecallerService
 
             if (!isset($allocatedByEmp[$code])) {
                 $allocatedByEmp[$code] = [
-                    'count'    => 0,
-                    'phones'   => [],
-                    'applinos' => [],
-                    'items'    => [],
+                    'count'               => 0,
+                    'phones'              => [],
+                    'applinos'            => [],
+                    'items'               => [],
+                    'latest_allocated_at' => null,
+                    'latest_allocated_ts' => 0,
                 ];
+            }
+
+            if ($allocatedAt !== null && $sortTs >= ($allocatedByEmp[$code]['latest_allocated_ts'] ?? 0)) {
+                $allocatedByEmp[$code]['latest_allocated_ts'] = $sortTs;
+                $allocatedByEmp[$code]['latest_allocated_at'] = $allocatedAt;
             }
 
             if (!isset($allocatedByEmp[$code]['items'][$key])) {
@@ -1276,6 +1283,7 @@ class TelecallerService
                     'crmid'        => trim((string) $crmid),
                     'phnostatus'   => trim((string) $status),
                     'allocated_at' => $allocatedAt,
+                    'sort_ts'      => $sortTs,
                 ];
             } else {
                 if ($allocatedByEmp[$code]['items'][$key]['applino'] === '' && $app !== '' && $app !== '0' && !str_starts_with($app, 'APP')) {
@@ -1286,6 +1294,9 @@ class TelecallerService
                 }
                 if ($allocatedByEmp[$code]['items'][$key]['phnostatus'] === '' && !empty($status)) {
                     $allocatedByEmp[$code]['items'][$key]['phnostatus'] = trim((string) $status);
+                }
+                if ($sortTs > ($allocatedByEmp[$code]['items'][$key]['sort_ts'] ?? 0)) {
+                    $allocatedByEmp[$code]['items'][$key]['sort_ts'] = $sortTs;
                 }
             }
 
@@ -1298,36 +1309,74 @@ class TelecallerService
         };
 
         $leadRows = Lead::whereIn('empcode', $cleanCodes)
-            ->select(['empcode', 'phoneno', 'applino', 'phnostatus', 'allocated_at'])
+            ->select(['empcode', 'phoneno', 'applino', 'phnostatus', 'allocated_at', 'log_timestamp'])
+            ->orderByDesc('allocated_at')
+            ->orderByDesc('log_timestamp')
             ->get();
 
         foreach ($leadRows as $lead) {
+            $ts = $lead->allocated_at?->getTimestamp() ?? $lead->log_timestamp?->getTimestamp() ?? 0;
             $mergeRow(
                 (string) $lead->empcode,
                 (string) ($lead->phoneno ?? ''),
                 (string) ($lead->applino ?? ''),
                 null,
                 (string) ($lead->phnostatus ?? ''),
-                $lead->allocated_at ? $lead->allocated_at->format('d M Y, h:i A') : null
+                $lead->allocated_at ? $lead->allocated_at->format('d M Y, h:i A') : null,
+                $ts
             );
         }
 
         $tcRows = TelecallerLead::whereIn('empcode', $cleanCodes)
-            ->select(['empcode', 'phoneno', 'applino', 'crmid', 'assigndatetime'])
+            ->select(['empcode', 'phoneno', 'applino', 'crmid', 'assigndatetime', 'log_timestamp'])
+            ->orderByDesc('assigndatetime')
+            ->orderByDesc('log_timestamp')
             ->get();
 
         foreach ($tcRows as $tc) {
+            $ts = $tc->assigndatetime?->getTimestamp() ?? $tc->log_timestamp?->getTimestamp() ?? 0;
             $mergeRow(
                 (string) $tc->empcode,
                 (string) ($tc->phoneno ?? ''),
                 (string) ($tc->applino ?? ''),
                 (string) ($tc->crmid ?? ''),
                 null,
-                $tc->assigndatetime ? $tc->assigndatetime->format('d M Y, h:i A') : null
+                $tc->assigndatetime ? $tc->assigndatetime->format('d M Y, h:i A') : null,
+                $ts
             );
         }
 
         return $allocatedByEmp;
+    }
+
+    /**
+     * Map a counsellor task stage_name to a funnel column key.
+     */
+    protected static function classifyTaskStageKey(?string $stageName): ?string
+    {
+        $s = strtolower(trim((string) $stageName));
+        if ($s === '') {
+            return null;
+        }
+        if (str_contains($s, 'register')) {
+            return 'registration';
+        }
+        if (str_contains($s, 'personal')) {
+            return 'pers';
+        }
+        if (str_contains($s, 'academic')) {
+            return 'acad';
+        }
+        if (str_contains($s, 'document')) {
+            return 'docs';
+        }
+        if (str_contains($s, 'fee') || str_contains($s, 'payment')) {
+            return 'fee';
+        }
+        if (str_contains($s, 'exam') || str_contains($s, 'slot')) {
+            return 'exam_slot';
+        }
+        return null;
     }
 
     /**
@@ -1351,15 +1400,21 @@ class TelecallerService
         }
 
         $totals = [
-            'counsellors'     => $telecallers->count(),
-            'leads_allocated' => 0,
-            'registration'    => 0,
-            'pers'            => 0,
-            'acad'            => 0,
-            'docs'            => 0,
-            'fee'             => 0,
-            'exam_slot'       => 0,
-            'coupons_used'    => 0,
+            'counsellors'            => $telecallers->count(),
+            'leads_allocated'        => 0,
+            'registration'           => 0,
+            'registration_contacted' => 0,
+            'pers'                   => 0,
+            'pers_contacted'         => 0,
+            'acad'                   => 0,
+            'acad_contacted'         => 0,
+            'docs'                   => 0,
+            'docs_contacted'         => 0,
+            'fee'                    => 0,
+            'fee_contacted'          => 0,
+            'exam_slot'              => 0,
+            'exam_slot_contacted'    => 0,
+            'coupons_used'           => 0,
         ];
 
         if ($telecallers->isEmpty()) {
@@ -1443,6 +1498,34 @@ class TelecallerService
             }
         }
 
+        // Bulk-load counsellor task contacts per employee & stage via pure Eloquent
+        $contactedByEmp = [];
+        if (!empty($empCodes)) {
+            try {
+                $taskRows = TelecallerLeadTask::whereIn('empcode', $empCodes)
+                    ->select(['empcode', 'applino', 'phoneno', 'stage_name'])
+                    ->get();
+
+                foreach ($taskRows as $tRow) {
+                    $stageKey = self::classifyTaskStageKey($tRow->stage_name);
+                    if ($stageKey === null) {
+                        continue;
+                    }
+                    $tEmp = trim((string) ($tRow->empcode ?? ''));
+                    $tApp = trim((string) ($tRow->applino ?? ''));
+                    $tPh  = trim((string) ($tRow->phoneno ?? ''));
+                    $leadRef = ($tApp !== '' && $tApp !== '0' && !str_starts_with($tApp, 'APP'))
+                        ? ('A:' . $tApp)
+                        : ($tPh !== '' ? ('P:' . $tPh) : '');
+                    if ($tEmp !== '' && $leadRef !== '') {
+                        $contactedByEmp[$tEmp][$stageKey][$leadRef] = true;
+                    }
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Unable to query counsellor contacted tasks: ' . $e->getMessage());
+            }
+        }
+
         $rows = [];
         foreach ($telecallers as $tc) {
             $code = trim((string) ($tc->emp_code ?? ''));
@@ -1495,39 +1578,59 @@ class TelecallerService
             }
 
             $allocated = (int) $empData['count'];
+            $empContacts = $contactedByEmp[$code] ?? [];
+            $regContacted  = count($empContacts['registration'] ?? []);
+            $persContacted = count($empContacts['pers'] ?? []);
+            $acadContacted = count($empContacts['acad'] ?? []);
+            $docsContacted = count($empContacts['docs'] ?? []);
+            $feeContacted  = count($empContacts['fee'] ?? []);
+            $examContacted = count($empContacts['exam_slot'] ?? []);
 
             $rows[] = [
-                'emp_code'        => $code,
-                'full_name'       => (string) ($tc->full_name ?? $code),
-                'leads_allocated' => $allocated,
-                'registration'    => $regCount,
-                'pers'            => $persCount,
-                'acad'            => $acadCount,
-                'docs'            => $docsCount,
-                'fee'             => $feeCount,
-                'exam_slot'       => $examCount,
-                'coupons_used'    => $couponCount,
+                'emp_code'               => $code,
+                'full_name'              => (string) ($tc->full_name ?? $code),
+                'latest_allocated_at'    => (string) ($empData['latest_allocated_at'] ?? '-'),
+                'leads_allocated'        => $allocated,
+                'registration'           => $regCount,
+                'registration_contacted' => $regContacted,
+                'pers'                   => $persCount,
+                'pers_contacted'         => $persContacted,
+                'acad'                   => $acadCount,
+                'acad_contacted'         => $acadContacted,
+                'docs'                   => $docsCount,
+                'docs_contacted'         => $docsContacted,
+                'fee'                    => $feeCount,
+                'fee_contacted'          => $feeContacted,
+                'exam_slot'              => $examCount,
+                'exam_slot_contacted'    => $examContacted,
+                'coupons_used'           => $couponCount,
             ];
 
-            $totals['leads_allocated'] += $allocated;
-            $totals['registration']    += $regCount;
-            $totals['pers']            += $persCount;
-            $totals['acad']            += $acadCount;
-            $totals['docs']            += $docsCount;
-            $totals['fee']             += $feeCount;
-            $totals['exam_slot']       += $examCount;
-            $totals['coupons_used']    += $couponCount;
+            $totals['leads_allocated']        += $allocated;
+            $totals['registration']           += $regCount;
+            $totals['registration_contacted'] += $regContacted;
+            $totals['pers']                   += $persCount;
+            $totals['pers_contacted']         += $persContacted;
+            $totals['acad']                   += $acadCount;
+            $totals['acad_contacted']         += $acadContacted;
+            $totals['docs']                   += $docsCount;
+            $totals['docs_contacted']         += $docsContacted;
+            $totals['fee']                    += $feeCount;
+            $totals['fee_contacted']          += $feeContacted;
+            $totals['exam_slot']              += $examCount;
+            $totals['exam_slot_contacted']    += $examContacted;
+            $totals['coupons_used']           += $couponCount;
         }
 
         return ['rows' => $rows, 'totals' => $totals];
     }
 
     /**
-     * Fetch student/lead drilldown items + counsellor task remarks for a given employee & metric.
+     * Fetch student/lead drilldown items + all counsellor task details for a given employee, metric & viewMode.
      *
      * @return array<int, array<string, mixed>>
      */
-    public static function getCounsellorMetricDetails(string $empCode, string $metric, int $roleId = 0): array
+    public static function getCounsellorMetricDetails(string $empCode, string $metric, int $roleId = 0, string $viewMode = 'completed'): array
     {
         $cleanCode = trim($empCode);
         if ($cleanCode === '') {
@@ -1535,10 +1638,7 @@ class TelecallerService
         }
 
         $allocatedByEmp = self::collectAllocatedLeadsForEmployees([$cleanCode]);
-        $empData = $allocatedByEmp[$cleanCode] ?? null;
-        if (!$empData) {
-            return [];
-        }
+        $empData = $allocatedByEmp[$cleanCode] ?? ['count' => 0, 'phones' => [], 'applinos' => [], 'items' => []];
 
         $phoneList = array_keys($empData['phones']);
         $applinoList = array_keys($empData['applinos']);
@@ -1550,7 +1650,9 @@ class TelecallerService
         if (!empty($phoneList) || !empty($applinoList)) {
             $regQuery = CrmStudentRegistration::query()
                 ->forRole($roleId)
-                ->select(['applinano', 'crmid', 'name', 'phoneno', 'programlevel', 'std_status', 'remarks']);
+                ->select(['applinano', 'crmid', 'name', 'phoneno', 'programlevel', 'std_status', 'remarks', 'log_timestamp'])
+                ->orderByDesc('log_timestamp')
+                ->orderByDesc('applinano');
 
             $regQuery->where(function ($q) use ($phoneList, $applinoList) {
                 if (!empty($phoneList)) {
@@ -1600,69 +1702,138 @@ class TelecallerService
             } catch (\Throwable $e) {}
         }
 
-        // Latest counsellor task details from crm.telecaller_leads_tasks via Eloquent
-        $taskByApp = [];
-        $taskByPhone = [];
-        $taskQuery = TelecallerLeadTask::where('empcode', $cleanCode)
-            ->orderByDesc('leadtaskid');
+        // Load ALL counsellor task entries for this employee from crm.telecaller_leads_tasks via Eloquent
+        $tasksByApp = [];
+        $tasksByPhone = [];
+        $allTasks = TelecallerLeadTask::where('empcode', $cleanCode)
+            ->orderByDesc('leadtaskid')
+            ->get();
 
-        if (!empty($allAppList) || !empty($phoneList)) {
-            $taskQuery->where(function ($q) use ($allAppList, $phoneList) {
-                if (!empty($allAppList)) {
-                    $q->whereIn('applino', $allAppList);
-                }
-                if (!empty($phoneList)) {
-                    if (!empty($allAppList)) {
-                        $q->orWhereIn('phoneno', $phoneList);
-                    } else {
-                        $q->whereIn('phoneno', $phoneList);
-                    }
-                }
-            });
-        }
-
-        foreach ($taskQuery->get() as $task) {
+        foreach ($allTasks as $task) {
             $tApp = trim((string) ($task->applino ?? ''));
             $tPh = trim((string) ($task->phoneno ?? ''));
-            if ($tApp !== '' && !isset($taskByApp[$tApp])) {
-                $taskByApp[$tApp] = $task;
+            if ($tApp !== '' && $tApp !== '0' && !str_starts_with($tApp, 'APP')) {
+                $tasksByApp[$tApp][] = $task;
             }
-            if ($tPh !== '' && !isset($taskByPhone[$tPh])) {
-                $taskByPhone[$tPh] = $task;
+            if ($tPh !== '') {
+                $tasksByPhone[$tPh][] = $task;
             }
         }
 
-        $formatTask = function (?TelecallerLeadTask $task, ?CrmStudentRegistration $reg = null, string $leadStatus = ''): array {
+        $formatTaskEntry = function (TelecallerLeadTask $t): array {
             return [
-                'stage_name'    => (string) ($task?->stage_name ?? ($reg?->std_status ?? ($leadStatus !== '' ? $leadStatus : '-'))),
-                'call_person'   => (string) ($task?->stage_callperson ?? '-'),
-                'call_time'     => $task?->stage_calltime ? $task->stage_calltime->format('d M Y, h:i A') : '-',
-                'call_duration' => (string) ($task?->stage_call_duration ?? '-'),
-                'remark'        => (string) ($task?->stage_remark ?? ($reg?->remarks ?? '-')),
+                'stage_name'    => (string) ($t->stage_name ?: '-'),
+                'call_person'   => (string) ($t->stage_callperson ?: '-'),
+                'call_time'     => $t->stage_calltime ? $t->stage_calltime->format('d M Y, h:i A') : '-',
+                'call_duration' => (string) ($t->stage_call_duration ?: '-'),
+                'remark'        => (string) ($t->stage_remark ?: '-'),
+                'logged_at'     => $t->log_timestamp ? $t->log_timestamp->format('d M Y, h:i A') : '-',
+                'logged_by'     => (string) ($t->log_userid ?: '-'),
+            ];
+        };
+
+        $buildCounsellorPayload = function (array $taskList, ?CrmStudentRegistration $reg = null, string $leadStatus = '') use ($formatTaskEntry): array {
+            $formattedList = array_map($formatTaskEntry, $taskList);
+            $latest = $formattedList[0] ?? [
+                'stage_name'    => (string) ($reg?->std_status ?? ($leadStatus !== '' ? $leadStatus : '-')),
+                'call_person'   => '-',
+                'call_time'     => '-',
+                'call_duration' => '-',
+                'remark'        => (string) ($reg?->remarks ?? '-'),
+                'logged_at'     => '-',
+                'logged_by'     => '-',
+            ];
+
+            return [
+                'latest' => $latest,
+                'tasks'  => $formattedList,
             ];
         };
 
         $items = [];
+        if ($viewMode === 'contacted') {
+            $grouped = [];
+            foreach ($allTasks as $task) {
+                if (self::classifyTaskStageKey($task->stage_name) !== $metric) {
+                    continue;
+                }
+                $tApp = trim((string) ($task->applino ?? ''));
+                $tPh  = trim((string) ($task->phoneno ?? ''));
+                $validApp = ($tApp !== '' && $tApp !== '0' && !str_starts_with($tApp, 'APP')) ? $tApp : '';
+                $leadRef = $validApp !== '' ? ('A:' . $validApp) : ($tPh !== '' ? ('P:' . $tPh) : '');
+                if ($leadRef === '') {
+                    continue;
+                }
+                if (!isset($grouped[$leadRef])) {
+                    $reg = ($validApp !== '' && isset($regByApp[$validApp]))
+                        ? $regByApp[$validApp]
+                        : ($tPh !== '' && isset($regByPhone[$tPh][0]) ? $regByPhone[$tPh][0] : null);
+                    $resolvedApp = $reg ? trim((string) $reg->applinano) : $validApp;
+                    $resolvedPh  = $tPh !== '' ? $tPh : (string) ($reg?->phoneno ?? '-');
+                    $grouped[$leadRef] = [
+                        'name'       => (string) ($reg?->name ?: 'Unregistered Lead'),
+                        'reg_no'     => $resolvedApp !== '' ? $resolvedApp : '-',
+                        'vsat_id'    => (string) ($reg?->crmid ?: ($task->crmid ?: '-')),
+                        'mobile'     => $resolvedPh !== '' ? $resolvedPh : '-',
+                        'program'    => (string) ($reg?->programlevel ?: '-'),
+                        'coupon'     => $couponsByApp[$resolvedApp]['code'] ?? '-',
+                        'task_objs'  => [],
+                        'reg'        => $reg,
+                    ];
+                }
+                $grouped[$leadRef]['task_objs'][] = $task;
+            }
+
+            foreach ($grouped as $g) {
+                $payload = $buildCounsellorPayload($g['task_objs'], $g['reg']);
+                $items[] = [
+                    'name'              => $g['name'],
+                    'reg_no'            => $g['reg_no'],
+                    'vsat_id'           => $g['vsat_id'],
+                    'mobile'            => $g['mobile'],
+                    'program'           => $g['program'],
+                    'coupon'            => $g['coupon'],
+                    'counsellor'        => $payload['latest'],
+                    'counsellor_tasks'  => $payload['tasks'],
+                ];
+            }
+
+            return $items;
+        }
+
         if ($metric === 'allocated') {
             foreach ($empData['items'] as $leadItem) {
                 $ph = $leadItem['phoneno'];
                 $app = $leadItem['applino'];
                 $reg = ($app !== '' && isset($regByApp[$app])) ? $regByApp[$app] : ($regByPhone[$ph][0] ?? null);
                 $resolvedApp = $reg ? trim((string) $reg->applinano) : $app;
-                $task = ($resolvedApp !== '' && isset($taskByApp[$resolvedApp]))
-                    ? $taskByApp[$resolvedApp]
-                    : ($taskByPhone[$ph] ?? null);
+                $taskList = ($resolvedApp !== '' && isset($tasksByApp[$resolvedApp]))
+                    ? $tasksByApp[$resolvedApp]
+                    : ($tasksByPhone[$ph] ?? []);
 
+                $regTs = ($reg && !empty($reg->log_timestamp)) ? strtotime((string) $reg->log_timestamp) : 0;
+                $sortTs = max((int) ($leadItem['sort_ts'] ?? 0), (int) $regTs);
+
+                $payload = $buildCounsellorPayload($taskList, $reg, $leadItem['phnostatus']);
                 $items[] = [
-                    'name'       => (string) ($reg?->name ?: 'Unregistered Lead'),
-                    'reg_no'     => $resolvedApp !== '' ? $resolvedApp : '-',
-                    'vsat_id'    => (string) ($reg?->crmid ?: ($leadItem['crmid'] !== '' ? $leadItem['crmid'] : '-')),
-                    'mobile'     => $ph !== '' ? $ph : (string) ($reg?->phoneno ?? '-'),
-                    'program'    => (string) ($reg?->programlevel ?: '-'),
-                    'coupon'     => $couponsByApp[$resolvedApp]['code'] ?? '-',
-                    'counsellor' => $formatTask($task, $reg, $leadItem['phnostatus']),
+                    'name'             => (string) ($reg?->name ?: 'Unregistered Lead'),
+                    'allocated_at'     => (string) ($leadItem['allocated_at'] ?: '-'),
+                    'reg_no'           => $resolvedApp !== '' ? $resolvedApp : '-',
+                    'vsat_id'          => (string) ($reg?->crmid ?: ($leadItem['crmid'] !== '' ? $leadItem['crmid'] : '-')),
+                    'mobile'           => $ph !== '' ? $ph : (string) ($reg?->phoneno ?? '-'),
+                    'program'          => (string) ($reg?->programlevel ?: '-'),
+                    'coupon'           => $couponsByApp[$resolvedApp]['code'] ?? '-',
+                    'counsellor'       => $payload['latest'],
+                    'counsellor_tasks' => $payload['tasks'],
+                    '_sort_ts'         => $sortTs,
                 ];
             }
+
+            usort($items, fn (array $a, array $b) => ($b['_sort_ts'] <=> $a['_sort_ts']) ?: strcmp($b['reg_no'], $a['reg_no']));
+            foreach ($items as &$it) {
+                unset($it['_sort_ts']);
+            }
+            unset($it);
 
             return $items;
         }
@@ -1702,18 +1873,29 @@ class TelecallerService
             }
 
             $ph = trim((string) ($reg->phoneno ?? ''));
-            $task = $taskByApp[$app] ?? ($ph !== '' ? ($taskByPhone[$ph] ?? null) : null);
+            $taskList = $tasksByApp[$app] ?? ($ph !== '' ? ($tasksByPhone[$ph] ?? []) : []);
+            $payload = $buildCounsellorPayload($taskList, $reg);
+
+            $regTs = !empty($reg->log_timestamp) ? (int) strtotime((string) $reg->log_timestamp) : 0;
 
             $items[] = [
-                'name'       => (string) ($reg->name ?: '-'),
-                'reg_no'     => $app,
-                'vsat_id'    => (string) ($reg->crmid ?: '-'),
-                'mobile'     => $ph !== '' ? $ph : '-',
-                'program'    => (string) ($reg->programlevel ?: '-'),
-                'coupon'     => $couponsByApp[$app]['code'] ?? '-',
-                'counsellor' => $formatTask($task, $reg),
+                'name'             => (string) ($reg->name ?: '-'),
+                'reg_no'           => $app,
+                'vsat_id'          => (string) ($reg->crmid ?: '-'),
+                'mobile'           => $ph !== '' ? $ph : '-',
+                'program'          => (string) ($reg->programlevel ?: '-'),
+                'coupon'           => $couponsByApp[$app]['code'] ?? '-',
+                'counsellor'       => $payload['latest'],
+                'counsellor_tasks' => $payload['tasks'],
+                '_sort_ts'         => $regTs,
             ];
         }
+
+        usort($items, fn (array $a, array $b) => ($b['_sort_ts'] <=> $a['_sort_ts']) ?: strcmp($b['reg_no'], $a['reg_no']));
+        foreach ($items as &$it) {
+            unset($it['_sort_ts']);
+        }
+        unset($it);
 
         return $items;
     }

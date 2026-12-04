@@ -1604,28 +1604,114 @@ class LeadsController extends Controller
     }
 
     /**
-     * Return JSON drilldown list of students/leads & counsellor-filled details for a specific metric.
+     * Return JSON drilldown list of students/leads & counsellor-filled details for a specific metric & mode.
      */
     public function leadsDetailsItems(Request $request, string $empcode): \Illuminate\Http\JsonResponse
     {
         $user = Auth::user();
         $roleId = $user ? (int) $user->getActiveRoleId() : (int) RoleService::telecallerRoleId();
         $metric = trim((string) $request->query('metric', 'allocated'));
+        $mode = trim((string) $request->query('mode', 'completed'));
 
         $allowedMetrics = ['allocated', 'registration', 'pers', 'acad', 'docs', 'fee', 'exam_slot', 'coupons_used'];
         if (!in_array($metric, $allowedMetrics, true)) {
             $metric = 'allocated';
         }
+        if (!in_array($mode, ['completed', 'contacted'], true)) {
+            $mode = 'completed';
+        }
 
-        $items = TelecallerService::getCounsellorMetricDetails($empcode, $metric, $roleId);
+        $items = TelecallerService::getCounsellorMetricDetails($empcode, $metric, $roleId, $mode);
 
         return response()->json([
             'success' => true,
             'empcode' => $empcode,
             'metric'  => $metric,
+            'mode'    => $mode,
             'count'   => count($items),
             'items'   => $items,
         ]);
+    }
+
+    /**
+     * Export the drilldown modal list (completed or counsellor-contacted) to CSV.
+     */
+    public function exportLeadsDetailsItems(Request $request, string $empcode)
+    {
+        $user = Auth::user();
+        $roleId = $user ? (int) $user->getActiveRoleId() : (int) RoleService::telecallerRoleId();
+        $metric = trim((string) $request->query('metric', 'allocated'));
+        $mode = trim((string) $request->query('mode', 'completed'));
+
+        $allowedMetrics = ['allocated', 'registration', 'pers', 'acad', 'docs', 'fee', 'exam_slot', 'coupons_used'];
+        if (!in_array($metric, $allowedMetrics, true)) {
+            $metric = 'allocated';
+        }
+        if (!in_array($mode, ['completed', 'contacted'], true)) {
+            $mode = 'completed';
+        }
+
+        $items = TelecallerService::getCounsellorMetricDetails($empcode, $metric, $roleId, $mode);
+        $fileName = 'Counsellor_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $empcode) . "_{$metric}_{$mode}_" . date('Y-m-d_His') . '.csv';
+
+        $headers = [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
+            'Pragma'              => 'no-cache',
+            'Cache-Control'       => 'must-revalidate, post-check=0, pre-check=0',
+            'Expires'             => '0',
+        ];
+
+        return response()->stream(function () use ($items, $metric) {
+            $handle = fopen('php://output', 'w');
+            fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
+
+            $secondColTitle = ($metric === 'allocated') ? 'Allocated Time' : 'Student Name';
+            fputcsv($handle, [
+                'S.No',
+                $secondColTitle,
+                'Reg Number',
+                'VSAT ID',
+                'Mobile Number',
+                'Program',
+                'Coupon',
+                'Stage Name',
+                'Call Person',
+                'Call Time',
+                'Call Duration',
+                'Counsellor Remark',
+                'Logged At',
+                'All Counsellor Logs',
+            ]);
+
+            $sno = 1;
+            foreach ($items as $item) {
+                $c = $item['counsellor'] ?? [];
+                $allLogs = array_map(function ($t) {
+                    return '[' . ($t['logged_at'] ?? '-') . '] ' . ($t['stage_name'] ?? '-') . ' | ' . ($t['call_person'] ?? '-') . ' | ' . ($t['remark'] ?? '-');
+                }, $item['counsellor_tasks'] ?? []);
+
+                $secondColVal = ($metric === 'allocated') ? ($item['allocated_at'] ?? '-') : ($item['name'] ?? '-');
+                fputcsv($handle, [
+                    $sno++,
+                    $secondColVal,
+                    $item['reg_no'] ?? '-',
+                    $item['vsat_id'] ?? '-',
+                    $item['mobile'] ?? '-',
+                    $item['program'] ?? '-',
+                    $item['coupon'] ?? '-',
+                    $c['stage_name'] ?? '-',
+                    $c['call_person'] ?? '-',
+                    $c['call_time'] ?? '-',
+                    $c['call_duration'] ?? '-',
+                    $c['remark'] ?? '-',
+                    $c['logged_at'] ?? '-',
+                    implode(' || ', $allLogs),
+                ]);
+            }
+
+            fclose($handle);
+        }, 200, $headers);
     }
 
     /**
@@ -1656,6 +1742,7 @@ class LeadsController extends Controller
                 'S.No',
                 'Counsellor Name',
                 'Emp Code',
+                'Allocated Time',
                 'Leads Allocated',
                 'Registration',
                 'Pers',
@@ -1672,6 +1759,7 @@ class LeadsController extends Controller
                     $sno++,
                     $row['full_name'],
                     $row['emp_code'],
+                    $row['latest_allocated_at'] ?? '-',
                     $row['leads_allocated'],
                     $row['registration'],
                     $row['pers'],
@@ -1687,6 +1775,7 @@ class LeadsController extends Controller
             fputcsv($handle, [
                 '',
                 'TOTAL (' . $t['counsellors'] . ' Counsellors)',
+                '',
                 '',
                 $t['leads_allocated'],
                 $t['registration'],

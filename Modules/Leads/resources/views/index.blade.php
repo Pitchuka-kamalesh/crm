@@ -4836,10 +4836,10 @@
             updateTelecallerBucketMeter();
         }
 
-        // Automatic 15-second loop: checks and distributes incoming leads across telecallers sequentially
+        // Automatic 15-minute loop (900,000 ms): checks and distributes incoming leads across telecallers sequentially
         setInterval(() => {
             triggerAutoQueueCheck();
-        }, 7200000);
+        }, 900000);
     });
 
     // ===== CUSTOM DROPDOWN LOGIC (Replaces OS Browser Dropdown) =====

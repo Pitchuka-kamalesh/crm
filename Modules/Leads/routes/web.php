@@ -11,6 +11,7 @@ Route::middleware(['auth', 'role:1,2,3,4,7'])->group(function () {
     Route::get('/leads/leadsdetails', [LeadsController::class, 'leadsDetails'])->name('leads.details');
     Route::get('/leads/leadsdetails/export', [LeadsController::class, 'exportLeadsDetails'])->name('leads.details.export');
     Route::get('/leads/leadsdetails/{empcode}/items', [LeadsController::class, 'leadsDetailsItems'])->name('leads.details.items');
+    Route::get('/leads/leadsdetails/{empcode}/items/export', [LeadsController::class, 'exportLeadsDetailsItems'])->name('leads.details.items.export');
     Route::get('/leads/leadsupload', [LeadsController::class, 'index'])->name('leads.upload');
     Route::post('/leads/upload-excel', [LeadsController::class, 'uploadExcel'])->name('leads.uploadExcel');
     Route::get('/leads/download-sample', [LeadsController::class, 'downloadSample'])->name('leads.downloadSample');

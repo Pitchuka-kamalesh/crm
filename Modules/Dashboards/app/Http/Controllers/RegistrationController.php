@@ -121,19 +121,19 @@ class RegistrationController extends Controller
 
         $needsCounseller = in_array('via Conseller / Telecaller', $refList, true);
         $needsEmployee   = in_array('via Emp vtstr', $refList, true);
+        $enteredCode     = trim((string) $request->input('referee_empcode', ''));
         $validatedEmpCode = null;
 
-        if ($needsCounseller || $needsEmployee) {
-            $enteredCode = trim((string) $request->input('referee_empcode', ''));
+        if (($needsCounseller || $needsEmployee) && $enteredCode !== '') {
             $mode = $needsCounseller ? 'counseller' : 'employee';
             $check = self::checkRefereeEmployee($enteredCode, $mode);
-            if (!$check['valid']) {
-                return back()->withInput()->withErrors([
-                    'referee_empcode' => $check['message'],
-                ]);
+            if ($check['valid']) {
+                $validatedEmpCode = $check['emp_code'];
             }
-            $validatedEmpCode = $check['emp_code'];
         }
+
+        // Save entered empcode in student_registration even if not found; only allocate on leads when validated
+        $regEmpCode = $validatedEmpCode ?? ($enteredCode !== '' ? $enteredCode : null);
 
         $refBy = implode(', ', $refList);
 
@@ -248,7 +248,7 @@ class RegistrationController extends Controller
                     'ableto'       => $ableTo,
                     'std_status'   => 'Applied',
                     'referedby'    => $refBy,
-                    'empcode'      => $validatedEmpCode,
+                    'empcode'      => $regEmpCode,
                     'log_userid'   => 'SELF_REGISTER',
                     'log_ipaddress'=> $request->ip(),
                     'log_timestamp'=> now(),
@@ -268,7 +268,7 @@ class RegistrationController extends Controller
                     'ableto'       => $ableTo,
                     'std_status'   => 'Applied',
                     'referedby'    => $refBy,
-                    'empcode'      => $validatedEmpCode,
+                    'empcode'      => $regEmpCode,
                     'stage1'       => 'NA',
                     'stage2'       => 'NA',
                     'stage3'       => 'NA',
@@ -402,7 +402,7 @@ class RegistrationController extends Controller
                     $personalUpdates['district'] = $districtName;
                 }
                 $personalUpdates['referedby'] = $refBy;
-                $personalUpdates['referedempcode'] = $validatedEmpCode;
+                $personalUpdates['referedempcode'] = $regEmpCode;
                 if (!empty($personalUpdates)) {
                     $existingPersonal->update($personalUpdates);
                 }
@@ -415,7 +415,7 @@ class RegistrationController extends Controller
                     'state'          => $stateName,
                     'district'       => $districtName ?? '',
                     'referedby'      => $refBy,
-                    'referedempcode' => $validatedEmpCode,
+                    'referedempcode' => $regEmpCode,
                     'terms_accepted' => 'no',
                     'log_userid'     => 'SELF_REGISTER',
                     'log_ipaddress'  => $request->ip() ?? '127.0.0.1',

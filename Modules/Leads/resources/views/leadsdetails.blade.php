@@ -236,6 +236,27 @@
         .ld-pill-fee { background: #dcfce7; color: #15803d; }
         .ld-pill-exam { background: #f3e8ff; color: #7e22ce; }
         .ld-pill-coupon { background: #fef3c7; color: #b45309; }
+        .ld-pill-contacted { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+        .ld-split-cell {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+        }
+        .ld-split-sep {
+            color: #94a3b8;
+            font-weight: 700;
+            font-size: 0.78rem;
+            user-select: none;
+        }
+        .ld-task-entry {
+            padding: 0.45rem 0.55rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.45rem;
+            background: #f8fafc;
+            margin-bottom: 0.4rem;
+        }
+        .ld-task-entry:last-child { margin-bottom: 0; }
         .ld-emp-badge {
             font-family: 'JetBrains Mono', monospace;
             font-size: 0.76rem;
@@ -401,7 +422,7 @@
                 <div class="ld-toolbar">
                     <div class="ld-toolbar-left">
                         <div class="ld-toolbar-title">Counsellor-Wise Lead &amp; Application Stage Completion</div>
-                        <div class="ld-toolbar-sub">Click any Emp Code or count pill to view student details and counsellor remarks.</div>
+                        <div class="ld-toolbar-sub">For Registration–Exam Slot: <strong>a | b</strong> = <strong>a</strong> (Step Completed) | <strong>b</strong> (Counsellor Contacted). Click either number to inspect &amp; download.</div>
                     </div>
                     <form method="GET" action="{{ route('leads.details') }}" class="ld-search-form">
                         <input
@@ -430,6 +451,7 @@
                                 <th class="text-left ld-sticky-sno">S.No</th>
                                 <th class="text-left ld-sticky-name">Counsellor Name</th>
                                 <th class="text-left">Emp Code</th>
+                                <th class="text-left">Allocated Time</th>
                                 <th>Leads Allocated</th>
                                 <th>Registration</th>
                                 <th>Pers</th>
@@ -444,15 +466,13 @@
                             @forelse($counsellors as $index => $row)
                                 @php
                                     $pill = fn (int $val, string $cls) => $val > 0 ? $cls : 'ld-pill-zero';
-                                    $metrics = [
-                                        ['key' => 'allocated',    'label' => 'Leads Allocated', 'val' => $row['leads_allocated'], 'cls' => 'ld-pill-alloc'],
-                                        ['key' => 'registration', 'label' => 'Registration',    'val' => $row['registration'],    'cls' => 'ld-pill-reg'],
-                                        ['key' => 'pers',         'label' => 'Personal Details','val' => $row['pers'],            'cls' => 'ld-pill-step'],
-                                        ['key' => 'acad',         'label' => 'Academic Details','val' => $row['acad'],            'cls' => 'ld-pill-step'],
-                                        ['key' => 'docs',         'label' => 'Document Upload', 'val' => $row['docs'],            'cls' => 'ld-pill-step'],
-                                        ['key' => 'fee',          'label' => 'Fee Paid',        'val' => $row['fee'],             'cls' => 'ld-pill-fee'],
-                                        ['key' => 'exam_slot',    'label' => 'Exam Slot',       'val' => $row['exam_slot'],       'cls' => 'ld-pill-exam'],
-                                        ['key' => 'coupons_used', 'label' => 'Coupons Used',    'val' => $row['coupons_used'],    'cls' => 'ld-pill-coupon'],
+                                    $splitColumns = [
+                                        ['key' => 'registration', 'label' => 'Registration',     'a' => $row['registration'], 'b' => $row['registration_contacted'] ?? 0, 'cls' => 'ld-pill-reg'],
+                                        ['key' => 'pers',         'label' => 'Personal Details', 'a' => $row['pers'],         'b' => $row['pers_contacted'] ?? 0,         'cls' => 'ld-pill-step'],
+                                        ['key' => 'acad',         'label' => 'Academic Details', 'a' => $row['acad'],         'b' => $row['acad_contacted'] ?? 0,         'cls' => 'ld-pill-step'],
+                                        ['key' => 'docs',         'label' => 'Document Upload',  'a' => $row['docs'],         'b' => $row['docs_contacted'] ?? 0,         'cls' => 'ld-pill-step'],
+                                        ['key' => 'fee',          'label' => 'Fee Paid',         'a' => $row['fee'],          'b' => $row['fee_contacted'] ?? 0,          'cls' => 'ld-pill-fee'],
+                                        ['key' => 'exam_slot',    'label' => 'Exam Slot',        'a' => $row['exam_slot'],    'b' => $row['exam_slot_contacted'] ?? 0,    'cls' => 'ld-pill-exam'],
                                     ];
                                 @endphp
                                 <tr>
@@ -460,22 +480,44 @@
                                     <td class="ld-sticky-name" style="font-weight: 700; color: #0f172a;">{{ $row['full_name'] }}</td>
                                     <td>
                                         <button type="button" class="ld-drill-btn"
-                                            onclick="openDrilldown('{{ e($row['emp_code']) }}', '{{ e($row['full_name']) }}', 'allocated', 'All Allocated Leads')">
+                                            onclick="openDrilldown('{{ e($row['emp_code']) }}', '{{ e($row['full_name']) }}', 'allocated', 'All Allocated Leads', 'completed')">
                                             <span class="ld-emp-badge">{{ $row['emp_code'] }}</span>
                                         </button>
                                     </td>
-                                    @foreach($metrics as $m)
+                                    <td style="font-family: 'JetBrains Mono', monospace; color: #334155; font-size: 0.78rem;">
+                                        {{ $row['latest_allocated_at'] ?? '-' }}
+                                    </td>
+                                    <td class="num">
+                                        <button type="button" class="ld-drill-btn"
+                                            onclick="openDrilldown('{{ e($row['emp_code']) }}', '{{ e($row['full_name']) }}', 'allocated', 'Leads Allocated', 'completed')">
+                                            <span class="ld-pill {{ $pill($row['leads_allocated'], 'ld-pill-alloc') }}">{{ number_format($row['leads_allocated']) }}</span>
+                                        </button>
+                                    </td>
+                                    @foreach($splitColumns as $col)
                                         <td class="num">
-                                            <button type="button" class="ld-drill-btn"
-                                                onclick="openDrilldown('{{ e($row['emp_code']) }}', '{{ e($row['full_name']) }}', '{{ $m['key'] }}', '{{ $m['label'] }}')">
-                                                <span class="ld-pill {{ $pill($m['val'], $m['cls']) }}">{{ number_format($m['val']) }}</span>
-                                            </button>
+                                            <div class="ld-split-cell">
+                                                <button type="button" class="ld-drill-btn" title="{{ $col['label'] }} — Step Completed"
+                                                    onclick="openDrilldown('{{ e($row['emp_code']) }}', '{{ e($row['full_name']) }}', '{{ $col['key'] }}', '{{ $col['label'] }} (Completed)', 'completed')">
+                                                    <span class="ld-pill {{ $pill($col['a'], $col['cls']) }}">{{ number_format($col['a']) }}</span>
+                                                </button>
+                                                <span class="ld-split-sep">|</span>
+                                                <button type="button" class="ld-drill-btn" title="{{ $col['label'] }} — Counsellor Contacted"
+                                                    onclick="openDrilldown('{{ e($row['emp_code']) }}', '{{ e($row['full_name']) }}', '{{ $col['key'] }}', '{{ $col['label'] }} (Counsellor Contacted)', 'contacted')">
+                                                    <span class="ld-pill {{ $pill($col['b'], 'ld-pill-contacted') }}">{{ number_format($col['b']) }}</span>
+                                                </button>
+                                            </div>
                                         </td>
                                     @endforeach
+                                    <td class="num">
+                                        <button type="button" class="ld-drill-btn"
+                                            onclick="openDrilldown('{{ e($row['emp_code']) }}', '{{ e($row['full_name']) }}', 'coupons_used', 'Coupons Used', 'completed')">
+                                            <span class="ld-pill {{ $pill($row['coupons_used'], 'ld-pill-coupon') }}">{{ number_format($row['coupons_used']) }}</span>
+                                        </button>
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="11" style="text-align: center; padding: 2rem; color: #64748b; font-weight: 600;">
+                                    <td colspan="12" style="text-align: center; padding: 2rem; color: #64748b; font-weight: 600;">
                                         No counsellors found matching your filter.
                                     </td>
                                 </tr>
@@ -486,13 +528,14 @@
                                 <tr>
                                     <td colspan="2" class="ld-sticky-total">TOTAL ({{ number_format($totals['counsellors']) }} Counsellors)</td>
                                     <td></td>
+                                    <td></td>
                                     <td>{{ number_format($totals['leads_allocated']) }}</td>
-                                    <td>{{ number_format($totals['registration']) }}</td>
-                                    <td>{{ number_format($totals['pers']) }}</td>
-                                    <td>{{ number_format($totals['acad']) }}</td>
-                                    <td>{{ number_format($totals['docs']) }}</td>
-                                    <td>{{ number_format($totals['fee']) }}</td>
-                                    <td>{{ number_format($totals['exam_slot']) }}</td>
+                                    <td>{{ number_format($totals['registration']) }} | {{ number_format($totals['registration_contacted'] ?? 0) }}</td>
+                                    <td>{{ number_format($totals['pers']) }} | {{ number_format($totals['pers_contacted'] ?? 0) }}</td>
+                                    <td>{{ number_format($totals['acad']) }} | {{ number_format($totals['acad_contacted'] ?? 0) }}</td>
+                                    <td>{{ number_format($totals['docs']) }} | {{ number_format($totals['docs_contacted'] ?? 0) }}</td>
+                                    <td>{{ number_format($totals['fee']) }} | {{ number_format($totals['fee_contacted'] ?? 0) }}</td>
+                                    <td>{{ number_format($totals['exam_slot']) }} | {{ number_format($totals['exam_slot_contacted'] ?? 0) }}</td>
                                     <td>{{ number_format($totals['coupons_used']) }}</td>
                                 </tr>
                             </tfoot>
@@ -515,15 +558,18 @@
             <button type="button" class="ld-modal-close" onclick="closeDrilldown()" aria-label="Close">&times;</button>
         </div>
         <div class="ld-modal-filter">
-            <input type="text" id="ldModalSearch" class="ld-input" placeholder="Search by name, reg no, VSAT ID, mobile or remark..." oninput="filterModalRows()" style="min-width: 300px;">
-            <span id="ldModalCountBadge" style="font-size: 0.78rem; font-weight: 700; color: #475569;"></span>
+            <input type="text" id="ldModalSearch" class="ld-input" placeholder="Search by name, reg no, VSAT ID, mobile or remark..." oninput="filterModalRows()" style="min-width: 300px; flex: 1;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <span id="ldModalCountBadge" style="font-size: 0.78rem; font-weight: 700; color: #475569;"></span>
+                <a id="ldModalDownloadBtn" href="#" class="ld-btn ld-btn-export" style="height: 34px; font-size: 0.76rem;">Download CSV</a>
+            </div>
         </div>
         <div class="ld-modal-body">
             <table class="ld-modal-table">
                 <thead>
                     <tr>
                         <th style="width: 48px;">S.No</th>
-                        <th>Student Name</th>
+                        <th id="ldModalSecondColHeader">Student Name</th>
                         <th>Reg Number</th>
                         <th>VSAT ID</th>
                         <th>Mobile Number</th>
@@ -579,7 +625,9 @@
     })();
 
     const itemsRouteTemplate = @json(route('leads.details.items', ['empcode' => '__EMPCODE__']));
+    const itemsExportRouteTemplate = @json(route('leads.details.items.export', ['empcode' => '__EMPCODE__']));
     let modalItems = [];
+    let currentModalMetric = 'allocated';
 
     function escapeHtml(str) {
         return String(str ?? '')
@@ -590,22 +638,35 @@
             .replace(/'/g, '&#039;');
     }
 
-    function openDrilldown(empCode, fullName, metric, label) {
+    function openDrilldown(empCode, fullName, metric, label, mode = 'completed') {
+        currentModalMetric = metric;
         const backdrop = document.getElementById('ldModalBackdrop');
         const title = document.getElementById('ldModalTitle');
         const sub = document.getElementById('ldModalSub');
         const tbody = document.getElementById('ldModalTbody');
         const searchInput = document.getElementById('ldModalSearch');
         const countBadge = document.getElementById('ldModalCountBadge');
+        const downloadBtn = document.getElementById('ldModalDownloadBtn');
+        const secondColHeader = document.getElementById('ldModalSecondColHeader');
+
+        if (secondColHeader) {
+            secondColHeader.textContent = (metric === 'allocated') ? 'Allocated Time' : 'Student Name';
+        }
 
         title.textContent = fullName + ' (' + empCode + ') — ' + label;
         sub.textContent = 'Fetching student and counsellor task details...';
         searchInput.value = '';
         countBadge.textContent = '';
         tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:1.5rem; color:#64748b;">Loading...</td></tr>';
+
+        const query = '?metric=' + encodeURIComponent(metric) + '&mode=' + encodeURIComponent(mode);
+        if (downloadBtn) {
+            downloadBtn.href = itemsExportRouteTemplate.replace('__EMPCODE__', encodeURIComponent(empCode)) + query;
+        }
+
         backdrop.classList.add('open');
 
-        const url = itemsRouteTemplate.replace('__EMPCODE__', encodeURIComponent(empCode)) + '?metric=' + encodeURIComponent(metric);
+        const url = itemsRouteTemplate.replace('__EMPCODE__', encodeURIComponent(empCode)) + query;
         fetch(url, { headers: { 'Accept': 'application/json' } })
             .then(r => r.json())
             .then(data => {
@@ -629,24 +690,39 @@
         }
 
         tbody.innerHTML = list.map((item, idx) => {
-            const c = item.counsellor || {};
+            const tasks = Array.isArray(item.counsellor_tasks) && item.counsellor_tasks.length
+                ? item.counsellor_tasks
+                : [item.counsellor || {}];
+
+            const tasksHtml = tasks.map(t => `
+                <div class="ld-task-entry">
+                    <span class="ld-stage-chip">${escapeHtml(t.stage_name || '-')}</span>
+                    <div><strong>Remark:</strong> ${escapeHtml(t.remark || '-')}</div>
+                    <div style="color:#64748b; font-size:0.72rem; margin-top:0.15rem;">
+                        <strong>Call Person:</strong> ${escapeHtml(t.call_person || '-')} &bull;
+                        <strong>Call Time:</strong> ${escapeHtml(t.call_time || '-')} &bull;
+                        <strong>Duration:</strong> ${escapeHtml(t.call_duration || '-')}
+                    </div>
+                    <div style="color:#94a3b8; font-size:0.7rem;">
+                        <strong>Logged At:</strong> ${escapeHtml(t.logged_at || '-')} &bull;
+                        <strong>By:</strong> ${escapeHtml(t.logged_by || '-')}
+                    </div>
+                </div>
+            `).join('');
+
+            const secondColHtml = (currentModalMetric === 'allocated')
+                ? `<td style="font-family:'JetBrains Mono',monospace; color:#334155;">${escapeHtml(item.allocated_at || '-')}</td>`
+                : `<td style="font-weight:700; color:#0f172a;">${escapeHtml(item.name)}</td>`;
+
             return `<tr>
                 <td>${idx + 1}</td>
-                <td style="font-weight:700; color:#0f172a;">${escapeHtml(item.name)}</td>
+                ${secondColHtml}
                 <td style="font-family:'JetBrains Mono',monospace;">${escapeHtml(item.reg_no)}</td>
                 <td style="font-family:'JetBrains Mono',monospace;">${escapeHtml(item.vsat_id)}</td>
                 <td style="font-family:'JetBrains Mono',monospace;">${escapeHtml(item.mobile)}</td>
                 <td>${escapeHtml(item.program)}</td>
                 <td style="font-family:'JetBrains Mono',monospace;">${escapeHtml(item.coupon)}</td>
-                <td class="ld-remark-box">
-                    <span class="ld-stage-chip">${escapeHtml(c.stage_name || '-')}</span><br>
-                    <strong>Remark:</strong> ${escapeHtml(c.remark || '-')}<br>
-                    <span style="color:#64748b; font-size:0.72rem;">
-                        <strong>Call Person:</strong> ${escapeHtml(c.call_person || '-')} &bull;
-                        <strong>Time:</strong> ${escapeHtml(c.call_time || '-')} &bull;
-                        <strong>Duration:</strong> ${escapeHtml(c.call_duration || '-')}
-                    </span>
-                </td>
+                <td class="ld-remark-box">${tasksHtml}</td>
             </tr>`;
         }).join('');
     }
@@ -658,10 +734,10 @@
             return;
         }
         const filtered = modalItems.filter(item => {
-            const c = item.counsellor || {};
+            const tasks = Array.isArray(item.counsellor_tasks) ? item.counsellor_tasks : [item.counsellor || {}];
+            const taskText = tasks.map(t => [t.stage_name, t.remark, t.call_person, t.logged_by].join(' ')).join(' ');
             const hay = [
-                item.name, item.reg_no, item.vsat_id, item.mobile, item.program, item.coupon,
-                c.stage_name, c.remark, c.call_person
+                item.name, item.allocated_at, item.reg_no, item.vsat_id, item.mobile, item.program, item.coupon, taskText
             ].join(' ').toLowerCase();
             return hay.includes(q);
         });
