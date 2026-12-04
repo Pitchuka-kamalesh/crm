@@ -1300,13 +1300,10 @@
                             <input type="checkbox" name="referee_by[]" value="via @google search(by own)" class="referee-by-cb" {{ in_array('via @google search(by own)', $oldRefs) ? 'checked' : '' }} style="width: 16px; height: 16px; accent-color: #2563eb;" onchange="onRefereeByChange()">
                             <span>via @google search(by own)</span>
                         </label>
-                        <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.83rem; font-weight: 600; color: #334155; cursor: pointer;">
-                            <input type="checkbox" name="referee_by[]" value="via Emp vtstr" class="referee-by-cb" {{ in_array('via Emp vtstr', $oldRefs) ? 'checked' : '' }} style="width: 16px; height: 16px; accent-color: #2563eb;" onchange="onRefereeByChange()">
-                            <span>via Emp vtstr</span>
-                        </label>
+                    
                         <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.83rem; font-weight: 600; color: #334155; cursor: pointer;">
                             <input type="checkbox" name="referee_by[]" value="via Conseller / Telecaller" class="referee-by-cb" {{ in_array('via Conseller / Telecaller', $oldRefs) ? 'checked' : '' }} style="width: 16px; height: 16px; accent-color: #2563eb;" onchange="onRefereeByChange()">
-                            <span>via Conseller / Telecaller</span>
+                            <span>via Conseller / Emp vtstr</span>
                         </label>
                     </div>
                     <div id="reg-empcode-wrap" style="display: {{ (in_array('via Emp vtstr', $oldRefs) || in_array('via Conseller / Telecaller', $oldRefs)) ? 'block' : 'none' }}; margin-top: 0.65rem;">
