@@ -997,12 +997,14 @@ class DashboardsController extends Controller
                     $validationRules['pu2_percentage'] = ['nullable', 'numeric'];
                 }
 
-                if ($isPg) {
+                $phdEntryType = ($isPhd && $request->input('phd_entry_type') === 'ug') ? 'ug' : 'pg';
+
+                if ($isPg || ($isPhd && $phdEntryType === 'ug')) {
                     $validationRules['ug_college_name'] = ['required', 'string', 'max:255'];
                     $validationRules['ug_university_board'] = ['required', 'string', 'max:255'];
                 }
 
-                if ($isPhd) {
+                if ($isPhd && $phdEntryType !== 'ug') {
                     $validationRules['pg_college_name'] = ['required', 'string', 'max:255'];
                     $validationRules['pg_university_board'] = ['required', 'string', 'max:255'];
                 }
@@ -1215,8 +1217,10 @@ class DashboardsController extends Controller
                         $academicPayload['ug_current_status'] = $request->input('ug_current_status') ?: ($isPhd ? 'Completed' : 'Final Year Appeared');
                     }
 
-                    // If Degree level is PhD, save PG 1 and PG 2 details
+                    // If Degree level is PhD, save PhD entry type + PG 1 and PG 2 details
                     if ($request->input('degree_level') === 'phd' || $isPhd) {
+                        $academicPayload['phd_entry_type'] = $phdEntryType;
+
                         // Postgraduate 1
                         $pgMarksRaw = is_numeric($request->input('pg_marks')) ? (float) $request->input('pg_marks') : (is_numeric($request->input('pg_cgpa')) ? (float)$request->input('pg_cgpa') : null);
                         $pgPct = ($pgMarksRaw && $pgMarksRaw <= 10) ? round($pgMarksRaw * 9.5, 2) : (($pgMarksRaw && $pgMarksRaw > 100) ? round(($pgMarksRaw / 1000) * 100, 2) : $pgMarksRaw);
@@ -1330,16 +1334,17 @@ class DashboardsController extends Controller
                     $isPhdCandidate = $isPhd || strtolower((string)$request->input('degree_level')) === 'phd' || strtoupper((string)$crmStudent->programlevel) === 'DOCTORAL' || strtoupper((string)$crmStudent->programlevel) === 'PHD';
                     if ($isPhdCandidate) {
                         $acad = StudentAcademicDetail::where('applino', $crmStudent->applinano)->first();
+                        $isPhdFromUg = ($acad?->phd_entry_type ?? 'pg') === 'ug';
                         $pg1DocType = $acad?->pg1_doc_type ?? 'BOTH';
                         $existingUpload = StudentUpload::where('applino', $crmStudent->applinano)->first();
                         $hasCmm = !empty($existingUpload?->pg1_cmm_file_path) || $request->hasFile('docs.pg1_cmm');
                         $hasPc = !empty($existingUpload?->pg1_pc_file_path) || $request->hasFile('docs.pg1_pc');
 
-                        if (($pg1DocType === 'CMM' || $pg1DocType === 'BOTH') && !$hasCmm) {
+                        if (!$isPhdFromUg && ($pg1DocType === 'CMM' || $pg1DocType === 'BOTH') && !$hasCmm) {
                             return redirect()->route('dashboards.index', ['step' => 3])
                                 ->withErrors(['pg1_required' => 'Please upload PG 1 Consolidated Marks Memo (CMM).']);
                         }
-                        if (($pg1DocType === 'PC_OD' || $pg1DocType === 'BOTH') && !$hasPc) {
+                        if (!$isPhdFromUg && ($pg1DocType === 'PC_OD' || $pg1DocType === 'BOTH') && !$hasPc) {
                             return redirect()->route('dashboards.index', ['step' => 3])
                                 ->withErrors(['pg1_required' => 'Please upload PG 1 Provisional Certificate / Original Degree (PC/OD).']);
                         }

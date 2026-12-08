@@ -28,7 +28,7 @@
             --border-light: #cbd5e1;
             --bg-body: #f8fafc;
         }
-
+ 
         html {
             overflow-x: hidden;
             width: 100%;

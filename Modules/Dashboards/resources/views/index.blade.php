@@ -2963,6 +2963,31 @@
                                 </div>
                             </div>
 
+                            <!-- ================= Ph.D. ENTRY QUALIFICATION RADIO (Ph.D. ONLY) ================= -->
+                            @php
+                                $savedPhdEntry = $academicDetails?->phd_entry_type === 'ug' ? 'ug' : 'pg';
+                            @endphp
+                            <div class="mockup-subbox" id="sec-phd-entry-mode" style="display: {{ ($degreeLevel ?? '') === 'phd' ? 'block' : 'none' }}; margin-top: 1rem; border-color: #c4b5fd; background: #f5f3ff;">
+                                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
+                                    <div>
+                                        <h4 class="mockup-subbox-title" style="color: #5b21b6; margin: 0;">
+                                            Ph.D. Admission Entry Route <span style="color:#ef4444;">*</span>
+                                        </h4>
+                                        <div style="font-size: 0.78rem; color: #64748b; margin-top: 2px;">Select whether you are applying for Ph.D. after B.Tech / UG or after PG.</div>
+                                    </div>
+                                    <div style="display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap;">
+                                        <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.86rem; font-weight: 700; color: #1e293b; cursor: pointer;">
+                                            <input type="radio" name="phd_entry_type" id="phd_entry_pg" value="pg" {{ $savedPhdEntry === 'pg' ? 'checked' : '' }} onchange="onPhdEntryTypeChange()" style="width: 16px; height: 16px; accent-color: #6b21a8;">
+                                            <span>Ph.D. from PG</span>
+                                        </label>
+                                        <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.86rem; font-weight: 700; color: #1e293b; cursor: pointer;">
+                                            <input type="radio" name="phd_entry_type" id="phd_entry_ug" value="ug" {{ $savedPhdEntry === 'ug' ? 'checked' : '' }} onchange="onPhdEntryTypeChange()" style="width: 16px; height: 16px; accent-color: #6b21a8;">
+                                            <span>Ph.D. from B.Tech / UG</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
                             <!-- ================= SUBBOX 3: UNDERGRADUATE (B.TECH / DEGREE) ================= -->
                             <div class="mockup-subbox" id="sec-ug-details" style="display: {{ in_array($degreeLevel ?? '', ['mtech', 'phd']) ? 'block' : 'none' }}; margin-top: 1rem; border-color: #93c5fd; background: #f0f7ff;">
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.5rem;">
@@ -3066,7 +3091,8 @@
                             <div class="mockup-subbox" id="sec-pg-details" style="display: {{ ($degreeLevel ?? '') === 'phd' ? 'block' : 'none' }}; margin-top: 1rem; border-color: #d8b4fe; background: #faf5ff;">
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.5rem;">
                                     <h4 class="mockup-subbox-title" style="color: #6b21a8;">
-                                        Postgraduate 1 (PG1) Details <span style="color:#ef4444;">*</span>
+                                        Postgraduate 1 (PG1) Details <span class="req-pg" style="color:#ef4444;">*</span>
+                                        <span id="pg1-optional-badge" style="display: none; font-size: 0.75rem; font-weight: 600; color: #64748b; margin-left: 0.4rem;">(Optional for Ph.D. from B.Tech / UG)</span>
                                     </h4>
                                 </div>
 
@@ -3502,9 +3528,30 @@
                                 });
                             }
 
+                            function onPhdEntryTypeChange() {
+                                const level = document.getElementById('degree_level_input')?.value || '';
+                                const isPhdLevel = level === 'phd';
+                                const entryUg = document.getElementById('phd_entry_ug')?.checked;
+                                const pgOptional = isPhdLevel && entryUg;
+
+                                document.querySelectorAll('.req-pg').forEach(function(el) {
+                                    el.style.display = pgOptional ? 'none' : '';
+                                });
+                                const optBadge = document.getElementById('pg1-optional-badge');
+                                if (optBadge) {
+                                    optBadge.style.display = pgOptional ? 'inline' : 'none';
+                                }
+                                if (isPhdLevel) {
+                                    setFieldsRequired(pg1Fields, !entryUg);
+                                }
+                            }
+
                             function setDegreeLevel(level) {
                                 const hiddenInput = document.getElementById('degree_level_input');
                                 if (hiddenInput) hiddenInput.value = level;
+
+                                const phdEntrySec = document.getElementById('sec-phd-entry-mode');
+                                if (phdEntrySec) phdEntrySec.style.display = (level === 'phd') ? 'block' : 'none';
 
                                 const ugSec = document.getElementById('sec-ug-details');
                                 const pgSec = document.getElementById('sec-pg-details');
@@ -3555,7 +3602,7 @@
 
                                     setFieldsRequired(interFields, false);
                                     setFieldsRequired(ugFields, true);
-                                    setFieldsRequired(pg1Fields, true);
+                                    onPhdEntryTypeChange();
                                 } else {
                                     // UG (btech): 10th, Intermediate (1st year / 2nd year option). UG, PG1, PG2 hidden.
                                     if (ugSec) ugSec.style.display = 'none';
@@ -3817,7 +3864,7 @@
                                 if (isPg || isPhd) {
                                     fields = fields.concat(ugFields);
                                 }
-                                if (isPhd) {
+                                if (isPhd && !document.getElementById('phd_entry_ug')?.checked) {
                                     fields = fields.concat(pg1Fields);
                                 }
                                 return fields;
@@ -4228,7 +4275,7 @@
                                 <div class="kyc-doc-card doc-stream-item"
                                      data-doc-key="{{ $docKey }}"
                                      data-levels="{{ $docMeta['levels'] }}"
-                                     data-required="{{ $docMeta['is_required'] ? '1' : '0' }}"
+                                     data-required="{{ ($docMeta['is_required'] && !(in_array($docKey, ['pg1_cmm', 'pg1_pc'], true) && ($academicDetails?->phd_entry_type ?? 'pg') === 'ug')) ? '1' : '0' }}"
                                      id="doc-card-{{ $docKey }}"
                                      style="{{ $isLevelMatch ? 'display: flex;' : 'display: none;' }} flex-direction: column; justify-content: space-between; min-height: 155px;">
                                     <div class="kyc-doc-top">
@@ -4396,7 +4443,8 @@
                             if (form) {
                                 form.addEventListener('submit', function(e) {
                                     const lvl = document.getElementById('stage3_degree_level_input')?.value || '{{ $degreeLevel ?? "btech" }}';
-                                    if (lvl === 'phd') {
+                                    const isPhdFromUg = {{ ($academicDetails?->phd_entry_type ?? 'pg') === 'ug' ? 'true' : 'false' }};
+                                    if (lvl === 'phd' && !isPhdFromUg) {
                                         const pg1DocType = '{{ $academicDetails?->pg1_doc_type ?? "BOTH" }}';
                                         const hasCmm = Boolean({{ !empty($uploadedDocs['pg1_cmm']) ? 'true' : 'false' }}) || (document.getElementById('file-input-pg1_cmm')?.files?.length > 0);
                                         const hasPc = Boolean({{ !empty($uploadedDocs['pg1_pc']) ? 'true' : 'false' }}) || (document.getElementById('file-input-pg1_pc')?.files?.length > 0);

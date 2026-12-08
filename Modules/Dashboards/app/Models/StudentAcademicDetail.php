@@ -72,6 +72,7 @@ class StudentAcademicDetail extends Model
         'ug_current_status',
 
         // PG
+        'phd_entry_type',
         'pg_college_name',
         'pg_university_board',
         'pg_college_city',
