@@ -542,7 +542,9 @@
                                     <th style="text-align: center; white-space: nowrap;">Acad</th>
                                     <th style="text-align: center; white-space: nowrap;">Docs</th>
                                     <th style="text-align: center; white-space: nowrap;">Fee</th>
+                                    @if(!\Modules\Auth\Services\RoleService::isPhdIncharge($roleId ?? 0))
                                     <th style="text-align: center; white-space: nowrap;">Exam Slot</th>
+                                    @endif
                                     <th style="text-align: center; white-space: nowrap;">Preview</th>
                                 </tr>
                             </thead>
@@ -906,11 +908,13 @@
                                                 {!! $renderStagePill($st4Pill, $st4Text, $st4Type, $appliDisplay, 'fee', $isTrackingPage) !!}
                                             </div>
                                         </td>
+                                        @if(!\Modules\Auth\Services\RoleService::isPhdIncharge($roleId ?? 0))
                                         <td>
                                             <div style="text-align: center;">
                                                 {!! $renderStagePill($st5Pill, $st5Text, $st5Type, $appliDisplay, 'slot', $isTrackingPage) !!}
                                             </div>
                                         </td>
+                                        @endif
                                         <td>
                                             <div style="text-align: center;">
                                                 @if($appliDisplay !== 'NA')
@@ -928,7 +932,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="9" style="text-align: center; padding: 2.5rem; color: #94a3b8;">
+                                        <td colspan="{{ \Modules\Auth\Services\RoleService::isPhdIncharge($roleId ?? 0) ? 8 : 9 }}" style="text-align: center; padding: 2.5rem; color: #94a3b8;">
                                             No student records found in Register List.
                                         </td>
                                     </tr>
@@ -1038,6 +1042,7 @@
                                 return;
                             }
 
+                            const isPhdIncharge = {{ \Modules\Auth\Services\RoleService::isPhdIncharge($roleId ?? 0) ? 'true' : 'false' }};
                             const headers = [
                                 'App No',
                                 'CRM ID',
@@ -1046,7 +1051,7 @@
                                 'Academic info',
                                 'Documents',
                                 'Fee',
-                                'Exam Slot',
+                                ...(isPhdIncharge ? [] : ['Exam Slot']),
                                 'Preview'
                             ];
 
@@ -1066,7 +1071,8 @@
                             // Data rows
                             targetRows.forEach(row => {
                                 const cells = row.querySelectorAll('td');
-                                if (cells.length < 9) return;
+                                const minCols = isPhdIncharge ? 8 : 9;
+                                if (cells.length < minCols) return;
 
                                 const appliNo = (cells[0].querySelector('strong')?.textContent || cells[0].textContent || '').trim();
                                 const crmId = (cells[1].textContent || '').trim();
@@ -1075,8 +1081,8 @@
                                 const academic = (cells[4].textContent || '').trim();
                                 const docs = (cells[5].textContent || '').trim();
                                 const fee = (cells[6].textContent || '').trim();
-                                const slot = (cells[7].textContent || '').trim();
-                                const preview = (cells[8].textContent || '').trim().replace(/\s+/g, ' ');
+                                const slot = isPhdIncharge ? '' : (cells[7].textContent || '').trim();
+                                const preview = (cells[isPhdIncharge ? 7 : 8].textContent || '').trim().replace(/\s+/g, ' ');
 
                                 const rowData = [
                                     '"' + appliNo.replace(/"/g, '""') + '"',
@@ -1086,7 +1092,7 @@
                                     '"' + academic.replace(/"/g, '""') + '"',
                                     '"' + docs.replace(/"/g, '""') + '"',
                                     '"' + fee.replace(/"/g, '""') + '"',
-                                    '"' + slot.replace(/"/g, '""') + '"',
+                                    ...(isPhdIncharge ? [] : ['"' + slot.replace(/"/g, '""') + '"']),
                                     '"' + preview.replace(/"/g, '""') + '"'
                                 ];
 

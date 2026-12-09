@@ -6046,9 +6046,19 @@
                                     <span style="font-size:0.8rem; color:#475569;">Application No: <strong>#{{ $appNo }}</strong> &bull; Candidate: <strong>{{ $displayName }}</strong></span>
                                 </div>
                             </div>
-                            <span class="meta-badge {{ $isStage7Done ? 'meta-badge-success' : 'meta-badge-info' }}" style="font-size:0.85rem; padding:0.4rem 0.85rem;">
-                                {{ $crmStudent?->std_status ?: 'Provisional Admission Registered' }}
-                            </span>
+                            <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                                @if($isPhd)
+                                    <a href="{{ asset('syllabus/phd-syllabus.pdf') }}" target="_blank" style="display:inline-flex; align-items:center; gap:0.35rem; background:#ffffff; color:#1e3a8a; border:1.5px solid #93c5fd; text-decoration:none; font-size:0.8rem; font-weight:700; padding:0.38rem 0.78rem; border-radius:999px;">
+                                        <span>📄 View Syllabus</span>
+                                    </a>
+                                    <a href="{{ asset('syllabus/phd-syllabus.pdf') }}" download="PhD_Syllabus.pdf" style="display:inline-flex; align-items:center; gap:0.35rem; background:#1e3a8a; color:#ffffff; border:1.5px solid #1e3a8a; text-decoration:none; font-size:0.8rem; font-weight:700; padding:0.38rem 0.78rem; border-radius:999px;">
+                                        <span>📥 Download Syllabus</span>
+                                    </a>
+                                @endif
+                                <span class="meta-badge {{ $isStage7Done ? 'meta-badge-success' : 'meta-badge-info' }}" style="font-size:0.85rem; padding:0.4rem 0.85rem;">
+                                    {{ $crmStudent?->std_status ?: 'Provisional Admission Registered' }}
+                                </span>
+                            </div>
                         </div>
 
                         <!-- Dynamic Metrics Grid from Database -->
