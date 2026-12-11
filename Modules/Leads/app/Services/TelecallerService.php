@@ -554,7 +554,7 @@ class TelecallerService
      * strictly enforcing the maximum 10,000 (10K) lead bucket capacity per telecaller.
      * Resumes from where the previous allocation stopped and skips full buckets.
      */
-    public static function autoAllocateRoundRobin(int $count, ?string $logUser = null, ?string $ipAddress = null): array
+    public static function autoAllocateRoundRobin(int $count, ?string $logUser = null, ?string $ipAddress = null, ?int $minWaitMinutes = null): array
     {
         @ini_set('max_execution_time', '300');
         @set_time_limit(300);
@@ -585,10 +585,16 @@ class TelecallerService
         $eligibleTelecallers = $telecallers;
         $numEligible = $eligibleTelecallers->count();
 
-        // Count available unallocated leads in crm.leads
-        $availableLeadsCount = Lead::where(function ($q) {
+        $cutoff = ($minWaitMinutes !== null && $minWaitMinutes > 0) ? now()->subMinutes($minWaitMinutes) : null;
+
+        // Count available unallocated leads in crm.leads (respecting waiting period if set)
+        $availableLeadsQuery = Lead::where(function ($q) {
             $q->whereNull('empcode')->orWhere('empcode', '0');
-        })->count();
+        });
+        if ($cutoff !== null) {
+            $availableLeadsQuery->where('log_timestamp', '<=', $cutoff);
+        }
+        $availableLeadsCount = $availableLeadsQuery->count();
 
         if ($availableLeadsCount <= 0) {
             return [
@@ -657,11 +663,14 @@ class TelecallerService
 
                 $currMax = (int) DB::table('crm.telecaller_leads')->where('empcode', $targetEmpCode)->max('leadcount');
 
+                $waitCondition = $cutoff !== null ? "AND log_timestamp <= :cutoff" : "";
+
                 $sql = "
                     WITH unallocated AS (
                         SELECT phoneno, COALESCE(NULLIF(applino, '0'), '0') as applino
                         FROM crm.leads
-                        WHERE empcode IS NULL OR empcode = '0'
+                        WHERE (empcode IS NULL OR empcode = '0')
+                        {$waitCondition}
                         ORDER BY log_timestamp DESC NULLS LAST
                         LIMIT " . (int)$countForThis . "
                         FOR UPDATE SKIP LOCKED
@@ -705,7 +714,7 @@ class TelecallerService
                     FROM inserted;
                 ";
 
-                $res = DB::selectOne($sql, [
+                $params = [
                     'emp1' => $targetEmpCode,
                     'now1' => $now,
                     'user1' => $logUser,
@@ -715,7 +724,12 @@ class TelecallerService
                     'user2' => $logUser,
                     'ip' => $ipAddress,
                     'now3' => $now,
-                ]);
+                ];
+                if ($cutoff !== null) {
+                    $params['cutoff'] = $cutoff;
+                }
+
+                $res = DB::selectOne($sql, $params);
 
                 $actualAllocated = (int) ($res->total_allocated ?? 0);
                 if ($actualAllocated > 0) {

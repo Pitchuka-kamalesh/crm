@@ -4836,10 +4836,13 @@
             updateTelecallerBucketMeter();
         }
 
-        // Automatic 15-minute loop (900,000 ms): checks and distributes incoming leads across telecallers sequentially
+        // Auto-allocation is handled strictly on the server schedule (leads:auto-allocate).
+        // Refresh table/metrics every 60s without triggering duplicate browser-side allocation.
         setInterval(() => {
-            triggerAutoQueueCheck();
-        }, 900000);
+            if (typeof fetchLeadsTable === 'function') {
+                fetchLeadsTable(currentPage, false);
+            }
+        }, 60000);
     });
 
     // ===== CUSTOM DROPDOWN LOGIC (Replaces OS Browser Dropdown) =====
