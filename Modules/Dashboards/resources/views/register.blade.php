@@ -1307,23 +1307,13 @@
                         </label>
                     </div>
                     <div id="reg-empcode-wrap" style="display: {{ (in_array('via Emp vtstr', $oldRefs) || in_array('via Conseller / Telecaller', $oldRefs)) ? 'block' : 'none' }}; margin-top: 0.65rem;">
-                        <div style="display: flex; gap: 0.5rem; align-items: center;">
-                            <input type="text"
-                                   name="referee_empcode"
-                                   id="reg_referee_empcode"
-                                   value="{{ old('referee_empcode') }}"
-                                   placeholder="Enter Employee / Counseller Code"
-                                   class="input-text-field"
-                                   style="flex: 1;"
-                                   oninput="resetEmpValidation()"
-                                   onblur="verifyRefereeEmployeeCode()">
-                            <button type="button"
-                                    onclick="verifyRefereeEmployeeCode()"
-                                    style="height: 44px; padding: 0 0.9rem; border-radius: 0.65rem; border: 1px solid #cbd5e1; background: #0f172a; color: #ffffff; font-size: 0.8rem; font-weight: 700; cursor: pointer; white-space: nowrap;">
-                                Verify
-                            </button>
-                        </div>
-                        <div id="reg-empcode-status" style="margin-top: 0.35rem; font-size: 0.78rem; font-weight: 600;"></div>
+                        <input type="text"
+                               name="referee_empcode"
+                               id="reg_referee_empcode"
+                               value="{{ old('referee_empcode') }}"
+                               placeholder="Enter Employee / Counseller Code"
+                               class="input-text-field"
+                               style="width: 100%;">
                     </div>
                 </div>
 
@@ -1684,16 +1674,6 @@
             }
         });
 
-        window.__refereeEmpVerifiedKey = null;
-        window.__refereeEmpErrorMsg = '';
-
-        function resetEmpValidation() {
-            window.__refereeEmpVerifiedKey = null;
-            window.__refereeEmpErrorMsg = '';
-            const statusEl = document.getElementById('reg-empcode-status');
-            if (statusEl) statusEl.textContent = '';
-        }
-
         function onRefereeByChange() {
             const checked = Array.from(document.querySelectorAll('.referee-by-cb:checked')).map(el => el.value);
             const wrap = document.getElementById('reg-empcode-wrap');
@@ -1702,64 +1682,6 @@
             if (!needsCode) {
                 const inp = document.getElementById('reg_referee_empcode');
                 if (inp) inp.value = '';
-            }
-            resetEmpValidation();
-        }
-
-        async function verifyRefereeEmployeeCode() {
-            const checked = Array.from(document.querySelectorAll('.referee-by-cb:checked')).map(el => el.value);
-            const needsCounseller = checked.includes('via Conseller / Telecaller');
-            const needsEmployee = checked.includes('via Emp vtstr');
-            if (!needsCounseller && !needsEmployee) return true;
-
-            const empInput = document.getElementById('reg_referee_empcode');
-            const statusEl = document.getElementById('reg-empcode-status');
-            const code = (empInput?.value || '').trim();
-            const mode = needsCounseller ? 'counseller' : 'employee';
-
-            if (!code) {
-                window.__refereeEmpVerifiedKey = null;
-                window.__refereeEmpErrorMsg = 'Please enter an Employee / Counseller Code.';
-                if (statusEl) {
-                    statusEl.style.color = '#dc2626';
-                    statusEl.textContent = window.__refereeEmpErrorMsg;
-                }
-                return false;
-            }
-
-            if (statusEl) {
-                statusEl.style.color = '#475569';
-                statusEl.textContent = 'Validating employee code...';
-            }
-
-            try {
-                const url = '{{ route("api.employees.validate") }}?code=' + encodeURIComponent(code) + '&mode=' + encodeURIComponent(mode);
-                const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-                const data = await res.json();
-                if (data && data.valid) {
-                    window.__refereeEmpVerifiedKey = mode + ':' + code;
-                    window.__refereeEmpErrorMsg = '';
-                    if (statusEl) {
-                        statusEl.style.color = '#15803d';
-                        statusEl.textContent = data.message || ('Verified: ' + (data.full_name || code));
-                    }
-                    return true;
-                }
-                window.__refereeEmpVerifiedKey = null;
-                window.__refereeEmpErrorMsg = (data && data.message) ? data.message : 'Employee code not found.';
-                if (statusEl) {
-                    statusEl.style.color = '#b45309';
-                    statusEl.textContent = window.__refereeEmpErrorMsg + ' (You can still register; lead will go to auto-allocation.)';
-                }
-                return false;
-            } catch (err) {
-                window.__refereeEmpVerifiedKey = null;
-                window.__refereeEmpErrorMsg = 'Unable to verify employee code right now.';
-                if (statusEl) {
-                    statusEl.style.color = '#dc2626';
-                    statusEl.textContent = window.__refereeEmpErrorMsg;
-                }
-                return false;
             }
         }
 

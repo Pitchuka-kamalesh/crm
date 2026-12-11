@@ -7,6 +7,7 @@ use Modules\Crm\Http\Controllers\TelecallerKpiController;
 use Modules\Crm\Http\Controllers\LeadsKpiController;
 use Modules\Crm\Http\Controllers\DiscountCouponController;
 use Modules\Crm\Http\Controllers\ErrorKpiController;
+use Modules\Crm\Http\Controllers\ExamSlotsController;
 
 Route::middleware(['auth', 'role:1,2,3,7'])->group(function () {
     // CRM Navigation & Enquiries
@@ -46,4 +47,11 @@ Route::middleware(['auth', 'role:1,2,3,7'])->group(function () {
     Route::get('/kpi/errors', [ErrorKpiController::class, 'index'])->name('kpi.errors');
     Route::get('/kpi/errors/export', [ErrorKpiController::class, 'export'])->name('kpi.errors.export');
     Route::post('/kpi/errors/clear', [ErrorKpiController::class, 'clearLogs'])->name('kpi.errors.clear');
+});
+
+// Exam Slots Calendar View (/exam/Emp-slots)
+Route::middleware(['auth', 'role:1,2,3,4,6,7'])->group(function () {
+    Route::get('/exam/Emp-slots', [ExamSlotsController::class, 'index'])->name('exam.empslots');
+    Route::get('/exam/emp-slots', [ExamSlotsController::class, 'index']);
+    Route::post('/exam/Emp-slots/save', [ExamSlotsController::class, 'saveSlot'])->name('exam.empslots.save');
 });
