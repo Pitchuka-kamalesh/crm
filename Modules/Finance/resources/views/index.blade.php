@@ -285,10 +285,10 @@
                     <table class="crm-table" id="financeTable">
                         <thead>
                             <tr>
-                                <th style="white-space: nowrap;">Receipt / Ref No</th>
+                                <th style="white-space: nowrap;">Payu Txn-ID</th>
                                 <th style="white-space: nowrap;">Student Name</th>
                                 <th style="white-space: nowrap;">Application #</th>
-                                <th style="white-space: nowrap;">Fee Component</th>
+                                <th style="white-space: nowrap;">Paid</th>
                                 <th style="white-space: nowrap;">Program / Branch</th>
                                 <th style="white-space: nowrap;">Amount Paid</th>
                                 <th style="white-space: nowrap;">Payment Mode</th>
@@ -316,9 +316,7 @@
                                         ?? $payRecord?->txnpayuid 
                                         ?? 'REC-VERIFIED';
 
-                                    $feeComponent = ($paidAmt >= 10000) 
-                                        ? 'Admission & Seat Confirmation Deposit' 
-                                        : 'Application & Registration Fee';
+                                    $feeComponent = '✅';
 
                                     $paymentMode = $payRecord?->paytype ?? $receiptRecord?->paytype ?? 'Online Gateway (PayU)';
                                     
@@ -336,17 +334,14 @@
                                             $txnDateFormatted = (string)$txnDateRaw;
                                         }
                                     }
-
-                                    $programName = data_get($student, 'branch.branch_long_name')
-                                        ?? data_get($student, 'branch.branch_short_name')
-                                        ?? data_get($student, 'program.program_long_name')
-                                        ?? 'B.Tech Program';
+$programName = (data_get($student, 'program.program_short_name') ?? 'B.Tech Program') 
+    . (data_get($student, 'branch.branch_short_name') ? ' - ' . data_get($student, 'branch.branch_short_name') : '');
 
                                     $studentPhone = data_get($student, 'phoneno') ?: (data_get($student, 'mobile') ?: data_get($student, 'phone'));
                                 @endphp
                                 <tr class="finance-row">
                                     <td style="white-space: nowrap;">
-                                        <code style="font-size: 0.82rem; background: #f8fafc; padding: 0.3rem 0.65rem; border-radius: 6px; border: 1px solid #e2e8f0; color: #0f172a; white-space: nowrap; word-break: keep-all; display: inline-block; font-family: 'JetBrains Mono', monospace;">{{ $receiptNo }}</code>
+                                        <code style="font-size: 0.82rem; background: #f8fafc; padding: 0.3rem 0.65rem; border-radius: 6px; border: 1px solid #e2e8f0; color: #0f172a; white-space: nowrap; word-break: keep-all; display: inline-block; font-family: 'JetBrains Mono', monospace;">{{ $payRecord?->txnpayuid  }}</code>
                                     </td>
                                     <td style="white-space: nowrap;">
                                         <div style="font-weight: 700; color: #1e293b;">{{ $name }}</div>
@@ -397,6 +392,8 @@
                     </table>
                 </div>
             </div>
+
+
         </main>
     </div>
 </div>

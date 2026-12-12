@@ -5,7 +5,6 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Auth\Middleware\Authenticate;
 
 use Modules\Auth\Http\Middleware\CheckRole;
 use App\Http\Controllers\PayUController;
@@ -15,19 +14,15 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
-        health: '/up'
+        health: '/up',
 
-        // then: function () {
-        //     Route::post('/payu/response', [
-        //         PayUController::class,
-        //         'handleResponse'
-        //     ])
-        //     ->withoutMiddleware([
-        //         Authenticate::class,
-        //         CheckRole::class,
-        //     ])
-        //     ->name('payu.response');
-        // },
+        // UNCOMMENT AND USE THIS BLOCK FOR EXTERNAL CALLBACKS
+        then: function () {
+            Route::post('/payu/response', [PayUController::class, 'handleResponse'])
+                ->name('payu.response');
+            // No need to use ->withoutMiddleware() here because 
+            // this block doesn't use the 'web' middleware group by default.
+        },
     )
 
     ->withMiddleware(function (Middleware $middleware): void {
@@ -37,7 +32,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => CheckRole::class,
         ]);
 
-        // Exclude external payment callback from CSRF
+        // Optional: If you still get a 419 error, keep this.
+        // It ensures that even if the route is hit through the web group, CSRF is ignored.
         $middleware->validateCsrfTokens(except: [
             'payu/response',
         ]);
@@ -49,26 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \Modules\Crm\Services\ErrorMonitoringService::recordException($e);
         });
 
-        // Gracefully handle CSRF token mismatch & session expiration
-        $exceptions->render(function (\Illuminate\Session\TokenMismatchException $e, Request $request) {
-            if ($request->expectsJson() || $request->is('api/*') || $request->is('*/autosave')) {
-                return response()->json([
-                    'message' => 'Your session has expired. Please refresh the page.',
-                    'csrf_token' => csrf_token(),
-                ], 419);
-            }
-
-            return redirect()->back()
-                ->withInput($request->except(['_token', 'password', 'pwd']))
-                ->with('error', 'Your session expired due to inactivity. Please try again.');
-        });
-
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) =>
-                $request->is('api/*') ||
-                $request->expectsJson(),
+            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
-
-    })
-
-    ->create();
+    })->create();

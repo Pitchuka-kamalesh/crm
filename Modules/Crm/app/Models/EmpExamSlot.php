@@ -20,5 +20,10 @@ class EmpExamSlot extends Model
         'ph5',
         'd1',
         'd2',
+        'examcode',
+        'resumecode',
+        'loguserid',
+        'logdatetime',
+        'ipaddress',
     ];
 }

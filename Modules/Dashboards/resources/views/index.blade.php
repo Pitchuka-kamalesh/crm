@@ -147,17 +147,6 @@
             justify-content: center;
         }
 
-        html {
-            box-sizing: border-box;
-            max-width: 100%;
-            overflow-x: hidden;
-            width: 100%;
-        }
-
-        *, *:before, *:after {
-            box-sizing: inherit;
-        }
-
         body {
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background: var(--bg-page);
@@ -167,13 +156,6 @@
             flex-direction: column;
             line-height: 1.5;
             position: relative;
-            max-width: 100vw;
-            overflow-x: hidden;
-            width: 100%;
-        }
-
-        .brand-mobile-id {
-            display: none;
         }
 
         /* Subtle brand watermark background layer */
@@ -1224,133 +1206,78 @@
             align-items: center;
         }
 
-        @media (max-width: 768px) {
-            html, body {
-                max-width: 100vw !important;
-                overflow-x: hidden !important;
-            }
-            .watermark-bg {
-                display: none !important;
-            }
+        @media (max-width: 640px) {
             .stage-form-wrapper {
                 padding: 0.65rem 0.5rem !important;
             }
             .dash-container {
                 padding: 0.5rem 0.5rem 2rem !important;
                 gap: 0.5rem;
-                max-width: 100vw !important;
-                box-sizing: border-box !important;
-                overflow-x: hidden !important;
             }
             .dash-nav {
                 position: sticky;
                 top: 0;
                 box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
-                width: 100% !important;
-                max-width: 100vw !important;
-                overflow-x: hidden !important;
             }
             .nav-inner {
-                padding: 0.45rem 0.65rem !important;
+                padding: 0.6rem 0.75rem !important;
                 height: auto !important;
-                min-height: 52px !important;
-                width: 100% !important;
-                max-width: 100% !important;
-                box-sizing: border-box !important;
+                min-height: 60px !important;
             }
             .brand-cluster {
-                gap: 0.4rem !important;
-                min-width: 0 !important;
-                flex-shrink: 1 !important;
+                gap: 0.45rem !important;
             }
             .brand-logo-img {
-                width: 32px !important;
-                height: 32px !important;
+                width: 34px !important;
+                height: 34px !important;
                 flex-shrink: 0 !important;
             }
-            .brand-title-wrap {
-                min-width: 0 !important;
-                line-height: 1.15 !important;
-            }
             .brand-name-main {
-                font-size: 0.95rem !important;
+                font-size: 0.98rem !important;
                 font-weight: 800 !important;
                 white-space: nowrap !important;
-                letter-spacing: -0.02em !important;
             }
             .brand-tag {
-                display: none !important; /* Hide V-SAT badge on mobile so VIGNAN'S + CRM ID fits cleanly on left */
+                font-size: 0.62rem !important;
+                padding: 0.1rem 0.4rem !important;
+                white-space: nowrap !important;
             }
             .brand-accred-sub {
                 display: none !important;
             }
-            .brand-mobile-id {
-                display: block !important;
-                font-size: 0.7rem !important;
-                font-weight: 700 !important;
-                color: #2563eb !important;
-                letter-spacing: 0.01em !important;
-                margin-top: 1px !important;
-                white-space: nowrap !important;
-            }
             .user-nav-cluster {
                 gap: 0.4rem !important;
-                flex-shrink: 0 !important;
-                margin-left: auto !important;
-            }
-            .user-info-text {
-                text-align: right !important;
             }
             .user-name-title {
-                max-width: 80px !important;
+                max-width: 90px !important;
                 white-space: nowrap !important;
                 overflow: hidden !important;
                 text-overflow: ellipsis !important;
-                font-size: 0.78rem !important;
+                font-size: 0.8rem !important;
                 font-weight: 700 !important;
             }
             .user-meta-sub {
-                display: none !important; /* Moved under VIGNAN'S on mobile */
+                font-size: 0.64rem !important;
+                font-weight: 600 !important;
+                white-space: nowrap !important;
             }
             .user-avatar-circle {
-                width: 30px !important;
-                height: 30px !important;
-                font-size: 0.75rem !important;
+                width: 32px !important;
+                height: 32px !important;
+                font-size: 0.8rem !important;
                 flex-shrink: 0 !important;
             }
             .btn-nav-action {
-                padding: 0.28rem 0.48rem !important;
+                padding: 0.3rem 0.45rem !important;
                 font-size: 0.72rem !important;
                 flex-shrink: 0 !important;
-            }
-            .btn-signout {
-                background: #fef2f2 !important;
-                color: #dc2626 !important;
-                border: 1px solid #fee2e2 !important;
-                border-radius: 8px !important;
-                display: inline-flex !important;
-                align-items: center !important;
-                justify-content: center !important;
-                gap: 0.25rem !important;
-                padding: 0.3rem 0.55rem !important;
-                font-size: 0.72rem !important;
-                font-weight: 700 !important;
-                flex-shrink: 0 !important;
-            }
-            .btn-signout:hover {
-                background: #fee2e2 !important;
-                color: #b91c1c !important;
             }
             .btn-signout svg {
-                width: 13px !important;
-                height: 13px !important;
-                stroke: currentColor !important;
-                display: block !important;
+                width: 15px !important;
+                height: 15px !important;
             }
             .btn-signout span {
-                display: inline-block !important;
-                font-size: 0.72rem !important;
-                font-weight: 700 !important;
+                display: none;
             }
 
             .welcome-hero {
@@ -1905,7 +1832,7 @@
             }
         }
 
-        @media (max-width: 768px) {
+        @media (max-width: 640px) {
             .mockup-field-row-2 {
                 grid-template-columns: 1fr;
             }
@@ -2259,9 +2186,6 @@
                         <span class="brand-tag">V-SAT 2027 Portal</span>
                     </div>
                     <span class="brand-accred-sub">DEEMED TO BE UNIVERSITY &bull; NAAC A+</span>
-                    @if($appNo)
-                        <span class="brand-mobile-id">ID: #{{ $appNo }}</span>
-                    @endif
                 </div>
             </a>
 
@@ -2308,14 +2232,11 @@
                     </h1>
                     <span class="welcome-pill">
                         <span class="welcome-dot"></span>
-                        <span>Academic Year 2027</span>
+                         <span> For any admission-related queries, please contact: Office: +91 863 2344700 | Mobile: 7799 427 427</span>
                     </span>
                 </div>
                 <p class="welcome-subtitle">
                     {{ $programName ?: 'B.Tech - Bachelor of Technology' }} @if($branchName)({{ $branchName }})@endif &bull; {{ $campusName ?: 'Vadlamudi Campus' }}
-                </p>
-                <p style="font-size: 0.78rem; color: #64748b; margin: 3px 0 0 0; line-height: 1.35;">
-                    info@vignan.ac.in &bull; 0863-2344700 / 701
                 </p>
             </div>
 
@@ -2511,7 +2432,9 @@
                                             <input type="radio" name="category" value="ST" {{ ($personalInfo?->caste_category === 'ST') ? 'checked' : '' }} required>
                                             <span>ST</span>
                                         </label>
-                                    </div>
+                                    
+                                    
+                                                                        </div>
                                 </div>
                             </div>
 
@@ -2519,14 +2442,22 @@
                             <div class="mockup-subbox" style="margin-top: 1.25rem;">
                                 <h4 class="mockup-subbox-title">Address</h4>
                                 <div class="mockup-field-row-3">
+
+
+
+
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Country: <span style="color:#ef4444;">*</span></label>
                                         <select name="country" id="geo-country-select" class="mockup-select" onchange="onCountryChange(this.value)" required>
                                             @foreach($countries as $c)
-                                                @php
+                                               
+                                            
+                                            @php
                                                     $targetCountry = $personalInfo?->country ?: ($defaultCountry ?? 'India');
                                                     $isCountrySel = ($targetCountry == $c->country_name || $targetCountry == $c->country_id);
                                                 @endphp
+
+                                                
                                                 <option value="{{ $c->country_id }}" data-name="{{ $c->country_name }}" {{ $isCountrySel ? 'selected' : '' }}>
                                                     {{ $c->country_name }}
                                                 </option>
@@ -2546,6 +2477,8 @@
                                                     {{ $s->state_name }}
                                                 </option>
                                             @endforeach
+
+
                                         </select>
                                     </div>
                                     <div class="mockup-field-group">
@@ -2593,7 +2526,9 @@
                                         <span class="btn-label-mobile">Save &amp; Proceed to Stage 2 &rarr;</span>
                                     </button>
                                 @endif
-                            </div>
+                           
+                           
+                                                    </div>
                         </form>
 
                         <script>
@@ -2601,12 +2536,10 @@
                             const allDistrictsData = @json($districts);
 
                             function onCountryChange(countryId) {
-                                const stateSelect = document.getElementById('geo-state-select');
-                                if (!stateSelect) return;
-                                const currentSelectedState = stateSelect.value;
-                                stateSelect.innerHTML = '<option value="">-- Select State --</option>';
-                                allStatesData.forEach(function(s) {
-                                    if (!countryId || s.country_id == countryId) {
+
+
+
+
                                         const opt = document.createElement('option');
                                         opt.value = s.state_id;
                                         opt.textContent = s.state_name;
@@ -2959,7 +2892,7 @@
                                         <label class="mockup-label">Percentage (%): <span class="req-inter" style="color:#ef4444;">*</span> <span id="span-pu2-cutoff" style="font-size:0.75rem; font-weight:700; color:#dc2626; {{ in_array($degreeLevel ?? '', ['mtech', 'phd']) ? 'display:none;' : '' }}">(&ge; 60%)</span></label>
                                         <input type="number" step="0.01" name="pu2_percentage" id="pu2_percentage" class="mockup-input" value="{{ $academicDetails?->pu2_percentage }}" placeholder="e.g. 96.20" readonly style="background-color: #f1f5f9; cursor: not-allowed; color: #0f172a; font-weight: 700;">
                                         <div id="pu2_pct_warning" style="display: none; font-size: 0.72rem; color: #dc2626; font-weight: 700; margin-top: 3px;">⚠️ 12th percentage must be at least 60% to proceed.</div>
-                                    </div>
+                                                                        </div>
                                 </div>
                             </div>
 
@@ -2992,6 +2925,7 @@
                             <div class="mockup-subbox" id="sec-ug-details" style="display: {{ in_array($degreeLevel ?? '', ['mtech', 'phd']) ? 'block' : 'none' }}; margin-top: 1rem; border-color: #93c5fd; background: #f0f7ff;">
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.5rem;">
                                     <h4 class="mockup-subbox-title" style="color: #1e3a8a;">Undergraduate (UG / B.Tech / Degree) Details</h4>
+
                                 </div>
 
                                 <!-- Row 1: College Name / Institute Name & Board (2 Columns) -->
@@ -3087,7 +3021,7 @@
                                 </div>
                             </div>
 
-                            <!-- ================= SUBBOX 4: POSTGRADUATE 1 (PHD ONLY) ================= -->
+                                                     <!-- ================= SUBBOX 4: POSTGRADUATE 1 (PHD ONLY) ================= -->
                             <div class="mockup-subbox" id="sec-pg-details" style="display: {{ ($degreeLevel ?? '') === 'phd' ? 'block' : 'none' }}; margin-top: 1rem; border-color: #d8b4fe; background: #faf5ff;">
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.5rem;">
                                     <h4 class="mockup-subbox-title" style="color: #6b21a8;">
@@ -3097,6 +3031,7 @@
                                 </div>
 
                                 <!-- Row 1: College Name / Institute Name & Board (2 Columns) -->
+
                                 <div class="mockup-field-row-2">
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">College Name / Institute Name: <span class="req-pg" style="color:#ef4444;">*</span></label>
@@ -3524,7 +3459,7 @@
                                                 el.setCustomValidity('');
                                             }
                                         }
-                                    }
+                                                                   }
                                 });
                             }
 
@@ -3557,6 +3492,7 @@
                                 const pgSec = document.getElementById('sec-pg-details');
                                 const pg2Sec = document.getElementById('sec-pg2-details');
                                 const firstYearRadioWrapper = document.getElementById('radio-wrapper-first-year');
+
                                 const firstYearRadio = document.getElementById('radio-subset-first-year');
                                 const secondYearRadio = document.getElementById('radio-subset-second-year');
                                 const optUgFinalYear = document.getElementById('opt-ug-final-year');
@@ -3598,7 +3534,7 @@
                                     if (optUgFinalYear) optUgFinalYear.style.display = 'none';
                                     const ugStatusSel = document.getElementById('ug_current_status');
                                     if (ugStatusSel && ugStatusSel.value === 'Final Year') ugStatusSel.value = 'Completed';
-                                    if (spanCutoff) spanCutoff.style.display = 'none';
+                                                                    if (spanCutoff) spanCutoff.style.display = 'none';
 
                                     setFieldsRequired(interFields, false);
                                     setFieldsRequired(ugFields, true);
@@ -3607,6 +3543,7 @@
                                     // UG (btech): 10th, Intermediate (1st year / 2nd year option). UG, PG1, PG2 hidden.
                                     if (ugSec) ugSec.style.display = 'none';
                                     if (pgSec) pgSec.style.display = 'none';
+
                                     if (pg2Sec) pg2Sec.style.display = 'none';
                                     if (firstYearRadioWrapper) firstYearRadioWrapper.style.removeProperty('display');
                                     if (firstYearRadio) {
@@ -3860,7 +3797,7 @@
                                 let fields = [];
                                 if (isUg || isPg) {
                                     fields = fields.concat(interFields);
-                                }
+                              }
                                 if (isPg || isPhd) {
                                     fields = fields.concat(ugFields);
                                 }
@@ -4207,7 +4144,7 @@
                                 'icon' => '💼',
                                 'title' => 'Work Experience Letter / Certificate',
                                 'sub' => 'Service certificate or work experience letter (Optional)',
-                                'levels' => 'mtech phd',
+                                'levels' => 'phd',
                                 'is_common' => false,
                                 'is_required' => false,
                             ],
@@ -4271,7 +4208,7 @@
                                             $isLevelMatch = false;
                                         }
                                     }
-                                @endphp
+                                 @endphp
                                 <div class="kyc-doc-card doc-stream-item"
                                      data-doc-key="{{ $docKey }}"
                                      data-levels="{{ $docMeta['levels'] }}"
@@ -4301,25 +4238,31 @@
                                     <div>
                                         <h4 class="kyc-doc-title">
                                             {{ $docMeta['title'] }}
-                                            @if($docMeta['is_required'] || !empty($docMeta['is_pg1_group']))
+                                           
+                                                                                      @if($docMeta['is_required'] || !empty($docMeta['is_pg1_group']))
                                                 <span style="color: #dc2626;" title="Mandatory field">*</span>
                                             @endif
                                         </h4>
                                         <p class="kyc-doc-sub">
                                             {{ $docMeta['sub'] }}
                                             @if($docKey === 'photo')
-                                                <span style="display:block; color:#1d4ed8; font-weight:700; margin-top:2px;">Allowed: PNG, JPG, JPEG, WEBP, GIF &bull; Max 200 KB</span>
+                                                <span style="display:block; color:#1d4ed8; font-weight:700; margin-top:2px;">Allowed: PNG, JPG, JPEG, WEBP; Max 200 KB</span>
                                             @endif
                                         </p>
                                     </div>
                                     @if($docFile)
                                         <div style="font-size:0.8rem; color:#059669; font-weight:700; display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.4rem; background: #ecfdf5; padding: 0.4rem 0.6rem; border-radius: 6px; border: 1px solid #a7f3d0;">
                                             <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📄 {{ $docFile['filename'] }}</span>
+ 
+              
+
                                             <a href="{{ $docFile['url'] }}" target="_blank" style="color:#1d4ed8; text-decoration:underline; flex-shrink:0;">View / Download</a>
                                         </div>
                                     @endif
                                     @if(!$isPaid)
-                                        <div id="file-feedback-{{ $docKey }}" style="display: none; font-size: 0.74rem; font-weight: 700; color: #15803d; margin-bottom: 0.35rem;"></div>
+                                        
+                                    
+                                                                           <div id="file-feedback-{{ $docKey }}" style="display: none; font-size: 0.74rem; font-weight: 700; color: #15803d; margin-bottom: 0.35rem;"></div>
                                         <input type="file"
                                                name="docs[{{ $docKey }}]"
                                                id="file-input-{{ $docKey }}"
@@ -4328,6 +4271,9 @@
                                                style="padding:0.4rem; font-size:0.75rem;"
                                                onchange="handleDocFileChange(this, '{{ $docKey }}')">
                                     @elseif(!$docFile)
+
+
+
                                         <div style="font-size: 0.76rem; color: #94a3b8; font-style: italic; margin-top: 0.25rem;">
                                             No document uploaded
                                         </div>
@@ -4400,15 +4346,16 @@
                                 return;
                             }
 
-                            const file = input.files[0];
+                           
+                           const file = input.files[0];
                             const isPhoto = key === 'photo';
-                            const allowed = isPhoto ? ['png', 'jpg', 'jpeg', 'webp', 'gif'] : ['pdf', 'jpg', 'jpeg', 'png'];
+                            const allowed = isPhoto ? ['png', 'jpg', 'jpeg', 'webp'] : ['pdf', 'jpg', 'jpeg', 'png'];
                             const ext = file.name.split('.').pop().toLowerCase();
                             const maxSize = isPhoto ? (200 * 1024) : (5 * 1024 * 1024); // 200KB for photo, 5MB for other docs
 
                             if (!allowed.includes(ext)) {
                                 alert(isPhoto
-                                    ? 'Invalid photo format. Please upload a PNG, JPG, JPEG, WEBP, or GIF image.'
+                                    ? 'Invalid photo format. Please upload a PNG, JPG, JPEG, WEBP image.'
                                     : 'Invalid file format. Please upload a PDF, JPG, JPEG, or PNG file.');
                                 input.value = '';
                                 if (feedback) feedback.style.display = 'none';
@@ -4423,6 +4370,8 @@
                                 if (feedback) feedback.style.display = 'none';
                                 return;
                             }
+
+
 
                             if (feedback) {
                                 feedback.style.display = 'block';
@@ -4443,12 +4392,11 @@
                             if (form) {
                                 form.addEventListener('submit', function(e) {
                                     const lvl = document.getElementById('stage3_degree_level_input')?.value || '{{ $degreeLevel ?? "btech" }}';
-                                    const isPhdFromUg = {{ ($academicDetails?->phd_entry_type ?? 'pg') === 'ug' ? 'true' : 'false' }};
-                                    if (lvl === 'phd' && !isPhdFromUg) {
+                                    if (lvl === 'phd') {
                                         const pg1DocType = '{{ $academicDetails?->pg1_doc_type ?? "BOTH" }}';
                                         const hasCmm = Boolean({{ !empty($uploadedDocs['pg1_cmm']) ? 'true' : 'false' }}) || (document.getElementById('file-input-pg1_cmm')?.files?.length > 0);
                                         const hasPc = Boolean({{ !empty($uploadedDocs['pg1_pc']) ? 'true' : 'false' }}) || (document.getElementById('file-input-pg1_pc')?.files?.length > 0);
-
+                                        
                                         if ((pg1DocType === 'CMM' || pg1DocType === 'BOTH') && !hasCmm) {
                                             e.preventDefault();
                                             const cmmCard = document.getElementById('doc-card-pg1_cmm');
@@ -4555,7 +4503,7 @@
                                 <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #475569; margin-bottom: 0.3rem;">
                                     <span>Base Admission Fee:</span>
                                     <strong style="color: #0f172a;">₹ {{ number_format($feeBreakdown['base_fee'], 2) }}</strong>
-                                </div>
+                                                                </div>
 
                                 @if($feeBreakdown['def_discount'] > 0)
                                     <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: #059669; margin-bottom: 0.25rem;">
@@ -4590,6 +4538,7 @@
                                 <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: #64748b; margin-bottom: 0.25rem;">
                                     <span>Payment Mode:</span>
                                     <span style="font-weight: 600; color: #059669;">{{ $feeBreakdown['net_payable'] <= 0 ? 'Coupon 100% Concession' : 'Online Admission Settlement' }}</span>
+
                                 </div>
                                 <div style="display: flex; justify-content: space-between; font-size: 0.82rem; color: #64748b; padding-top: 0.35rem; border-top: 1px dashed #cbd5e1; align-items: center;">
                                     <span style="font-weight: 700; font-size: 0.86rem; color: #0f172a;">Total Payable:</span>
@@ -4793,23 +4742,18 @@
                                 @if($isSlotLocked)
                                     <input type="hidden" name="exam_slot" value="{{ $currentSlot }}">
                                 @endif
-                                <div style="margin-top: 6px; font-size: 0.76rem; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 6px 10px;">
-                                    <div style="display: flex; align-items: center; gap: 6px;">
-                                        <span>✓</span>
-                                        <span id="slotLiveStatus">
-                                            @php
-                                                $displaySlot = str_replace(['S1 ', 'S2 '], ['Slot 1 ', 'Slot 2 '], $currentSlot);
-                                            @endphp
-                                            @if($isSlotLocked)
-                                                Confirmed slot: <strong>{{ $displaySlot }}</strong> (Standard 2-hour CBT entrance test session). Slot selection is locked.
-                                            @else
-                                                Current slot: <strong>{{ $displaySlot }}</strong> (Standard 2-hour CBT entrance test session).
-                                            @endif
-                                        </span>
-                                    </div>
-                                    <div style="margin-top: 4px; margin-left: 18px; font-size: 0.74rem; color: #047857; font-weight: 600;">
-                                        Exam is at university, It is a computer based test
-                                    </div>
+                                <div style="margin-top: 6px; font-size: 0.76rem; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 6px 10px; display: flex; align-items: center; gap: 6px;">
+                                    <span>✓</span>
+                                    <span id="slotLiveStatus">
+                                        @php
+                                            $displaySlot = str_replace(['S1 ', 'S2 '], ['Slot 1 ', 'Slot 2 '], $currentSlot);
+                                        @endphp
+                                        @if($isSlotLocked)
+                                            Confirmed slot: <strong>{{ $displaySlot }}</strong> (Standard 2-hour CBT entrance test session). Slot selection is locked.
+                                        @else
+                                            Current slot: <strong>{{ $displaySlot }}</strong> (Standard 2-hour CBT entrance test session).
+                                        @endif
+                                    </span>
                                 </div>
                             </div>
                         </div>
@@ -5112,7 +5056,7 @@
                                 <div class="grid">
                                     <label class="f full"><span class="req">{{ $isPhd ? 'Name of the specialization in Ph.D. programme' : 'Programme & Specialization / Branch' }}</span><input type="text" name="spec" value="{{ $student->branch !== '-' ? $student->branch : ($student->program !== '-' ? $student->program : '-') }}" readonly></label>
                                     <label class="f"><span>VSAT ID</span><input type="text" name="vsat" value="{{ $student->student_id ?: '-' }}" readonly></label>
-                                    <label class="f"><span>{{ $isPhd ? 'Research area' : 'Allotted Program' }}</span><input type="text" name="area" value="{{ $student->program !== '-' ? $student->program : ($student->branch !== '-' ? $student->branch : '-') }}" readonly></label>
+                                    <label class="f"><span>{{ $isPhd ? 'Research area' : 'Applied Program' }}</span><input type="text" name="area" value="{{ $student->program !== '-' ? $student->program : ($student->branch !== '-' ? $student->branch : '-') }}" readonly></label>
                                     <div class="f full">
                                         <span class="lbl req">Campus preference</span>
                                         <div class="opts">
@@ -5226,7 +5170,7 @@
                                         <div class="tw">
                                             <table>
                                                 <thead>
-                                                    <tr><th>Admission status</th><th>Fee payment status</th><th>Allotted programme &amp; branch</th><th>Campus &amp; quota</th></tr>
+                                                    <tr><th>Admission status</th><th>Fee payment status</th><th>Applied programme &amp; branch</th><th>Campus &amp; quota</th></tr>
                                                 </thead>
                                                 <tbody>
                                                     <tr>
@@ -5301,19 +5245,19 @@
                             </div>
 @else
 <!-- Form Header Banner -->
-                            <table style="width: 100%; border-collapse: collapse; background: #1DA1F2; border-bottom: 4px solid #2E5A97;">
+                            <table style="width: 100%; border-collapse: collapse; background: #0F2A4A; border-bottom: 4px solid #1E7BD8;">
                             <tr>
                                 <td style="padding: 18px 24px; vertical-align: top; width: 50%;">
                                     <div style="background: #ffffff; border-radius: 8px; padding: 6px 12px; display: inline-block;">
-                                        <img src="{{ $formLogo }}" alt="Vignan's Logo" style="height: 60px; max-width: 190px; object-fit: contain; display: block;">
+                                        <img src="{{ $formLogo }}" alt="Vignan's Logo" style="height: 56px; max-width: 220px; object-fit: contain; display: block;">
                                     </div>
-                                    <div style="color: #F0F9FF; font-size: 9px; padding-top: 8px;">
+                                    <div style="color: #A9BCD6; font-size: 9px; padding-top: 8px;">
                                         Application date: {{ $appStudent->applied_at ?? now()->format('d/m/Y') }} &nbsp;|&nbsp; admissions.vignan.ac.in
                                     </div>
                                 </td>
                                 <td style="padding: 18px 24px; vertical-align: top; width: 50%; text-align: right;">
                                     <div style="color: #ffffff; font-size: 20px; font-weight: 800; letter-spacing: 0.5px;">APPLICATION FORM</div>
-                                    <div style="color: #F0F9FF; font-size: 11px; line-height: 1.5; margin-top: 4px;">
+                                    <div style="color: #A9BCD6; font-size: 11px; line-height: 1.5; margin-top: 4px;">
                                         University Admission Application<br>
                                         Please read all details carefully before signing
                                     </div>
@@ -5358,7 +5302,7 @@
                             <!-- Allotment & Examination Schedule Bar -->
                             <div style="background: #ffffff; border: 1px solid #E3E8EF; border-radius: 10px; padding: 10px 14px; margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
                                 <div>
-                                    <div style="font-size: 9px; font-weight: 700; color: #6B778A; text-transform: uppercase;">Allotted Program</div>
+                                    <div style="font-size: 9px; font-weight: 700; color: #6B778A; text-transform: uppercase;">Applied Program</div>
                                     <div style="font-size: 11.5px; font-weight: 800; color: #0F2A4A; margin-top: 2px;">
                                         {{ $appStudent->program ?: ($programName ?: 'B.Tech - Bachelor of Technology') }}
                                     </div>
@@ -5367,11 +5311,11 @@
                                     @endif
                                 </div>
                                 <div>
-                                    <div style="font-size: 9px; font-weight: 700; color: #6B778A; text-transform: uppercase;">Allotted Campus</div>
+                                    <div style="font-size: 9px; font-weight: 700; color: #6B778A; text-transform: uppercase;">Applied Campus</div>
                                     <div style="font-size: 11.5px; font-weight: 800; color: #0F2A4A; margin-top: 2px;">
                                         {{ $appStudent->campus ?: ($campusName ?: 'Vignan Main Campus (Vadlamudi)') }}
                                     </div>
-                                    <div style="font-size: 10px; color: #12875B; font-weight: 700;">Provisional Allotment Confirmed</div>
+                                    
                                 </div>
                                 @if(($degreeLevel ?? '') !== 'phd')
                                 <div>
@@ -5759,7 +5703,7 @@
                             ],
                             'experience' => [
                                 'title' => 'Work Experience Letter / Certificate',
-                                'levels' => ['mtech', 'phd'],
+                                'levels' => ['phd'],
                                 'required' => false,
                                 'desc' => 'Service certificate or work experience letter',
                             ],
@@ -6042,7 +5986,7 @@
                             <div style="display:flex; align-items:center; gap:0.75rem;">
                                 
                                 <div>
-                                    <h4 style="margin:0; font-size:1rem; font-weight:800; color:#1e3a8a;">V-SAT University Entrance Examination</h4>
+                                     <h4 style="margin:0; font-size:1rem; font-weight:800; color:#1e3a8a;">V-SAT University Entrance Examination</h4>
                                     <span style="font-size:0.8rem; color:#475569;">Application No: <strong>#{{ $appNo }}</strong> &bull; Candidate: <strong>{{ $displayName }}</strong></span>
                                 </div>
                             </div>
@@ -6063,6 +6007,7 @@
 
                         <!-- Dynamic Metrics Grid from Database -->
                         <div class="form-grid-3">
+
                             <div class="stage7-metric-card" style="background:#fff; border-radius:10px; padding:0.9rem; border:1px solid #e2e8f0; text-align:center;">
                                 <div style="font-size:0.75rem; font-weight:700; color:#64748b; text-transform:uppercase;">Registered Program</div>
                                 <div style="font-size:1.15rem; font-weight:800; color:#2563eb; margin-top:0.25rem;">
@@ -6080,7 +6025,7 @@
                             <div class="stage7-metric-card" style="background:#fff; border-radius:10px; padding:0.9rem; border:1px solid #e2e8f0; text-align:center;">
                                 <div style="font-size:0.75rem; font-weight:700; color:#64748b; text-transform:uppercase;">Admission Status</div>
                                 <div style="font-size:1.15rem; font-weight:800; color:#16a34a; margin-top:0.25rem;">
-                                    {{ ($crmStudent?->stage4 === 'paid' || $crmStudent?->stage1 === 'paid') ? 'Fee Verified' : 'In Progress' }}
+                                    {{ ($crmStudent?->stage1 === 'paid') ? 'Fee Verified' : 'In Progress' }}
                                 </div>
                                 <span style="font-size:0.75rem; color:#15803d; font-weight:600;">Stage 7 of {{ count($stages) }} Verified</span>
                             </div>
@@ -6654,7 +6599,7 @@
             }
 
             /* Mobile View Optimization */
-            @media (max-width: 768px) {
+            @media (max-width: 640px) {
                 .terms-modal-overlay {
                     padding: 0.65rem;
                     align-items: center;

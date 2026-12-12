@@ -139,6 +139,8 @@ class ExamSlotsController extends Controller
                     'ph5' => $row->ph5 ?? '',
                     'd1' => $row->d1 ?? '',
                     'd2' => $row->d2 ?? '',
+                    'examcode' => $row->examcode ?? '',
+                    'resumecode' => $row->resumecode ?? '',
                 ];
             }
         } catch (\Throwable $e) {
@@ -212,6 +214,11 @@ class ExamSlotsController extends Controller
                 ph5 VARCHAR(20),
                 d1 VARCHAR(100),
                 d2 VARCHAR(100),
+                examcode VARCHAR,
+                resumecode VARCHAR,
+                loguserid VARCHAR,
+                logdatetime TIMESTAMP,
+                ipaddress VARCHAR(50),
                 CONSTRAINT uq_emp_exam_slots_date_slot UNIQUE (date, slot)
             )
         ");
@@ -231,6 +238,8 @@ class ExamSlotsController extends Controller
             'ph2' => ['nullable', 'regex:/^\d{10}$/'],
             'ph3' => ['nullable', 'regex:/^\d{10}$/'],
             'ph4' => ['nullable', 'regex:/^\d{10}$/'],
+            'examcode' => ['nullable', 'string', 'max:255'],
+            'resumecode' => ['nullable', 'string', 'max:255'],
         ], [
             'ph1.regex' => 'Phone Number 1 must be a valid 10-digit number.',
             'ph2.regex' => 'Phone Number 2 must be a valid 10-digit number.',
@@ -290,6 +299,11 @@ class ExamSlotsController extends Controller
                 'ph4' => trim((string) ($validated['ph4'] ?? '')) ?: null,
                 'd1' => $d1,
                 'd2' => $d2,
+                'examcode' => trim((string) ($validated['examcode'] ?? '')) ?: null,
+                'resumecode' => trim((string) ($validated['resumecode'] ?? '')) ?: null,
+                'loguserid' => Auth::id() ? (string) Auth::id() : null,
+                'logdatetime' => Carbon::now(),
+                'ipaddress' => $request->ip(),
             ]
         );
 
@@ -307,6 +321,8 @@ class ExamSlotsController extends Controller
                 'ph4' => $record->ph4 ?? '',
                 'd1' => $record->d1 ?? '',
                 'd2' => $record->d2 ?? '',
+                'examcode' => $record->examcode ?? '',
+                'resumecode' => $record->resumecode ?? '',
             ],
         ]);
     }

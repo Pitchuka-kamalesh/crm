@@ -1,1 +1,0 @@
-@include('dashboards::exam.totaldetails')

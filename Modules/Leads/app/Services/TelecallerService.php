@@ -554,7 +554,8 @@ class TelecallerService
      * strictly enforcing the maximum 10,000 (10K) lead bucket capacity per telecaller.
      * Resumes from where the previous allocation stopped and skips full buckets.
      */
-    public static function autoAllocateRoundRobin(int $count, ?string $logUser = null, ?string $ipAddress = null, ?int $minWaitMinutes = null): array
+
+ public static function autoAllocateRoundRobin(int $count, ?string $logUser = null, ?string $ipAddress = null, ?int $minWaitMinutes = null): array
     {
         @ini_set('max_execution_time', '300');
         @set_time_limit(300);
@@ -585,7 +586,7 @@ class TelecallerService
         $eligibleTelecallers = $telecallers;
         $numEligible = $eligibleTelecallers->count();
 
-        $cutoff = ($minWaitMinutes !== null && $minWaitMinutes > 0) ? now()->subMinutes($minWaitMinutes) : null;
+              $cutoff = ($minWaitMinutes !== null && $minWaitMinutes > 0) ? now()->subMinutes($minWaitMinutes) : null;
 
         // Count available unallocated leads in crm.leads (respecting waiting period if set)
         $availableLeadsQuery = Lead::where(function ($q) {
@@ -595,6 +596,7 @@ class TelecallerService
             $availableLeadsQuery->where('log_timestamp', '<=', $cutoff);
         }
         $availableLeadsCount = $availableLeadsQuery->count();
+
 
         if ($availableLeadsCount <= 0) {
             return [
@@ -663,7 +665,7 @@ class TelecallerService
 
                 $currMax = (int) DB::table('crm.telecaller_leads')->where('empcode', $targetEmpCode)->max('leadcount');
 
-                $waitCondition = $cutoff !== null ? "AND log_timestamp <= :cutoff" : "";
+                               $waitCondition = $cutoff !== null ? "AND log_timestamp <= :cutoff" : "";
 
                 $sql = "
                     WITH unallocated AS (
@@ -675,6 +677,7 @@ class TelecallerService
                         LIMIT " . (int)$countForThis . "
                         FOR UPDATE SKIP LOCKED
                     ),
+
                     updated_leads AS (
                         UPDATE crm.leads l
                         SET empcode = :emp1, allocated_at = :now1, log_userid = :user1
@@ -714,7 +717,7 @@ class TelecallerService
                     FROM inserted;
                 ";
 
-                $params = [
+                              $params = [
                     'emp1' => $targetEmpCode,
                     'now1' => $now,
                     'user1' => $logUser,
@@ -730,6 +733,7 @@ class TelecallerService
                 }
 
                 $res = DB::selectOne($sql, $params);
+
 
                 $actualAllocated = (int) ($res->total_allocated ?? 0);
                 if ($actualAllocated > 0) {
@@ -1145,7 +1149,7 @@ class TelecallerService
         }
 
         // 1. Registration Table (crm.student_registration)
-        $students = CrmStudentRegistration::whereIn('applinano', $clean)
+               $students = CrmStudentRegistration::whereIn('applinano', $clean)
             ->get()
             ->keyBy('applinano');
 
@@ -1169,6 +1173,10 @@ class TelecallerService
             ->pluck('applino')
             ->mapWithKeys(fn ($v) => [(string) $v => true])
             ->all();
+
+
+
+
 
         // 4. Document Uploads Table (crm.student_uploads)
         $uploadSet = StudentUpload::whereIn('applino', $clean)
@@ -1244,7 +1252,7 @@ class TelecallerService
             return self::defaultAllowedStages($isPhd);
         }
 
-        $map = self::getStageEligibilityMap([$app]);
+               $map = self::getStageEligibilityMap([$app]);
 
         return $map[$app] ?? self::defaultAllowedStages($isPhd);
     }
@@ -1260,7 +1268,8 @@ class TelecallerService
         $cleanCodes = array_values(array_unique(array_filter(array_map(fn ($c) => trim((string) $c), $empCodes))));
         if (empty($cleanCodes)) {
             return [];
-        }
+        
+                }
 
         $allocatedByEmp = [];
 
@@ -1268,10 +1277,15 @@ class TelecallerService
             $code = trim($empCode);
             $ph = trim((string) $phone);
             $app = trim((string) $applino);
-            $key = $ph !== '' ? 'P:' . $ph : ($app !== '' ? 'A:' . $app : '');
+            $key = $ph !== '' ? 'P:' . $ph : ($app !== '' ? 'A:' . $app : '');          
+
+
+
             if ($code === '' || $key === '') {
                 return;
-            }
+            
+            
+              }
 
             if (!isset($allocatedByEmp[$code])) {
                 $allocatedByEmp[$code] = [
@@ -1302,10 +1316,15 @@ class TelecallerService
             } else {
                 if ($allocatedByEmp[$code]['items'][$key]['applino'] === '' && $app !== '' && $app !== '0' && !str_starts_with($app, 'APP')) {
                     $allocatedByEmp[$code]['items'][$key]['applino'] = $app;
+
+
+
+
                 }
                 if ($allocatedByEmp[$code]['items'][$key]['crmid'] === '' && !empty($crmid)) {
                     $allocatedByEmp[$code]['items'][$key]['crmid'] = trim((string) $crmid);
-                }
+              
+                                    }
                 if ($allocatedByEmp[$code]['items'][$key]['phnostatus'] === '' && !empty($status)) {
                     $allocatedByEmp[$code]['items'][$key]['phnostatus'] = trim((string) $status);
                 }
@@ -1316,10 +1335,16 @@ class TelecallerService
 
             if ($ph !== '') {
                 $allocatedByEmp[$code]['phones'][$ph] = true;
+
+
+
+
+
             }
             if ($app !== '' && $app !== '0' && !str_starts_with($app, 'APP')) {
                 $allocatedByEmp[$code]['applinos'][$app] = true;
-            }
+           
+                       }
         };
 
         $leadRows = Lead::whereIn('empcode', $cleanCodes)
@@ -1396,8 +1421,8 @@ class TelecallerService
     /**
      * Build per-counsellor lead allocation and stage completion summary counts.
      *
-     * @return array{rows: array<int, array<string, mixed>>, totals: array<string, int>}
-     */
+     * return array{rows: array<int, array<string, mixed>>, totals: array<string, int>}      
+          */
     public static function getCounsellorStageSummary(int $roleId = 0, string $search = ''): array
     {
         $telecallers = self::getTelecallers()
@@ -1410,7 +1435,8 @@ class TelecallerService
                 $name = mb_strtolower((string) ($tc->full_name ?? ''));
                 $code = mb_strtolower((string) ($tc->emp_code ?? ''));
                 return str_contains($name, $needle) || str_contains($code, $needle);
-            })->values();
+            
+                        })->values();
         }
 
         $totals = [
@@ -1433,6 +1459,11 @@ class TelecallerService
 
         if ($telecallers->isEmpty()) {
             return ['rows' => [], 'totals' => $totals];
+
+
+
+
+
         }
 
         $empCodes = $telecallers->pluck('emp_code')
@@ -1508,7 +1539,9 @@ class TelecallerService
                     }
                 }
             } catch (\Throwable $e) {
-                Log::warning('Unable to query used coupons for counsellor summary: ' . $e->getMessage());
+               
+            
+                         Log::warning('Unable to query used coupons for counsellor summary: ' . $e->getMessage());
             }
         }
 
@@ -1544,6 +1577,10 @@ class TelecallerService
         foreach ($telecallers as $tc) {
             $code = trim((string) ($tc->emp_code ?? ''));
             $empData = $allocatedByEmp[$code] ?? ['count' => 0, 'phones' => [], 'applinos' => []];
+
+
+
+
 
             $empApplinos = [];
             foreach (array_keys($empData['phones']) as $ph) {
@@ -1588,6 +1625,9 @@ class TelecallerService
                 }
                 if (isset($couponsUsedSet[$app])) {
                     $couponCount++;
+                
+                
+                  
                 }
             }
 
@@ -1642,7 +1682,7 @@ class TelecallerService
     /**
      * Fetch student/lead drilldown items + all counsellor task details for a given employee, metric & viewMode.
      *
-     * @return array<int, array<string, mixed>>
+     * return array<int, array<string, mixed>>
      */
     public static function getCounsellorMetricDetails(string $empCode, string $metric, int $roleId = 0, string $viewMode = 'completed'): array
     {
@@ -1657,9 +1697,16 @@ class TelecallerService
         $phoneList = array_keys($empData['phones']);
         $applinoList = array_keys($empData['applinos']);
 
+
+
+
+
+
         $regByPhone = [];
         $regByApp = [];
         $allApplinos = [];
+
+   
 
         if (!empty($phoneList) || !empty($applinoList)) {
             $regQuery = CrmStudentRegistration::query()
@@ -1671,6 +1718,10 @@ class TelecallerService
             $regQuery->where(function ($q) use ($phoneList, $applinoList) {
                 if (!empty($phoneList)) {
                     $q->whereIn('phoneno', $phoneList);
+
+
+
+
                 }
                 if (!empty($applinoList)) {
                     if (!empty($phoneList)) {
@@ -1712,6 +1763,9 @@ class TelecallerService
                             'amount' => (float) ($cRow->discountamount ?? 0),
                         ];
                     }
+              
+              
+                  
                 }
             } catch (\Throwable $e) {}
         }
@@ -1853,6 +1907,10 @@ class TelecallerService
         }
 
         $stageKeyMap = [
+
+
+
+
             'pers'      => 'Personal Details completed',
             'acad'      => 'Academic Info completed',
             'docs'      => 'Document Upload completed',
@@ -1883,7 +1941,9 @@ class TelecallerService
             };
 
             if (!$include) {
-                continue;
+              
+            
+                          continue;
             }
 
             $ph = trim((string) ($reg->phoneno ?? ''));
@@ -1914,4 +1974,5 @@ class TelecallerService
         return $items;
     }
 }
+
 

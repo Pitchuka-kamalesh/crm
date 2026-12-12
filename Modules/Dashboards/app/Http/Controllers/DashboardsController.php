@@ -85,7 +85,7 @@ class DashboardsController extends Controller
 
         if ($hasPaidRecord && $crmStudent && $crmStudent->stage4 !== 'paid') {
             try {
-                $crmStudent->update(['stage4' => 'paid']);
+                $crmStudent->update(['stage4' => 'paid', 'stage1' => 'paid']);
             } catch (\Throwable $e) {}
         }
 
@@ -103,11 +103,8 @@ class DashboardsController extends Controller
                         'name' => ($displayName && $displayName !== 'Applicant') ? $displayName : ($user?->name ?: $cleanPhone),
                         'phoneno' => $cleanPhone,
                         'emailid' => $user?->personalmail ?: ($cleanPhone . '@vignan.ac.in'),
-                        'stage1' => 'NA',
-                        'stage2' => 'NA',
-                        'stage3' => 'NA',
-                        'stage4' => $hasPaidRecord ? 'paid' : 'NA',
-                        'stage5' => 'NA',
+                        'stage1' => $hasPaidRecord ? 'paid' : 'pending',
+                        'stage2' => 'pending',
                         'std_status' => $hasPaidRecord ? 'Admitted' : 'Registered',
                         'campuscode' => 'VAD',
                         'programlevel' => 'UG',
@@ -304,7 +301,7 @@ class DashboardsController extends Controller
             } elseif ($mCode === 'EXAM00002') {
                 $isCompleted = ($val === 'completed' || $val === 'paid' || !empty($examSchedule));
             } elseif ($mCode === 'CRMM0004') {
-                $isCompleted = ($val === 'completed' || $val === 'paid' || ($personalInfo !== null && !empty($personalInfo->gender)));
+                $isCompleted = ($val === 'completed' || ($personalInfo !== null && !empty($personalInfo->gender)));
             } elseif ($mCode === 'CRMM0005') {
                 $hasAcademicFilled = false;
                 if ($academicDetails) {
@@ -570,8 +567,8 @@ class DashboardsController extends Controller
                         'name' => $user->name ?: $cleanPhone,
                         'phoneno' => $cleanPhone,
                         'emailid' => $user->personalmail ?: ($cleanPhone . '@vignan.ac.in'),
-                        'stage1' => 'NA',
-                        'stage2' => 'NA',
+                        'stage1' => 'pending',
+                        'stage2' => 'pending',
                         'std_status' => 'Registered',
                         'campuscode' => 'VAD',
                         'programlevel' => 'UG',
@@ -693,11 +690,8 @@ class DashboardsController extends Controller
                         'name' => $user?->name ?: $cleanPhone,
                         'phoneno' => $cleanPhone,
                         'emailid' => $user?->personalmail ?: ($cleanPhone . '@vignan.ac.in'),
-                        'stage1' => 'NA',
-                        'stage2' => 'NA',
-                        'stage3' => 'NA',
-                        'stage4' => $hasPaidRecord ? 'paid' : 'NA',
-                        'stage5' => 'NA',
+                        'stage1' => $hasPaidRecord ? 'paid' : 'pending',
+                        'stage2' => 'pending',
                         'std_status' => $hasPaidRecord ? 'Admitted' : 'Registered',
                         'campuscode' => 'VAD',
                         'programlevel' => 'UG',
@@ -816,12 +810,16 @@ class DashboardsController extends Controller
                         $personalCrmId = CrmIdService::generateForStudent($crmStudent);
                     }
 
+                                     }
+
                     $dobVal = $request->input('dob') ?? $request->input('DOB');
 
                     $genderVal = $request->input('gender') ?? $request->input('Gender') ?? 'Male';
                     $catVal = $request->input('caste_category') ?? $request->input('category') ?? 'OC';
 
                     // Resolve Country, State, District from DB values
+
+
                     $countryInput = $request->input('street_country') ?? $request->input('country') ?? 'India';
                     $stateInput = $request->input('state') ?? 'Andhra Pradesh';
                     $districtInput = $request->input('distric_t') ?? $request->input('district') ?? 'Guntur';
@@ -859,7 +857,9 @@ class DashboardsController extends Controller
                             'crmid' => $personalCrmId,
                             'phoneno' => $cleanStudentPhone ?: $crmStudent->phoneno,
                             'dob' => $dobVal ? date('Y-m-d', strtotime($dobVal)) : null,
-                            'gender' => $genderVal,
+                            
+                            
+                                                       'gender' => $genderVal,
                             'parent_name' => $parentName,
                             'parentphono' => $cleanParentPhone ?: ($existingInfo?->parentphono ?: $crmStudent->phoneno),
                             'caste_category' => $catVal,
@@ -898,7 +898,7 @@ class DashboardsController extends Controller
                         $crmUpdates['ableto'] = (bool) $request->input('hostel_required');
                     }
                     $crmStudent->update($crmUpdates);
-                }
+
                 $nextStep = 2;
                 $msg = 'Stage 1: Personal Profile saved successfully!';
             } elseif ($step === 2) {
@@ -993,7 +993,7 @@ class DashboardsController extends Controller
                     $validationRules['inter_year'] = ['nullable', 'integer', 'min:2000', 'max:2030'];
                     $validationRules['pu2_marks_type'] = ['nullable', 'string'];
                     $validationRules['pu2_marks_conducted'] = ['nullable', 'numeric'];
-                    $validationRules['pu2_marks_earned'] = ['nullable', 'numeric'];
+                                       $validationRules['pu2_marks_earned'] = ['nullable', 'numeric'];
                     $validationRules['pu2_percentage'] = ['nullable', 'numeric'];
                 }
 
@@ -1008,6 +1008,8 @@ class DashboardsController extends Controller
                     $validationRules['pg_college_name'] = ['required', 'string', 'max:255'];
                     $validationRules['pg_university_board'] = ['required', 'string', 'max:255'];
                 }
+
+
 
                 if ($request->filled('tenth_marks_conducted') && $request->filled('tenth_marks_earned')) {
                     $validationRules['tenth_marks_earned'] = ['nullable', 'numeric', 'lte:tenth_marks_conducted'];
@@ -1213,7 +1215,7 @@ class DashboardsController extends Controller
                         $academicPayload['ug_marks'] = $ugMarksEarned;
                         $academicPayload['ug_marks_conducted'] = $ugMarksConducted;
                         $academicPayload['ug_marks_earned'] = $ugMarksEarned;
-                        $academicPayload['ug_percentage'] = $ugPctInput;
+                                               $academicPayload['ug_percentage'] = $ugPctInput;
                         $academicPayload['ug_current_status'] = $request->input('ug_current_status') ?: ($isPhd ? 'Completed' : 'Final Year Appeared');
                     }
 
@@ -1224,6 +1226,7 @@ class DashboardsController extends Controller
                         // Postgraduate 1
                         $pgMarksRaw = is_numeric($request->input('pg_marks')) ? (float) $request->input('pg_marks') : (is_numeric($request->input('pg_cgpa')) ? (float)$request->input('pg_cgpa') : null);
                         $pgPct = ($pgMarksRaw && $pgMarksRaw <= 10) ? round($pgMarksRaw * 9.5, 2) : (($pgMarksRaw && $pgMarksRaw > 100) ? round(($pgMarksRaw / 1000) * 100, 2) : $pgMarksRaw);
+
 
                         $pgMarksConducted = is_numeric($request->input('pg_marks_conducted')) ? (float)$request->input('pg_marks_conducted') : 100.0;
                         $pgMarksEarned = is_numeric($request->input('pg_marks_earned')) ? (float)$request->input('pg_marks_earned') : $pgMarksRaw;
@@ -1350,6 +1353,7 @@ class DashboardsController extends Controller
                         }
                     }
 
+
                     $appliFolder = preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($crmStudent->applinano ?: 'APP'));
                     $destDir = public_path('uploads/documents/' . $appliFolder);
 
@@ -1385,17 +1389,18 @@ class DashboardsController extends Controller
                         if (!is_dir($destDir)) {
                             mkdir($destDir, 0755, true);
                         }
-                        foreach ($request->file('docs') as $docKey => $file) {
+                       
+                         foreach ($request->file('docs') as $docKey => $file) {
                             if (!$file || !in_array((string) $docKey, $allowedDocKeys, true)) {
                                 continue;
                             }
                             $ext = strtolower($file->getClientOriginalExtension() ?: '');
                             if ($docKey === 'photo') {
-                                $allowedPhotoExts = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
+                                $allowedPhotoExts = ['png', 'jpg', 'jpeg', 'webp'];
                                 $mime = strtolower((string) $file->getMimeType());
                                 if (!in_array($ext, $allowedPhotoExts, true) || !str_starts_with($mime, 'image/')) {
                                     return redirect()->route('dashboards.index', ['step' => 3])
-                                        ->withErrors(['photo' => 'Photo must be a valid image file (PNG, JPG, JPEG, WEBP, or GIF).']);
+                                        ->withErrors(['photo' => 'Photo must be a valid image file (PNG, JPG, JPEG, WEBP.']);
                                 }
                                 if ($file->getSize() > 200 * 1024) {
                                     return redirect()->route('dashboards.index', ['step' => 3])
@@ -1410,6 +1415,8 @@ class DashboardsController extends Controller
                             $base = preg_replace('/[^A-Za-z0-9_-]/', '_', pathinfo($origName, PATHINFO_FILENAME));
                             $base = trim((string) $base, '_') ?: $docKey;
                             $fileName = $docKey . '_' . substr($base, 0, 40) . '.' . $ext;
+
+
                             $file->move($destDir, $fileName);
 
                             $relativeFilePath = 'uploads/documents/' . $appliFolder . '/' . $fileName;
@@ -1457,14 +1464,10 @@ class DashboardsController extends Controller
                 if ($crmStudent) {
                     $crmStudent->update([
                         'stage4' => 'paid',
+                        'stage1' => 'paid',
                         'log_ipaddress' => $request->ip(),
                         'log_timestamp' => now(),
                     ]);
-
-                    $stdName = $crmStudent->name ?: 'Student';
-                    $appNo = $crmStudent->applinano ?: '';
-                    $stageMsg = "Dear {$stdName}" . ($appNo ? " (App ID: {$appNo})" : "") . ", your application fee payment is confirmed! Please log in to book your V-SAT exam slot: https://vucrm.vumoodle.in/";
-                    $this->dispatchStageNotification($crmStudent, $stageMsg, $request);
                 }
                 $nextStep = 5;
                 $msg = 'Stage 4: Admission Fee Payment confirmed!';
@@ -1547,15 +1550,6 @@ class DashboardsController extends Controller
                         'log_ipaddress' => $request->ip(),
                         'log_timestamp' => now(),
                     ]);
-
-                    $stdName = $crmStudent->name ?: 'Student';
-                    $appNo = $crmStudent->applinano ?: '';
-                    $slotName = $request->input('exam_slot') ?? 'Slot';
-                    $dateRaw = $request->input('examdate');
-                    $dateStr = $dateRaw ? \Carbon\Carbon::parse($dateRaw)->format('d/m/Y') : '';
-                    $slotInfo = $dateStr ? "({$slotName} on {$dateStr})" : "({$slotName})";
-                    $stageMsg = "Dear {$stdName}" . ($appNo ? " (App ID: {$appNo})" : "") . ", your V-SAT 2027 exam slot {$slotInfo} is confirmed! Please log in to download your Application Form and Hall Ticket: https://vucrm.vumoodle.in/";
-                    $this->dispatchStageNotification($crmStudent, $stageMsg, $request);
                 }
                 $nextStep = 6;
                 $msg = $existingExamSchedule
@@ -1761,12 +1755,11 @@ class DashboardsController extends Controller
             'experience'    => 'Work Experience Letter / Certificate',
         ];
         $mimeMap = [
-            'pdf' => 'application/pdf',
+           'pdf' => 'application/pdf',
             'jpg' => 'image/jpeg',
             'jpeg' => 'image/jpeg',
             'png' => 'image/png',
             'webp' => 'image/webp',
-            'gif' => 'image/gif',
         ];
         $found = [];
 
@@ -1812,7 +1805,7 @@ class DashboardsController extends Controller
                             'url' => asset($relPath),
                             'mime' => $mimeMap[$ext] ?? 'application/octet-stream',
                             'ext' => $ext,
-                            'is_image' => in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif']),
+                            'is_image' => in_array($ext, ['jpg', 'jpeg', 'png', 'webp']),
                         ];
                     }
                 }
@@ -2016,7 +2009,9 @@ class DashboardsController extends Controller
         $applino = (string) $request->input('applino', '');
 
         if (empty($applino)) {
-            $user = Auth::user();
+           
+        
+                   $user = Auth::user();
             $applino = $user?->usercode ?? (string) session('student_applino', '');
         }
 
@@ -2031,6 +2026,10 @@ class DashboardsController extends Controller
         return response()->json($res);
     }
 
+
+
+
+
     /**
      * Remove applied personal coupon from student session.
      */
@@ -2038,39 +2037,5 @@ class DashboardsController extends Controller
     {
         $res = CouponService::removeAppliedCoupon();
         return response()->json($res);
-    }
-
-    /**
-     * Dispatch WhatsApp & SMS milestone notifications to candidate.
-     */
-    protected function dispatchStageNotification(?CrmStudentRegistration $student, string $message, ?Request $request = null): void
-    {
-        if (!$student) {
-            return;
-        }
-
-        try {
-            $cleanPhone = substr(preg_replace('/\D/', '', $student->phoneno ?? ''), -10);
-            if (!$cleanPhone || strlen($cleanPhone) !== 10) {
-                return;
-            }
-
-            $stdName = $student->name ?: 'Student';
-            $appNo = $student->applinano ?: '';
-            $ip = $request?->ip() ?? '127.0.0.1';
-
-            // WhatsApp Notification via SmartPing (for Fee Payment & Exam Slot)
-            if (class_exists(\Modules\Sms\Services\WhatsAppService::class)) {
-                app(\Modules\Sms\Services\WhatsAppService::class)->sendStageUpdate(
-                    phone: $cleanPhone,
-                    stageMessage: $message,
-                    candidateName: $stdName,
-                    applicationId: $appNo,
-                    ip: $ip
-                );
-            }
-        } catch (\Throwable $e) {
-            Log::warning('[DashboardsController] Stage notification dispatch error: ' . $e->getMessage());
-        }
     }
 }

@@ -46,7 +46,10 @@ class CoupounController extends Controller
 
         $applino = trim($request->input('applino'));
         $discount = (float) $request->input('discount_amount', 500.00);
-        $user = Auth::user();
+        
+        
+        
+                   $user = Auth::user();
         $usercode = $user?->usercode ?? 'SYSTEM';
 
         $res = CouponService::generatePersonalCoupon($applino, $discount, $usercode, $request->ip() ?? '127.0.0.1');
@@ -60,6 +63,11 @@ class CoupounController extends Controller
         return redirect()->route('crm.couponinfo', ['tab' => 'couponinfo'])
             ->with($flashKey, $res['message']);
     }
+
+
+
+
+   
 
     /**
      * Validate coupon code via AJAX / JSON.

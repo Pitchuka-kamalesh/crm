@@ -18,34 +18,6 @@ use Illuminate\View\View;
 class ApplicationController extends Controller
 {
     /**
-     * Resolve the base64 data URI for the university logo.
-     */
-    public static function getLogoBase64(): string
-    {
-        $candidates = [
-            public_path('images/vignan_logo.jpeg'),
-            base_path('public/images/vignan_logo.jpeg'),
-            __DIR__ . '/../../../../../public/images/vignan_logo.jpeg',
-            public_path('images/vignan-banner-logo.jpg'),
-            base_path('public/images/vignan-banner-logo.jpg'),
-            __DIR__ . '/../../../../../public/images/vignan-banner-logo.jpg',
-        ];
-
-        foreach ($candidates as $filePath) {
-            if (!empty($filePath) && is_file($filePath)) {
-                $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
-                $mime = ($ext === 'png') ? 'image/png' : 'image/jpeg';
-                $content = @file_get_contents($filePath);
-                if (!empty($content)) {
-                    return 'data:' . $mime . ';base64,' . base64_encode($content);
-                }
-            }
-        }
-
-        return asset('images/vignan_logo.jpeg');
-    }
-
-    /**
      * Show the A4 Admission Application Form in browser with Download PDF toolbar.
      */
     public function show(string $id): View
@@ -53,7 +25,8 @@ class ApplicationController extends Controller
         $student = $this->buildStudentApplicationData($id);
         $viewName = view()->exists('dashboards::application-form') ? 'dashboards::application-form' : 'application-form';
 
-        $logoBase64 = self::getLogoBase64();
+        $logoPath = public_path('images/vignan-banner-logo.jpg');
+        $logoBase64 = is_file($logoPath) ? ('data:image/jpeg;base64,' . base64_encode((string) file_get_contents($logoPath))) : asset('images/vignan-banner-logo.jpg');
 
         return view($viewName, [
             'student' => $student,
@@ -74,44 +47,27 @@ class ApplicationController extends Controller
         $student = $this->buildStudentApplicationData($id);
         $viewName = view()->exists('dashboards::application-form') ? 'dashboards::application-form' : 'application-form';
 
-        if (class_exists(\Dompdf\Dompdf::class)) {
+        if (class_exists(\Barryvdh\DomPDF\Facade\Pdf::class)) {
             try {
-                $logoBase64 = self::getLogoBase64();
+                $logoPath = public_path('images/vignan-banner-logo.jpg');
+                $logoBase64 = is_file($logoPath) ? ('data:image/jpeg;base64,' . base64_encode((string) file_get_contents($logoPath))) : asset('images/vignan-banner-logo.jpg');
 
-                $html = view($viewName, [
+                $filename = 'Application_Form_' . ($student->id ?: 'VU') . '_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $student->name ?: 'Candidate') . '.pdf';
+                return \Barryvdh\DomPDF\Facade\Pdf::loadView($viewName, [
                     'student' => $student,
                     'logo' => $logoBase64,
                     'isPdf' => true,
-                ])->render();
-
-                $tempDir = storage_path('app/temp');
-                if (!is_dir($tempDir)) {
-                    @mkdir($tempDir, 0777, true);
-                }
-
-                $options = new \Dompdf\Options();
-                $options->set('isHtml5ParserEnabled', true);
-                $options->set('isRemoteEnabled', true);
-                $options->set('isFontSubsettingEnabled', true);
-                $options->set('defaultFont', 'Helvetica');
-                $options->set('dpi', 96);
-                $options->set('tempDir', $tempDir);
-                $options->set('chroot', [public_path(), base_path(), $tempDir, storage_path()]);
-
-                $dompdf = new \Dompdf\Dompdf($options);
-                $dompdf->loadHtml($html);
-                $dompdf->setPaper('a4', 'portrait');
-
-                $dompdf->render();
-
-                $renderedPdf = $dompdf->output();
-
-                $filename = 'Application_Form_' . ($student->id ?: 'VU') . '_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $student->name ?: 'Candidate') . '.pdf';
-
-                return response($renderedPdf, 200, [
-                    'Content-Type' => 'application/pdf',
-                    'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-                ]);
+                ])
+                    ->setOptions([
+                        'isHtml5ParserEnabled' => true,
+                        'isRemoteEnabled' => true,
+                        'isFontSubsettingEnabled' => true,
+                        'defaultFont' => 'Helvetica',
+                        'dpi' => 96,
+                        'chroot' => [public_path(), base_path()],
+                    ])
+                    ->setPaper('a4', 'portrait')
+                    ->download($filename);
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning('DomPDF generation error: ' . $e->getMessage());
             }
@@ -119,7 +75,7 @@ class ApplicationController extends Controller
 
         return view($viewName, [
             'student' => $student,
-            'logo' => self::getLogoBase64(),
+            'logo' => is_file(public_path('images/vignan-banner-logo.jpg')) ? ('data:image/jpeg;base64,' . base64_encode((string) file_get_contents(public_path('images/vignan-banner-logo.jpg')))) : asset('images/vignan-banner-logo.jpg'),
             'downloadUrl' => route('application.download', ['id' => $id]),
             'autoPrint' => false,
         ]);
@@ -221,10 +177,10 @@ class ApplicationController extends Controller
         $parentName = $personalInfo?->parent_name ?: ($personalInfo?->father_name ?? '');
         $parentPhone = $personalInfo?->parentphono ?: ($personalInfo?->father_phone ?? '');
         $motherName = $personalInfo?->mother_name ?? '';
-        
+        $refer_by = $personalInfo?->referedby??'';
         $districtVal = $personalInfo?->district ?: ($crmStudent?->district ?? '');
         if (is_numeric($districtVal)) {
-            $resolvedDistrict = District::cachedName((int) $districtVal);
+            $resolvedDistrict = District::where('DISTRICT_ID', (int) $districtVal)->value('DISTRICT_NAME');
             $districtVal = $resolvedDistrict ?: $districtVal;
         }
 
@@ -399,6 +355,7 @@ class ApplicationController extends Controller
             'parent_phone' => $parentPhone ?: '-',
             'father_phone' => $parentPhone ?: '-',
             'mother_name' => $motherName ?: '-',
+            'refer_by' => $refer_by?:'-',
             'email' => filter_var((string) ($crmStudent?->emailid ?? ''), FILTER_VALIDATE_EMAIL)
                 ? $crmStudent->emailid
                 : ($user?->personalmail ?: ($user?->email ?: '-')),
@@ -481,13 +438,18 @@ class ApplicationController extends Controller
             'state' => $stateVal ?: '',
             'pincode' => $pincodeVal ?: ($personalInfo?->pincode ?: ''),
             'country' => $countryVal ?: '',
-            'is_paid' => $isPaid,
             'exam_date' => $examSchedule?->examdate ? \Carbon\Carbon::parse($examSchedule->examdate)->format('d M Y') : '-',
             'exam_slot' => $examSchedule?->exam_slot ?? '-',
             'payment_amount' => $paidAmountVal,
             'payment_method' => $payDetail?->paytype ?? $receipt?->paytype ?? ($isPaid ? 'Online Settlement' : '-'),
             'transaction_id' => $payDetail?->txnpayuid ?? $payDetail?->txncrmid ?? $receipt?->receiptno ?? ($isPaid ? ('TXN_' . $applino) : '-'),
+            
             'payment_status' => $isPaid ? 'Completed' : 'Pending',
+
+
+
+           
+           
             'photo_path' => $photoPath,
             'documents' => $docsState,
             'uploaded_files' => $uploadedDocs,

@@ -57,7 +57,7 @@ class RegistrationController extends Controller
             ->orderBy('state_name')
             ->get();
 
-        $districts = District::select('DISTRICT_ID', 'DISTRICT_CODE', 'DISTRICT_NAME', 'STATE_ID', 'COUNTRY_ID')
+       $districts = District::select('DISTRICT_ID', 'DISTRICT_CODE', 'DISTRICT_NAME', 'STATE_ID', 'COUNTRY_ID')
             ->orderBy('DISTRICT_NAME')
             ->get();
 
@@ -80,7 +80,9 @@ class RegistrationController extends Controller
      */
     public function store(
         Request $request,
-        WhatsAppService $whatsAppService,
+       
+       
+         WhatsAppService $whatsAppService,
         SmsService $smsService
     ): RedirectResponse {
         $request->validate([
@@ -117,7 +119,9 @@ class RegistrationController extends Controller
             return back()->withInput()->withErrors([
                 'referee_by' => 'Please select a valid Referee By option.',
             ]);
-        }
+        
+        
+                    }
 
         $needsCounseller = in_array('via Conseller / Telecaller', $refList, true);
         $needsEmployee   = in_array('via Emp vtstr', $refList, true);
@@ -139,8 +143,16 @@ class RegistrationController extends Controller
 
         $applicantName = trim($request->input('applicant_name') ?: $request->input('name') ?: 'Applicant');
         $rawMobile = (string)($request->input('mobile') ?: $request->input('phone') ?: '');
+
+
+
+
+
         $cleanMobile = preg_replace('/\D/', '', $rawMobile);
         if (str_starts_with($cleanMobile, '91') && strlen($cleanMobile) > 10) {
+
+
+
             $cleanMobile = substr($cleanMobile, -10);
         }
         if (strlen($cleanMobile) > 10) {
@@ -243,8 +255,11 @@ class RegistrationController extends Controller
                     'countryid'    => $countryId,
                     'stateid'      => $stateId,
                     'programlevel' => $dbProgLevel,
-                    'programid'    => $progId,
-                    'branchid'     => $branchId,
+                    
+                     'programid'    => $progId,
+                    
+                    
+                     'branchid'     => $branchId,
                     'ableto'       => $ableTo,
                     'std_status'   => 'Applied',
                     'referedby'    => $refBy,
@@ -253,6 +268,10 @@ class RegistrationController extends Controller
                     'log_ipaddress'=> $request->ip(),
                     'log_timestamp'=> now(),
                 ]);
+
+
+
+
             } else {
                 $crmRecord = CrmStudentRegistration::create([
                     'applinano'    => $appliNano,
@@ -264,7 +283,9 @@ class RegistrationController extends Controller
                     'stateid'      => $stateId,
                     'programlevel' => $dbProgLevel,
                     'programid'    => $progId,
-                    'branchid'     => $branchId,
+                    
+                    
+                     'branchid'     => $branchId,
                     'ableto'       => $ableTo,
                     'std_status'   => 'Applied',
                     'referedby'    => $refBy,
@@ -273,6 +294,8 @@ class RegistrationController extends Controller
                     'stage2'       => 'NA',
                     'stage3'       => 'NA',
                     'stage4'       => 'NA',
+
+                    
                     'stage5'       => 'NA',
                     'stage6'       => 'NA',
                     'stage7'       => 'NA',
@@ -331,7 +354,8 @@ class RegistrationController extends Controller
 
         // 3b. Sync lead entry into crm.leads (preserve fixed log_timestamp from first entry)
         try {
-            $phoneInt = (int) $cleanMobile;
+          
+                    $phoneInt = (int) $cleanMobile;
             $applinoInt = is_numeric($appliNano) ? (int) $appliNano : null;
             $existingLead = Lead::where('phoneno', $phoneInt)->first();
             if ($existingLead) {
@@ -376,6 +400,10 @@ class RegistrationController extends Controller
             Log::info('[RegistrationController] Lead sync notice: ' . $e->getMessage());
         }
 
+
+
+
+
         // 3c. Pre-populate Student Personal Info & Academic Details with selected Country, State, District
         try {
             $personalCrmId = $crmRecord?->crmid;
@@ -398,7 +426,9 @@ class RegistrationController extends Controller
                 if (empty($existingPersonal->state) || $existingPersonal->state === 'Andhra Pradesh') {
                     $personalUpdates['state'] = $stateName;
                 }
-                if ((empty($existingPersonal->district) || $existingPersonal->district === 'Guntur') && $districtName) {
+             
+                                
+                               if ((empty($existingPersonal->district) || $existingPersonal->district === 'Guntur') && $districtName) {
                     $personalUpdates['district'] = $districtName;
                 }
                 $personalUpdates['referedby'] = $refBy;
@@ -407,11 +437,18 @@ class RegistrationController extends Controller
                     $existingPersonal->update($personalUpdates);
                 }
             } else {
+
+
+
+
                 \Modules\Dashboards\Models\StudentPersonalInfo::create([
                     'crmid'          => $personalCrmId ?: '0',
                     'applino'        => (string) $appliNano,
-                    'phoneno'        => (string) $cleanMobile,
-                    'country'        => $countryName,
+                   
+                 'phoneno'        => (string) $cleanMobile,
+                   
+                 
+               'country'        => $countryName,
                     'state'          => $stateName,
                     'district'       => $districtName ?? '',
                     'referedby'      => $refBy,
@@ -420,6 +457,8 @@ class RegistrationController extends Controller
                     'log_userid'     => 'SELF_REGISTER',
                     'log_ipaddress'  => $request->ip() ?? '127.0.0.1',
                     'log_timestamp'  => now(),
+
+
                 ]);
             }
 
@@ -538,23 +577,18 @@ class RegistrationController extends Controller
 
         // 4. Dispatch WhatsApp & SMS (if configured)
         try {
-            $fullProgramWithBranch = (!empty($branchName) && $branchName !== 'General Core' && !str_contains($programName, $branchName))
-                ? "{$programName} ({$branchName})"
-                : $programName;
-
             $whatsAppService->sendAdmissionInfo(
                 phone: $cleanMobile,
                 candidateName: $applicantName,
                 applicationId: $appliNano,
-                programName: $fullProgramWithBranch,
+                programName: $programName,
                 contactInfo: 'admissions@vignan.ac.in / 0863-2344700',
                 user: $applicantName,
                 registerNo: $appliNano,
                 ip: $request->ip()
             );
 
-            // Send registration follow-up link to portal
-            $regStageMsg = "Hello {$applicantName} (App ID: {$appliNano}), Welcome to V-SAT 2027 Admission Portal! Please log in to complete your Personal Details: https://vucrm.vumoodle.in/";
+           $regStageMsg = "Hello {$applicantName} (App ID: {$appliNano}), Welcome to V-SAT 2027 Admission Portal! Please log in to complete your Personal Details: https://vucrm.vumoodle.in/";
             $whatsAppService->sendStageUpdate(
                 phone: $cleanMobile,
                 stageMessage: $regStageMsg,
@@ -562,6 +596,9 @@ class RegistrationController extends Controller
                 applicationId: $appliNano,
                 ip: $request->ip()
             );
+
+
+
         } catch (Exception $e) {
             Log::info('[RegistrationController] WhatsApp notice: ' . $e->getMessage());
         }
@@ -701,7 +738,7 @@ class RegistrationController extends Controller
             }
         } catch (\Throwable $e) {
             Log::warning('[Autosave] crm.student_registration error: ' . $e->getMessage());
-        }
+                }
 
         return response()->json(['success' => true]);
     }
@@ -770,3 +807,4 @@ class RegistrationController extends Controller
         ];
     }
 }
+

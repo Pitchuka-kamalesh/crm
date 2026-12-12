@@ -8,12 +8,12 @@ use App\Models\Campus;
 use App\Models\CrmStudentRegistration;
 use App\Models\ExamSchedule;
 use App\Models\Program;
-use Modules\Auth\Services\RoleService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+
 
 class ExamController extends Controller
 {
@@ -30,15 +30,13 @@ class ExamController extends Controller
         $schedules = collect();
         try {
             $schedules = ExamSchedule::with(['student.program', 'student.branch', 'student.academicDetails', 'personalInfo'])
-                ->forRole($roleId)
                 ->orderBy('logdatetime', 'desc')
                 ->get();
         } catch (\Throwable $e) {
-            if (!RoleService::isPhdIncharge($roleId)) {
-                try {
-                    $schedules = ExamSchedule::orderBy('logdatetime', 'desc')->get();
-                } catch (\Throwable $e2) {}
-            }
+            // Fallback via Eloquent Model
+            try {
+                $schedules = ExamSchedule::orderBy('logdatetime', 'desc')->get();
+            } catch (\Throwable $e2) {}
         }
 
         // Summary Metric Counters
@@ -128,7 +126,7 @@ class ExamController extends Controller
             'campus',
             'country',
             'state'
-        ])->forRole($roleId);
+        ]);
 
         // Search Filter (App No, CRM ID, Name, Phone, Email)
         if ($search = trim((string)$request->input('search'))) {
@@ -213,17 +211,17 @@ class ExamController extends Controller
         $students = $query->paginate($perPage)->withQueryString();
 
         // Overall summary statistics
-        $totalRegistered = CrmStudentRegistration::forRole($roleId)->count();
-        $totalPaid = CrmStudentRegistration::forRole($roleId)->where(function ($q) {
+        $totalRegistered = CrmStudentRegistration::count();
+        $totalPaid = CrmStudentRegistration::where(function ($q) {
             $q->where('stage4', 'paid')
               ->orWhere('stage1', 'paid')
               ->orWhere('std_status', 'paid');
         })->count();
-        $totalExamBooked = ExamSchedule::forRole($roleId)->count();
+        $totalExamBooked = ExamSchedule::count();
         $totalPending = max(0, $totalRegistered - $totalPaid);
 
         // Distinct filter options
-        $programs = Program::forRole($roleId)->orderBy('program_short_name')->get();
+        $programs = Program::orderBy('program_short_name')->get();
         $distinctGroups = DB::table('crm.student_academic_details')
             ->whereNotNull('pu2_group')
             ->where('pu2_group', '!=', '')
@@ -253,9 +251,6 @@ class ExamController extends Controller
      */
     public function exportTotalDetails(Request $request)
     {
-        $user = Auth::user();
-        $roleId = $user ? (int) $user->getActiveRoleId() : 2;
-
         $query = CrmStudentRegistration::with([
             'personalInfo',
             'academicDetails',
@@ -266,7 +261,7 @@ class ExamController extends Controller
             'campus',
             'country',
             'state'
-        ])->forRole($roleId);
+        ]);
 
         // Apply same filters if provided during export
         if ($search = trim((string)$request->input('search'))) {

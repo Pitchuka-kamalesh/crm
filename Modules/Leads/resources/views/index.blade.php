@@ -3416,8 +3416,8 @@
 
 <!-- ================= AUTO ALLOCATE MODAL WIDGET ================= -->
 <div class="wizard-overlay" id="autoAllocateModal" onclick="if(event.target.id==='autoAllocateModal') closeAutoAllocateModal()">
-    <div class="wizard-modal-box" style="max-width: 580px; border-radius: 14px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);">
-        <div class="wizard-modal-header" style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); padding: 1.15rem 1.5rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1);">
+    <div class="wizard-modal-box" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);">
+        <div class="wizard-modal-header" style="flex-shrink: 0; background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); padding: 1.15rem 1.5rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1);">
             <div style="display: flex; align-items: center; gap: 10px;">
                 <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; color: #fff;">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
@@ -3425,30 +3425,20 @@
                     </svg>
                 </div>
                 <div>
-                    <div class="candidate-header-name" style="color: #ffffff; font-size: 1.05rem; font-weight: 700;">Auto Allocate Leads (10K Bucket Engine)</div>
-                    <div class="candidate-header-sub" style="color: #c7d2fe; font-size: 0.76rem;">Sequential Round-Robin Distribution with 10,000 Capacity Limit per Employee</div>
+                    <div class="candidate-header-name" style="color: #ffffff; font-size: 1.05rem; font-weight: 700;">Auto Allocate Leads</div>
+                    <div class="candidate-header-sub" style="color: #c7d2fe; font-size: 0.76rem;">Sequential Round-Robin Distribution across Active Telecallers</div>
                 </div>
             </div>
             <button type="button" class="btn-close-modal" onclick="closeAutoAllocateModal()" title="Close" style="color: #ffffff; opacity: 0.8; font-size: 1.25rem;">✕</button>
         </div>
         
-        <form id="autoAllocateForm" onsubmit="event.preventDefault(); executeAutoAllocate();" style="padding: 1.4rem 1.6rem; background: #ffffff;">
-            <!-- Summary stats row (4 cards) -->
-            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.65rem; margin-bottom: 1.15rem;">
+        <form id="autoAllocateForm" onsubmit="event.preventDefault(); executeAutoAllocate();" style="padding: 1.4rem 1.6rem; background: #ffffff; overflow-y: auto; flex: 1 1 auto;">
+            <!-- Summary stats row (2 database-driven cards) -->
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.65rem; margin-bottom: 1.15rem;">
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 0.65rem 0.5rem; text-align: center;">
                     <div style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 2px;">Telecallers</div>
                     <div style="font-size: 1.25rem; font-weight: 800; color: #1e293b; line-height: 1.2;" id="autoModalTelecallerCount">{{ $telecallers->count() }}</div>
                     <div style="font-size: 0.66rem; color: #10b981; font-weight: 600;">Active</div>
-                </div>
-                <div style="background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 9px; padding: 0.65rem 0.5rem; text-align: center;">
-                    <div style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: #7c3aed; margin-bottom: 2px;">Max Bucket</div>
-                    <div style="font-size: 1.25rem; font-weight: 800; color: #6d28d9; line-height: 1.2;">10,000</div>
-                    <div style="font-size: 0.66rem; color: #7c3aed; font-weight: 600;">Per Employee</div>
-                </div>
-                <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 9px; padding: 0.65rem 0.5rem; text-align: center;">
-                    <div style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: #059669; margin-bottom: 2px;">Bucket Slots</div>
-                    <div style="font-size: 1.25rem; font-weight: 800; color: #047857; line-height: 1.2;" id="autoModalAvailableCapacity">{{ number_format($totalRemainingBucketCapacity ?? 0) }}</div>
-                    <div style="font-size: 0.66rem; color: #059669; font-weight: 600;">Available</div>
                 </div>
                 <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 9px; padding: 0.65rem 0.5rem; text-align: center;">
                     <div style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: #2563eb; margin-bottom: 2px;">In Queue</div>
@@ -3461,8 +3451,7 @@
             @php
                 $nextName = $nextTelecallerInfo['next_telecaller']?->full_name ?? ($nextTelecallerInfo['next_telecaller']?->emp_code ?? 'None');
                 $nextCode = $nextTelecallerInfo['next_telecaller']?->emp_code ?? '';
-                $nextRemaining = $nextTelecallerInfo['next_telecaller']?->bucket_remaining ?? 10000;
-                $maxAllocatable = min($unallocatedCount ?? 0, $totalRemainingBucketCapacity ?? 0);
+                $maxAllocatable = $unallocatedCount ?? 0;
             @endphp
             <div style="background: #fdf4ff; border: 1px solid #f0abfc; border-radius: 8px; padding: 0.65rem 0.95rem; margin-bottom: 1.15rem; display: flex; align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 8px;">
@@ -3471,21 +3460,6 @@
                 </div>
                 <div style="font-size: 0.8rem; font-weight: 700; color: #701a75;" id="autoModalNextTelecaller">
                     {{ $nextName }} @if($nextCode) <span style="font-weight: 500; font-size: 0.72rem; opacity: 0.85;">({{ $nextCode }})</span> @endif
-                </div>
-            </div>
-
-            <!-- Quick Preset Buttons -->
-            <div style="margin-bottom: 0.9rem;">
-                <label style="display: block; font-size: 0.73rem; font-weight: 700; color: #475569; margin-bottom: 0.35rem; text-transform: uppercase; letter-spacing: 0.5px;">
-                    Quick Bucket Size Presets:
-                </label>
-                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                    <button type="button" class="btn-bucket-preset" onclick="setAutoAllocatePreset(500)">+500</button>
-                    <button type="button" class="btn-bucket-preset" onclick="setAutoAllocatePreset(1000)">+1,000</button>
-                    <button type="button" class="btn-bucket-preset" onclick="setAutoAllocatePreset(2500)">+2,500</button>
-                    <button type="button" class="btn-bucket-preset" onclick="setAutoAllocatePreset(5000)">+5,000</button>
-                    <button type="button" class="btn-bucket-preset" onclick="setAutoAllocatePreset(10000)">+10,000 (10K)</button>
-                    <button type="button" class="btn-bucket-preset btn-bucket-fill" onclick="setAutoAllocatePreset('max')">⚡ Fill Buckets (Max {{ number_format($maxAllocatable) }})</button>
                 </div>
             </div>
 
@@ -3512,14 +3486,14 @@
                     </button>
                 </div>
                 <div id="autoAllocateValidationMsg" style="font-size: 0.75rem; color: #64748b; margin-top: 5px;">
-                    Enter a count between 1 and {{ number_format($maxAllocatable) }}. Leads are distributed sequentially in continuous round-robin fashion, capping each telecaller at 10,000 leads.
+                    Enter a count between 1 and {{ number_format($maxAllocatable) }}. Leads are distributed sequentially in round-robin fashion across active telecallers.
                 </div>
             </div>
 
-            <!-- Telecaller Buckets Breakdown Drawer -->
+            <!-- Telecaller Assigned Breakdown Drawer -->
             <details style="margin-bottom: 1.15rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.76rem;">
                 <summary style="font-weight: 700; color: #334155; cursor: pointer; user-select: none;">
-                    View Telecaller Bucket Statuses ({{ $telecallers->count() }} Employees)
+                    View Telecaller Statuses ({{ $telecallers->count() }} Employees)
                 </summary>
                 <div style="max-height: 160px; overflow-y: auto; margin-top: 0.5rem; display: flex; flex-direction: column; gap: 4px;">
                     @foreach($telecallers as $tc)
@@ -3532,11 +3506,6 @@
                     @endforeach
                 </div>
             </details>
-
-            <!-- Live distribution preview -->
-            <div id="autoAllocatePreviewBox" style="display: none; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 0.7rem 0.85rem; margin-bottom: 1.25rem; font-size: 0.78rem; color: #334155;">
-                <span id="autoAllocatePreviewText"></span>
-            </div>
 
             <!-- Action buttons -->
             <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; border-top: 1px solid #f1f5f9; padding-top: 1rem;">
@@ -4299,9 +4268,6 @@
         const val = parseInt(input.value || '0', 10);
         const msg = document.getElementById('autoAllocateValidationMsg');
         const btn = document.getElementById('btnConfirmAutoAllocate');
-        const preview = document.getElementById('autoAllocatePreviewBox');
-        const previewText = document.getElementById('autoAllocatePreviewText');
-        const telecallerCount = parseInt(document.getElementById('autoModalTelecallerCount')?.textContent || '1', 10);
 
         if (isNaN(val) || val <= 0) {
             if (msg) {
@@ -4309,28 +4275,20 @@
                 msg.textContent = 'Please enter a valid count greater than 0.';
             }
             if (btn) btn.disabled = true;
-            if (preview) preview.style.display = 'none';
             return false;
         } else if (val > max) {
             if (msg) {
                 msg.style.color = '#ef4444';
-                msg.textContent = `Count cannot exceed ${max.toLocaleString()} (the remaining capacity of 10K buckets across active telecallers).`;
+                msg.textContent = `Count cannot exceed ${max.toLocaleString()} unallocated leads in queue.`;
             }
             if (btn) btn.disabled = true;
-            if (preview) preview.style.display = 'none';
             return false;
         } else {
             if (msg) {
                 msg.style.color = '#10b981';
-                msg.textContent = `✓ Ready. ${val.toLocaleString()} lead(s) will be automatically distributed across telecaller buckets (Max 10,000 leads per employee).`;
+                msg.textContent = `✓ Ready. ${val.toLocaleString()} lead(s) will be distributed across active telecallers.`;
             }
             if (btn) btn.disabled = false;
-
-            if (preview && previewText && telecallerCount > 0) {
-                let previewDesc = `<strong>10K Bucket Engine:</strong> Distributing ${val.toLocaleString()} leads sequentially in round-robin fashion. Each active telecaller receives leads up to their 10,000 max bucket limit. Telecallers whose buckets are full (10,000 leads) are automatically skipped.`;
-                previewText.innerHTML = previewDesc;
-                preview.style.display = 'block';
-            }
             return true;
         }
     }
@@ -4807,7 +4765,9 @@
                 'Content-Type': 'application/json',
                 'Accept': 'application/json',
                 'X-CSRF-TOKEN': '{{ csrf_token() }}'
-            }
+            
+            
+                      }
         })
         .then(res => res.json())
         .then(data => {
@@ -4818,6 +4778,11 @@
                 updateMetricsAndBuckets(data);
             }
         })
+
+
+
+
+
         .catch(err => {
             console.warn('15s auto-allocate check notice:', err);
         })
@@ -4832,21 +4797,31 @@
 
         const empSel = document.getElementById('inchargeTelecallerSelect');
         if (empSel) {
-            empSel.addEventListener('change', updateTelecallerBucketMeter);
+           
+        
+                    empSel.addEventListener('change', updateTelecallerBucketMeter);
             updateTelecallerBucketMeter();
         }
 
-        // Auto-allocation is handled strictly on the server schedule (leads:auto-allocate).
+       // Auto-allocation is handled strictly on the server schedule (leads:auto-allocate).
         // Refresh table/metrics every 60s without triggering duplicate browser-side allocation.
         setInterval(() => {
             if (typeof fetchLeadsTable === 'function') {
                 fetchLeadsTable(currentPage, false);
             }
-        }, 60000);
+        }, 60000);  //-- 15min=900000 ,, 30min=1800000 ,,1hour=3600000,,2hours=7200000 ,, 6hours=21600000 ,, 2min=120000 ,, 5min=300000
     });
 
     // ===== CUSTOM DROPDOWN LOGIC (Replaces OS Browser Dropdown) =====
     window.toggleCustomDropdown = function(containerId) {
+
+
+
+    
+
+
+
+
         const container = document.getElementById(containerId);
         if (!container) return;
         const wasOpen = container.classList.contains('is-open');
@@ -5185,7 +5160,9 @@
                             <span class="card-lbl">Branch / Specialization</span>
                             <span class="card-val">${safe(student.branch)}</span>
                         </div>
-                        <div class="stage-info-card">
+                        
+                        
+                                                <div class="stage-info-card">
                             <span class="card-lbl">Registration Date</span>
                             <span class="card-val font-mono">${safe(student.regDate)}</span>
                         </div>
@@ -5197,6 +5174,10 @@
                             <span class="card-lbl">Registration Status</span>
                             <span class="card-val">
                                 ${isReg 
+
+
+
+
                                     ? '<span class="badge-paid">✓ Completed / Registered</span>' 
                                     : '<span class="badge-fee-due">⏳ Pending Registration</span>'}
                             </span>

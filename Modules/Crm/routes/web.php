@@ -9,7 +9,7 @@ use Modules\Crm\Http\Controllers\DiscountCouponController;
 use Modules\Crm\Http\Controllers\ErrorKpiController;
 use Modules\Crm\Http\Controllers\ExamSlotsController;
 
-Route::middleware(['auth', 'role:1,2,3,7'])->group(function () {
+Route::middleware(['auth', 'role:4,2,3,6,7'])->group(function () {
     // CRM Navigation & Enquiries
     Route::get('/crm', [CrmController::class, 'index'])->name('crm.alias');
     Route::get('/crms', [CrmController::class, 'index'])->name('crm.index');
@@ -40,17 +40,22 @@ Route::middleware(['auth', 'role:1,2,3,7'])->group(function () {
     // KPI & Analytics Dashboards
     Route::get('/kpi', [StudentKpiController::class, 'index'])->name('kpi.index');
     Route::get('/kpi/index', [StudentKpiController::class, 'index']);
+    
+    
     Route::get('/kpi/studentkpi', [StudentKpiController::class, 'index'])->name('kpi.studentkpi');
     Route::get('/kpi/studentkpi/export', [StudentKpiController::class, 'export'])->name('kpi.studentkpi.export');
     Route::get('/kpi/telecallerkpi', [TelecallerKpiController::class, 'index'])->name('kpi.telecallerkpi');
     Route::get('/kpi/leadskpi', [LeadsKpiController::class, 'index'])->name('kpi.leadskpi');
-    Route::get('/kpi/errors', [ErrorKpiController::class, 'index'])->name('kpi.errors');
+
+
+
+   Route::get('/kpi/errors', [ErrorKpiController::class, 'index'])->name('kpi.errors');
     Route::get('/kpi/errors/export', [ErrorKpiController::class, 'export'])->name('kpi.errors.export');
-    Route::post('/kpi/errors/clear', [ErrorKpiController::class, 'clearLogs'])->name('kpi.errors.clear');
+      Route::post('/kpi/errors/clear', [ErrorKpiController::class, 'clearLogs'])->name('kpi.errors.clear');
 });
 
 // Exam Slots Calendar View (/exam/Emp-slots)
-Route::middleware(['auth', 'role:1,2,3,4,6,7'])->group(function () {
+Route::middleware(['auth', 'role:4,6'])->group(function () {
     Route::get('/exam/Emp-slots', [ExamSlotsController::class, 'index'])->name('exam.empslots');
     Route::get('/exam/emp-slots', [ExamSlotsController::class, 'index']);
     Route::post('/exam/Emp-slots/save', [ExamSlotsController::class, 'saveSlot'])->name('exam.empslots.save');

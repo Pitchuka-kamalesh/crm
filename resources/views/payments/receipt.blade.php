@@ -398,7 +398,8 @@
                 <tbody>
                     <tr>
                         <td>Application Fee (Stage 1)</td>
-                        <td class="right">₹ {{ number_format($baseFee, 2) }}</td>
+                        
+                                               <td class="right">₹ {{ number_format($baseFee, 2) }}</td>
                     </tr>
                     @if($defDiscount > 0)
                         <tr class="discount-row">
@@ -423,6 +424,9 @@
                         </tr>
                     @endif
                     <tr class="total-row">
+
+
+
                         <td>Total Net Amount Paid</td>
                         <td class="right">₹ {{ number_format($paidAmount, 2) }}</td>
                     </tr>

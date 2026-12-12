@@ -197,16 +197,16 @@
                         </div>
                     </div>
 
-                    <div class="table-responsive">
-                        <table class="crm-table" id="enquiriesTable">
-                            <thead>
+                    <div class="table-responsive" style="max-height: calc(100vh - 270px); overflow: auto;">
+                        <table class="crm-table" id="enquiriesTable" style="width: 100%; min-width: 780px; table-layout: fixed;">
+                            <thead style="position: sticky; top: 0; z-index: 2;">
                                 <tr>
-                                    <th>Application No</th>
-                                    <th>Student Name</th>
-                                    <th>Phone / WhatsApp</th>
-                                    <th>Email ID</th>
-                                    <th>Program / Branch</th>
-                                    <th>Enquiry Date</th>
+                                    <th style="width: 14%; padding: 0.75rem 0.85rem;">Application No</th>
+                                    <th style="width: 16%; padding: 0.75rem 0.85rem;">Student Name</th>
+                                    <th style="width: 15%; padding: 0.75rem 0.85rem;">Phone / WhatsApp</th>
+                                    <th style="width: 23%; padding: 0.75rem 0.85rem;">Email ID</th>
+                                    <th style="width: 19%; padding: 0.75rem 0.85rem;">Program / Branch</th>
+                                    <th style="width: 13%; padding: 0.75rem 0.85rem;">Enquiry Date</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -232,31 +232,31 @@
                                         data-name="{{ strtolower($candidateName) }}"
                                         data-status="{{ strtolower($rawStatus) }}" 
                                         data-date="{{ $dateYmd }}">
-                                        <td>
+                                        <td style="padding: 0.75rem 0.85rem;">
                                             <strong>{{ $std->application_no ?? $std->applinano ?? 'N/A' }}</strong>
                                             @if(!empty($std->register_no))
                                                  <div style="font-size: 0.72rem; color: #64748b;">Reg: {{ $std->register_no }}</div>
                                             @endif
                                         </td>
-                                        <td>
+                                        <td style="padding: 0.75rem 0.85rem; word-break: break-word;">
                                             <div style="font-weight: 600; color: #0f172a;">{{ $candidateName }}</div>
                                             @if(!empty($std->gender))
                                                 <div style="font-size: 0.72rem; color: #64748b;">Gender: {{ $std->gender }}</div>
                                             @endif
                                         </td>
-                                        <td>
+                                        <td style="padding: 0.75rem 0.85rem; white-space: nowrap;">
                                             <span style="font-family: 'JetBrains Mono', monospace; font-weight: 600; color: #0f172a;">{{ $phone ?: 'N/A' }}</span>
                                         </td>
-                                        <td>
+                                        <td style="padding: 0.75rem 0.85rem; overflow-wrap: anywhere; word-break: break-word;">
                                             <div style="font-size: 0.8rem; color: #475569;">{{ $std->personal_email ?? $std->emailid ?? 'N/A' }}</div>
                                         </td>
-                                        <td>
+                                        <td style="padding: 0.75rem 0.85rem; word-break: break-word;">
                                             <div style="font-weight: 600; color: #0f172a;">{{ $std->program?->program_short_name ?? 'B.Tech' }}</div>
                                             @if(!empty($branchLabel))
                                                 <div style="font-size: 0.72rem; color: #64748b; font-weight: 500;">{{ $branchLabel }}</div>
                                             @endif
                                         </td>
-                                        <td>
+                                        <td style="padding: 0.75rem 0.85rem; white-space: nowrap;">
                                             <div style="font-weight: 600; color: #0f172a; font-size: 0.8rem;">{{ $dateFormatted }}</div>
                                             @if($timeFormatted)
                                                 <div style="font-size: 0.72rem; color: #64748b;">{{ $timeFormatted }}</div>
@@ -538,7 +538,7 @@
                                     <th class="sticky-appno-col" style="white-space: nowrap;">App No</th>
                                     <th style="white-space: nowrap;">CRM ID</th>
                                     <th style="white-space: nowrap;">Ph No</th>
-                                    <th style="text-align: center; white-space: nowrap;">Pers</th>
+                                   <th style="text-align: center; white-space: nowrap;">Pers</th>
                                     <th style="text-align: center; white-space: nowrap;">Acad</th>
                                     <th style="text-align: center; white-space: nowrap;">Docs</th>
                                     <th style="text-align: center; white-space: nowrap;">Fee</th>
@@ -904,7 +904,7 @@
                                             </div>
                                         </td>
                                         <td>
-                                            <div style="text-align: center;">
+                                                                                    <div style="text-align: center;">
                                                 {!! $renderStagePill($st4Pill, $st4Text, $st4Type, $appliDisplay, 'fee', $isTrackingPage) !!}
                                             </div>
                                         </td>
@@ -928,7 +928,7 @@
                                                     <span class="tracking-pill pill-na">NA</span>
                                                 @endif
                                             </div>
-                                        </td>
+                                                                             </td>
                                     </tr>
                                 @empty
                                     <tr>
@@ -1038,7 +1038,7 @@
                         window.downloadRegisterListCsv = function() {
                             const table = document.getElementById('registerListTable');
                             if (!table) {
-                                alert('Student register table not found.');
+                                                                alert('Student register table not found.');
                                 return;
                             }
 
@@ -1056,6 +1056,7 @@
                             ];
 
                             const rows = Array.from(table.querySelectorAll('tbody tr.register-track-row'));
+
                             const visibleRows = rows.filter(r => r.style.display !== 'none');
                             const targetRows = visibleRows.length > 0 ? visibleRows : rows;
 

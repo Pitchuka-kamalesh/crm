@@ -17,8 +17,8 @@
         .ld-kpi-grid {
             display: grid;
             grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 0.75rem;
-            margin-bottom: 1.15rem;
+            gap: 0.5rem;
+            margin-bottom: 0.65rem;
         }
         @media (max-width: 768px) {
             .ld-kpi-grid {
@@ -34,26 +34,34 @@
         .ld-kpi-card {
             background: #ffffff;
             border: 1px solid #e2e8f0;
-            border-radius: 0.7rem;
-            padding: 0.8rem 0.95rem;
+            border-radius: 0.55rem;
+            padding: 0.45rem 0.75rem;
             box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.45rem;
+            min-width: 0;
         }
         .ld-kpi-label {
-            font-size: 0.7rem;
+            font-size: 0.68rem;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.04em;
+            letter-spacing: 0.03em;
             color: #64748b;
-            margin-bottom: 0.3rem;
+            margin-bottom: 0;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+            min-width: 0;
         }
         .ld-kpi-value {
-            font-size: 1.35rem;
+            font-size: 1.05rem;
             font-weight: 800;
+            line-height: 1.1;
             color: #0f172a;
             font-family: 'JetBrains Mono', monospace;
+            flex-shrink: 0;
         }
         .ld-card {
             background: #ffffff;
@@ -64,56 +72,65 @@
         }
         .ld-toolbar {
             display: flex;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
             align-items: center;
             justify-content: space-between;
             gap: 0.75rem;
-            padding: 0.95rem 1.2rem;
+            padding: 0.55rem 0.9rem;
             border-bottom: 1px solid #e2e8f0;
             background: #f8fafc;
         }
+        @media (max-width: 960px) {
+            .ld-toolbar {
+                flex-wrap: wrap;
+            }
+        }
         .ld-toolbar-left {
             display: flex;
-            flex-direction: column;
-            gap: 0.15rem;
+            align-items: center;
+            gap: 0.5rem;
+            min-width: 0;
+            flex: 1 1 auto;
         }
         .ld-toolbar-title {
-            font-size: 0.98rem;
+            font-size: 0.9rem;
             font-weight: 800;
             color: #0f172a;
-        }
-        .ld-toolbar-sub {
-            font-size: 0.76rem;
-            color: #64748b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .ld-search-form {
             display: flex;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
             align-items: center;
-            gap: 0.5rem;
+            gap: 0.4rem;
+            flex-shrink: 0;
         }
         .ld-input {
-            height: 36px;
-            padding: 0 0.75rem;
+            height: 32px;
+            padding: 0 0.65rem;
             border: 1px solid #cbd5e1;
             border-radius: 0.45rem;
-            font-size: 0.82rem;
+            font-size: 0.78rem;
             color: #0f172a;
             background: #ffffff;
-            min-width: 220px;
+            width: 195px;
+            min-width: 160px;
         }
         .ld-btn {
-            height: 36px;
-            padding: 0 0.9rem;
+            height: 32px;
+            padding: 0 0.75rem;
             border-radius: 0.45rem;
-            font-size: 0.8rem;
+            font-size: 0.76rem;
             font-weight: 700;
             border: none;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 0.35rem;
+            gap: 0.3rem;
             text-decoration: none;
+            white-space: nowrap;
         }
         .ld-btn-primary { background: #0f172a; color: #ffffff; }
         .ld-btn-export { background: #16a34a; color: #ffffff; }
@@ -232,7 +249,7 @@
         .ld-pill-zero { background: #f1f5f9; color: #94a3b8; }
         .ld-pill-alloc { background: #eff6ff; color: #1d4ed8; }
         .ld-pill-reg { background: #eef2ff; color: #4338ca; }
-        .ld-pill-step { background: #ecfeff; color: #0e7490; }
+               .ld-pill-step { background: #ecfeff; color: #0e7490; }
         .ld-pill-fee { background: #dcfce7; color: #15803d; }
         .ld-pill-exam { background: #f3e8ff; color: #7e22ce; }
         .ld-pill-coupon { background: #fef3c7; color: #b45309; }
@@ -261,6 +278,7 @@
             font-family: 'JetBrains Mono', monospace;
             font-size: 0.76rem;
             font-weight: 700;
+
             padding: 0.2rem 0.55rem;
             border-radius: 0.35rem;
             background: #e2e8f0;
@@ -418,15 +436,19 @@
                 </div>
             </div>
 
-            <div class="ld-card">
+           
+                   <div class="ld-card">
                 <div class="ld-toolbar">
                     <div class="ld-toolbar-left">
-                        <div class="ld-toolbar-title">Counsellor-Wise Lead &amp; Application Stage Completion</div>
-                        <div class="ld-toolbar-sub">For Registration–Exam Slot: <strong>a | b</strong> = <strong>a</strong> (Step Completed) | <strong>b</strong> (Counsellor Contacted). Click either number to inspect &amp; download.</div>
+                        <div class="ld-toolbar-title" title="Counsellor-Wise Lead & Application Stage Completion">Counsellor-Wise Lead &amp; Stage Completion</div>
                     </div>
                     <form method="GET" action="{{ route('leads.details') }}" class="ld-search-form">
                         <input
                             type="text"
+
+
+
+
                             name="q"
                             value="{{ $search }}"
                             placeholder="Search counsellor name or emp code..."
@@ -447,21 +469,31 @@
                 <div class="ld-table-wrap" id="leadsDetailsTableScroll">
                     <table class="ld-table" id="leadsDetailsTable">
                         <thead>
-                            <tr>
+                                                     <tr>
                                 <th class="text-left ld-sticky-sno">S.No</th>
                                 <th class="text-left ld-sticky-name">Counsellor Name</th>
                                 <th class="text-left">Emp Code</th>
                                 <th class="text-left">Allocated Time</th>
-                                <th>Leads Allocated</th>
-                                <th>Registration</th>
-                                <th>Pers</th>
-                                <th>Acad</th>
-                                <th>Docs</th>
-                                <th>Fee</th>
-                                <th>Exam Slot</th>
-                                <th>Coupons Used</th>
+                                <th>Leads <br> Allocated</th>
+                                @foreach([
+                                    ['Registration', 'details'],
+                                    ['Personal', 'details'],
+                                    ['Acadamic', 'details'],
+                                    ['Documention', 'details'],
+                                    ['Fee', 'details'],
+                                    ['Exam Slot', 'details'],
+                                ] as [$stageTop, $stageBottom])
+                                    <th>
+                                        <div>{{ $stageTop }} <br> {{ $stageBottom }}</div>
+                                        <div style="font-size: 0.72rem; margin-top: 2px; font-weight: 600; letter-spacing: 0.05em;">&#9989; | &#9203;</div>
+                                    </th>
+                                @endforeach
+                                <th>Coupons <br>Used</th>
                             </tr>
                         </thead>
+                        
+                        
+                    
                         <tbody>
                             @forelse($counsellors as $index => $row)
                                 @php
@@ -522,9 +554,16 @@
                                     </td>
                                 </tr>
                             @endforelse
+
+
+
+
+
+
+
                         </tbody>
                         @if(!empty($counsellors))
-                            <tfoot>
+                                                      <tfoot>
                                 <tr>
                                     <td colspan="2" class="ld-sticky-total">TOTAL ({{ number_format($totals['counsellors']) }} Counsellors)</td>
                                     <td></td>
@@ -540,6 +579,7 @@
                                 </tr>
                             </tfoot>
                         @endif
+
                     </table>
                 </div>
             </div>
@@ -554,7 +594,7 @@
             <div>
                 <div class="ld-modal-title" id="ldModalTitle">Counsellor Details</div>
                 <div class="ld-modal-sub" id="ldModalSub">Loading records...</div>
-            </div>
+                       </div>
             <button type="button" class="ld-modal-close" onclick="closeDrilldown()" aria-label="Close">&times;</button>
         </div>
         <div class="ld-modal-filter">
@@ -574,6 +614,7 @@
                         <th>VSAT ID</th>
                         <th>Mobile Number</th>
                         <th>Program</th>
+
                         <th>Coupon</th>
                         <th>Details Filled by Counsellor</th>
                     </tr>
@@ -621,7 +662,7 @@
         if (typeof ResizeObserver !== 'undefined') {
             new ResizeObserver(syncWidth).observe(tableEl);
         }
-        syncWidth();
+              syncWidth();
     })();
 
     const itemsRouteTemplate = @json(route('leads.details.items', ['empcode' => '__EMPCODE__']));
@@ -632,9 +673,10 @@
     function escapeHtml(str) {
         return String(str ?? '')
             .replace(/&/g, '&amp;')
+
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
+                        .replace(/"/g, '&quot;')
             .replace(/'/g, '&#039;');
     }
 
@@ -671,6 +713,7 @@
             .then(r => r.json())
             .then(data => {
                 modalItems = Array.isArray(data.items) ? data.items : [];
+
                 sub.textContent = modalItems.length + ' record(s) found';
                 renderModalRows(modalItems);
             })
@@ -686,7 +729,7 @@
 
         if (!list.length) {
             tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:1.5rem; color:#64748b;">No records found for this selection.</td></tr>';
-            return;
+                   return;
         }
 
         tbody.innerHTML = list.map((item, idx) => {
@@ -727,10 +770,12 @@
         }).join('');
     }
 
+
+
     function filterModalRows() {
         const q = document.getElementById('ldModalSearch').value.trim().toLowerCase();
         if (!q) {
-            renderModalRows(modalItems);
+                       renderModalRows(modalItems);
             return;
         }
         const filtered = modalItems.filter(item => {
@@ -742,6 +787,7 @@
             return hay.includes(q);
         });
         renderModalRows(filtered);
+
     }
 
     function closeDrilldown() {

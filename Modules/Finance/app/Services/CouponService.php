@@ -5,7 +5,6 @@ namespace Modules\Finance\Services;
 use Modules\Finance\Models\Coupous as CouponInfo;
 use Modules\Finance\Models\CouponInfoPersonal;
 use Modules\Crm\Services\CrmIdService;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class CouponService
@@ -46,20 +45,12 @@ class CouponService
     {
         try {
             // Check if any PERSONAL coupons still reside in finance.couponinfo
-            $personalInDefault = DB::table('finance.couponinfo')
-                ->where(function ($q) {
-                    $q->where('coupontype', 'PERSONAL')
-                      ->orWhere('coupontype', 'personal')
-                      ->orWhere('coupontype', 2);
-                })
-                ->get();
+            $personalInDefault = CouponInfo::personal()->get();
 
             if ($personalInDefault->isNotEmpty()) {
                 foreach ($personalInDefault as $row) {
                     $sno = $row->couponsno;
-                    $existsInPersonal = DB::table('finance.couponinfo_personal')
-                        ->where('couponsno', $sno)
-                        ->exists();
+                    $existsInPersonal = CouponInfoPersonal::where('couponsno', $sno)->exists();
 
                     $applino = $row->applino ?? null;
                     $crmid = $row->crmid ?? null;
@@ -71,7 +62,7 @@ class CouponService
                     }
 
                     if (!$existsInPersonal) {
-                        DB::table('finance.couponinfo_personal')->insert([
+                        CouponInfoPersonal::create([
                             'couponyear' => $row->couponyear ?? '2026-27',
                             'campuscode' => $row->campuscode ?? 'VAD',
                             'coupontype' => 'PERSONAL',
@@ -98,13 +89,7 @@ class CouponService
                 }
 
                 // Delete PERSONAL records from finance.couponinfo so couponinfo only carries DEFAULT
-                DB::table('finance.couponinfo')
-                    ->where(function ($q) {
-                        $q->where('coupontype', 'PERSONAL')
-                          ->orWhere('coupontype', 'personal')
-                          ->orWhere('coupontype', 2);
-                    })
-                    ->delete();
+                CouponInfo::personal()->delete();
             }
         } catch (\Throwable $e) {
             Log::warning('[CouponService] ensurePersonalCouponsSynced warning: ' . $e->getMessage());

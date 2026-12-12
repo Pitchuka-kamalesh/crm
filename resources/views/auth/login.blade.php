@@ -785,38 +785,36 @@
             }
         }
 
-        .mobile-scroll-hint {
-            display: none;
-        }
-
         @media (max-width: 900px) {
             html, body {
-                height: auto;
+                height: 100%;
                 min-height: 100vh;
                 overflow-x: hidden;
                 overflow-y: auto;
             }
             body {
-                padding: 1.25rem 1rem 2.5rem 1rem;
+                padding: 1.25rem 1rem;
                 display: flex;
                 flex-direction: column;
-                justify-content: flex-start;
+                justify-content: center;
                 align-items: center;
                 background-attachment: scroll;
+            }
+            .hero-section {
+                display: none !important;
             }
             .main-container {
                 display: flex;
                 flex-direction: column;
-                justify-content: flex-start;
+                justify-content: center;
                 align-items: center;
                 width: 100%;
                 max-width: 440px;
-                margin: 0 auto;
+                margin: auto;
                 padding: 0;
                 gap: 0;
             }
             .login-card-wrapper {
-                order: 1;
                 width: 100%;
                 display: flex;
                 justify-content: center;
@@ -827,56 +825,6 @@
                 padding: 2rem 1.5rem 1.4rem 1.5rem;
                 border-radius: 1.5rem;
                 box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.18);
-            }
-            .mobile-scroll-hint {
-                order: 2;
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                gap: 0.4rem;
-                color: #ffffff;
-                font-size: 0.78rem;
-                font-weight: 500;
-                letter-spacing: 0.02em;
-                margin: 1.1rem auto 0.6rem auto;
-                opacity: 0.95;
-                animation: bounceDown 1.8s infinite ease-in-out;
-                user-select: none;
-            }
-            .mobile-scroll-hint svg {
-                width: 14px;
-                height: 14px;
-                stroke-width: 2.5;
-            }
-            @keyframes bounceDown {
-                0%, 100% { transform: translateY(0); }
-                50% { transform: translateY(4px); }
-            }
-            .hero-section {
-                display: flex !important;
-                flex-direction: column;
-                order: 3;
-                width: 100%;
-                max-width: 440px;
-                margin-top: 0.5rem;
-            }
-            .hero-title-area {
-                display: none !important;
-            }
-            .bubbles-cluster-wrap {
-                margin-top: 0 !important;
-                width: 100%;
-                text-align: center;
-            }
-            .bubbles-cluster-title {
-                justify-content: center;
-                font-size: 0.8rem !important;
-                margin-bottom: 0.75rem;
-                color: #e2e8f0;
-            }
-            .bubbles-grid {
-                justify-content: center;
-                gap: 0.75rem;
             }
             .crest-icon-box {
                 width: 56px;
@@ -915,6 +863,306 @@
                 font-size: 1.22rem;
             }
         }
+        /* ==========================================
+   MOBILE WEBVIEW RESPONSIVE CSS
+   ========================================== */
+
+@media screen and (max-width: 900px) {
+
+    html,
+    body {
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        min-height: 0;
+        max-height: none;
+        overflow: hidden;
+        overscroll-behavior: none;
+    }
+
+    body {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+
+        padding: 12px;
+
+        padding-top: max(12px, env(safe-area-inset-top));
+        padding-bottom: max(12px, env(safe-area-inset-bottom));
+        padding-left: max(12px, env(safe-area-inset-left));
+        padding-right: max(12px, env(safe-area-inset-right));
+
+        background-attachment: scroll;
+        background-position: center;
+        background-size: cover;
+    }
+
+    .hero-section {
+        display: none !important;
+    }
+
+    .main-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: safe center;
+        width: 100%;
+        max-width: 440px;
+        height: 100%;
+        min-height: 0;
+        margin: 0 auto;
+        padding: 0;
+        gap: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        scrollbar-width: none;
+    }
+
+    .main-container::-webkit-scrollbar {
+        display: none;
+    }
+
+    .login-card-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        flex-shrink: 0;
+    }
+
+    .login-card {
+        width: 100%;
+        max-width: 440px;
+        padding: 24px 20px 18px;
+        border-radius: 24px;
+    }
+
+    .card-logo-area {
+        margin-bottom: 16px;
+        gap: 4px;
+    }
+
+    .card-banner-logo-box {
+        width: 100%;
+        max-width: 250px;
+        margin-bottom: 6px;
+    }
+
+    .card-banner-logo-box img {
+        width: 100%;
+        height: auto;
+        max-height: 75px;
+        object-fit: contain;
+    }
+
+    .card-heading {
+        font-size: 1.3rem;
+        line-height: 1.3;
+    }
+
+    .card-subtitle {
+        font-size: 0.78rem;
+    }
+
+    .form-group {
+        margin-bottom: 12px;
+        gap: 6px;
+    }
+
+    .form-label {
+        font-size: 0.78rem;
+        line-height: 1.4;
+    }
+
+    .input-group {
+        width: 100%;
+    }
+
+    .input-control {
+        width: 100%;
+        min-width: 0;
+        min-height: 48px;
+        font-size: 16px;
+        padding: 12px;
+        border-radius: 12px;
+    }
+
+    .input-with-prefix {
+        padding-left: 60px;
+    }
+
+    .input-prefix {
+        left: 12px;
+        font-size: 0.8rem;
+    }
+
+    .input-control::placeholder {
+        font-size: 0.78rem;
+    }
+
+    .field-hint {
+        font-size: 0.72rem;
+        line-height: 1.4;
+        margin-top: 4px;
+    }
+
+    .btn-submit {
+        width: 100%;
+        min-height: 48px;
+        padding: 12px 16px;
+        margin-top: 12px !important;
+        font-size: 0.9rem;
+        border-radius: 12px;
+        touch-action: manipulation;
+    }
+
+    .otp-input-field {
+        font-size: 1.2rem !important;
+        letter-spacing: 0.2em !important;
+        text-align: center;
+    }
+
+    .status-banner,
+    .error-banner,
+    .otp-banner {
+        padding: 10px 12px !important;
+        margin-bottom: 12px !important;
+        font-size: 0.75rem !important;
+        overflow-wrap: anywhere;
+    }
+
+    .remember-row {
+        font-size: 0.75rem;
+        margin-top: 8px;
+    }
+
+    .card-footer {
+        margin-top: 16px;
+        padding-top: 12px;
+        font-size: 0.7rem;
+        line-height: 1.5;
+    }
+
+    .btn-submit:hover {
+        transform: none;
+    }
+}
+
+
+/* ==========================================
+   SMALL MOBILE DEVICES
+   ========================================== */
+
+@media screen and (max-width: 375px) {
+
+    body {
+        padding: 10px;
+    }
+
+    .login-card {
+        padding: 20px 15px 16px;
+        border-radius: 20px;
+    }
+
+    .card-banner-logo-box {
+        max-width: 220px;
+    }
+
+    .card-heading {
+        font-size: 1.15rem;
+    }
+
+    .form-label {
+        font-size: 0.74rem;
+    }
+
+    .input-control::placeholder {
+        font-size: 0.7rem;
+    }
+
+    .btn-submit {
+        font-size: 0.82rem;
+    }
+}
+
+
+/* ==========================================
+   SHORT MOBILE SCREENS / KEYBOARD OPEN
+   ========================================== */
+
+@media screen and (max-width: 900px)
+and (max-height: 650px) {
+
+    .login-card {
+        padding: 16px 18px;
+    }
+
+    .card-logo-area {
+        margin-bottom: 10px;
+    }
+
+    .card-banner-logo-box {
+        margin-bottom: 4px;
+    }
+
+    .card-banner-logo-box img {
+        max-height: 55px;
+    }
+
+    .form-group {
+        margin-bottom: 8px;
+    }
+
+    .field-hint {
+        margin-top: 3px;
+    }
+
+    .card-footer {
+        margin-top: 10px;
+        padding-top: 8px;
+    }
+
+    .status-banner,
+    .error-banner,
+    .otp-banner {
+        margin-bottom: 8px !important;
+    }
+}
+
+
+.mobile-scroll-hint {
+    display: none;
+    text-align: center;
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin: 1.25rem 0 1rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    letter-spacing: 0.02em;
+    opacity: 0.95;
+}
+.mobile-scroll-hint svg {
+    width: 14px;
+    height: 14px;
+    animation: bounceDown 1.6s infinite ease-in-out;
+}
+@media (max-width: 900px) {
+    .mobile-scroll-hint {
+        display: flex !important;
+    }
+}
+
+
+
+
+/* ==========================================
+   MOBILE LANDSCAPE MODE
+   ========================================== */
+
+
     </style>
 </head>
 <body>
@@ -948,7 +1196,8 @@
                 <div class="bubbles-grid">
 
                     <!-- Button 1: FEE - INFO -->
-                    <a href="https://www.vignan.ac.in/fee_str.php" target="_blank" rel="noopener noreferrer" class="feature-bubble">
+
+                    <!-- <a href="https://www.vignan.ac.in/fee_str.php" target="_blank" rel="noopener noreferrer" class="feature-bubble">
                         <div class="bubble-icon bubble-teal">
                             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -957,7 +1206,7 @@
                         <span class="bubble-label">FEE - INFO</span>
                         <span class="bubble-badge-indicator"></span>
 
-                        <!-- Hover Popover -->
+                        
                         <div class="bubble-popover">
                             <div class="popover-header">
                                 <span class="popover-title">FEE - INFO</span>
@@ -965,7 +1214,7 @@
                             </div>
                             <p class="popover-text">Complete tuition fee structure, merit scholarships, branch concessions, hostel and examination fee guidelines.</p>
                         </div>
-                    </a>
+                    </a> -->
 
                     <!-- Button 2: V-SAT brochure -->
                     <a href="{{ asset('images/V_SAT_Poster_2027.webp') }}" target="_blank" rel="noopener noreferrer" class="feature-bubble">
@@ -1056,6 +1305,15 @@
                         </button>
                     </div>
 
+                    <!-- Mobile View Indicator: For more info -->
+                        <div class="mobile-scroll-hint">
+                            <span>For more info</span>
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
+                            </svg>
+                        </div>
+
+
                     <!-- STEP 2 PANE: VERIFY OTP (Opens after mobile number is submitted!) -->
                     <div id="step-otp-pane" class="step-pane step-hidden">
 
@@ -1116,14 +1374,6 @@
                 </div>
 
             </div>
-        </div>
-
-        <!-- Mobile View Indicator: For more info -->
-        <div class="mobile-scroll-hint">
-            <span>For more info</span>
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
-            </svg>
         </div>
 
     </main>

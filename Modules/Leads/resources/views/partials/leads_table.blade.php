@@ -385,7 +385,9 @@
                             'crmid' => $leadCrmId !== '0' ? $leadCrmId : '-',
                             'email' => $std?->emailid ?? '-',
                             'campus' => $std?->campus?->campus_name ?? $std?->campuscode ?? 'VFSTR Vadlamudi Main Campus',
-                            'programLevel' => $candidateProgram,
+                            
+                            
+                                                        'programLevel' => $candidateProgram,
                             'program' => $candidateProgram,
                             'branch' => $std?->branch?->branch_name ?? $std?->branchid ?? '-',
                             'regDate' => $std?->log_timestamp ? \Carbon\Carbon::parse($std->log_timestamp)->format('d M Y, h:i A') : ($studentCreatedTs !== '0' ? $studentCreatedTs : '-'),
@@ -395,6 +397,10 @@
                             'isRegistered' => $hasReg,
                             'isPhd' => $isPhdLead,
                             'personal' => $personalData,
+
+
+
+
                             'academic' => $academicData,
                             'docs' => $docsData,
                             'payment' => $paymentData,

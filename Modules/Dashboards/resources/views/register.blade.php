@@ -24,7 +24,7 @@
             --brand-blue: #2563eb;
             --brand-blue-hover: #1d4ed8;
             --text-dark: #0f172a;
-            --text-muted: #64748b;
+                        --text-muted: #64748b;
             --border-light: #cbd5e1;
             --bg-body: #f8fafc;
         }
@@ -33,6 +33,7 @@
             overflow-x: hidden;
             width: 100%;
             max-width: 100vw;
+
         }
 
         body {
@@ -1171,7 +1172,7 @@
                     </span>
                 </div>
 
-                <!-- 2a. select campus (Single Row) -->
+               <!-- 2a. select campus (Single Row) -->
                 <div class="form-row-single">
                     <select name="campus_id" id="campus_select" required class="select-field" onchange="onCampusChange()">
                         <option value="">select campus</option>
@@ -1233,7 +1234,8 @@
 
                 <!-- 4. select program | select Branch (from wireframe) -->
                 <div class="form-row-2col">
-                    <select name="progid" id="course_select" required class="select-field" onchange="updateBranches(this.value)">
+                   
+                 <select name="progid" id="course_select" required class="select-field" onchange="updateBranches(this.value)">
                         <option value="">select program</option>
                         @php
                             $defaultLevel = old('program_level', 'UG');
@@ -1247,6 +1249,8 @@
                                 </option>
                             @endif
                         @endforeach
+
+
                     </select>
 
                     <select name="branch_id" id="branch_select" required class="select-field">
@@ -1279,7 +1283,9 @@
                            name="email" 
                            value="{{ old('email') }}" 
                            required 
-                           placeholder="Email ID" 
+                          
+                          
+                                                    placeholder="Email ID" 
                            class="input-text-field">
                 </div>
 
@@ -1300,13 +1306,12 @@
                             <input type="checkbox" name="referee_by[]" value="via @google search(by own)" class="referee-by-cb" {{ in_array('via @google search(by own)', $oldRefs) ? 'checked' : '' }} style="width: 16px; height: 16px; accent-color: #2563eb;" onchange="onRefereeByChange()">
                             <span>via @google search(by own)</span>
                         </label>
-                    
-                        <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.83rem; font-weight: 600; color: #334155; cursor: pointer;">
+                     <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.83rem; font-weight: 600; color: #334155; cursor: pointer;">
                             <input type="checkbox" name="referee_by[]" value="via Conseller / Telecaller" class="referee-by-cb" {{ in_array('via Conseller / Telecaller', $oldRefs) ? 'checked' : '' }} style="width: 16px; height: 16px; accent-color: #2563eb;" onchange="onRefereeByChange()">
                             <span>via Conseller / Emp vtstr</span>
                         </label>
                     </div>
-                    <div id="reg-empcode-wrap" style="display: {{ (in_array('via Emp vtstr', $oldRefs) || in_array('via Conseller / Telecaller', $oldRefs)) ? 'block' : 'none' }}; margin-top: 0.65rem;">
+                                      <div id="reg-empcode-wrap" style="display: {{ (in_array('via Emp vtstr', $oldRefs) || in_array('via Conseller / Telecaller', $oldRefs)) ? 'block' : 'none' }}; margin-top: 0.65rem;">
                         <input type="text"
                                name="referee_empcode"
                                id="reg_referee_empcode"
@@ -1322,6 +1327,9 @@
                     <input type="checkbox" name="ableto" id="ableto" value="1" checked required style="width: 18px; height: 18px; accent-color: #2563eb; cursor: pointer;">
                     <label for="ableto" style="font-size: 0.88rem; font-weight: 600; color: #1e293b; cursor: pointer;">
                         I authorize Vignan University to contact me &amp; use my data
+
+
+
                     </label>
                 </div>
 
@@ -1345,7 +1353,7 @@
         const allStates    = @json($states);
         const allDistricts = @json($districts);
 
-        function onCampusChange() {
+       function onCampusChange() {
             const currentLevel = document.getElementById('input_program_level')?.value || 'UG';
             const activeBtn = document.querySelector('.level-pill-btn.pill-active');
             selectProgramLevel(currentLevel, activeBtn, false);
@@ -1355,9 +1363,10 @@
             document.querySelectorAll('.level-pill-btn').forEach(b => b.classList.remove('pill-active'));
             const targetBtn = btnEl ? (btnEl.closest('.level-pill-btn') || btnEl) : Array.from(document.querySelectorAll('.level-pill-btn')).find(b => b.textContent.toLowerCase().includes(level.toLowerCase()));
             if (targetBtn) targetBtn.classList.add('pill-active');
+
             document.getElementById('input_program_level').value = level;
 
-            const courseSelect = document.getElementById('course_select');
+                     const courseSelect = document.getElementById('course_select');
             const previousCourseVal = preserveVal ? courseSelect.value : '';
             courseSelect.innerHTML = '<option value="">select program</option>';
 
@@ -1372,6 +1381,10 @@
             filtered.forEach(p => {
                 const opt = document.createElement('option');
                 opt.value = p.program_id;
+
+
+
+
                 opt.textContent = `${p.program_short_name} - ${p.program_long_name}`;
                 courseSelect.appendChild(opt);
             });
@@ -1629,7 +1642,9 @@
                     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
                     if (!email || !email.value.trim() || !emailRegex.test(email.value.trim())) {
                         e.preventDefault();
-                        showClientError('Please enter a valid email address (e.g., student@example.com).', email);
+                       
+                       
+                                                showClientError('Please enter a valid email address (e.g., student@example.com).', email);
                         return false;
                     }
 
@@ -1643,7 +1658,9 @@
                     const needsCounseller = refereeChecked.includes('via Conseller / Telecaller');
                     const needsEmployee = refereeChecked.includes('via Emp vtstr');
                     if (needsCounseller || needsEmployee) {
-                        const empInput = document.getElementById('reg_referee_empcode');
+                        
+                    
+                                            const empInput = document.getElementById('reg_referee_empcode');
                         const codeVal = (empInput?.value || '').trim();
                         if (!codeVal) {
                             e.preventDefault();
@@ -1652,10 +1669,17 @@
                         }
                     }
 
+
+
+
+
                     const consent = document.getElementById('ableto');
                     if (consent && !consent.checked) {
                         e.preventDefault();
                         showClientError('Please check the authorization box to proceed.', consent);
+
+
+
                         return false;
                     }
 
@@ -1670,11 +1694,14 @@
                         btn.style.opacity = '0.7';
                         btn.innerHTML = '<span>Saving Registration...</span>';
                     }
-                });
+              
+              
+                               });
             }
         });
 
-        function onRefereeByChange() {
+        
+                function onRefereeByChange() {
             const checked = Array.from(document.querySelectorAll('.referee-by-cb:checked')).map(el => el.value);
             const wrap = document.getElementById('reg-empcode-wrap');
             const needsCode = checked.includes('via Emp vtstr') || checked.includes('via Conseller / Telecaller');
@@ -1685,10 +1712,17 @@
             }
         }
 
+
+
+
+
         // ========================================================
         // Modern Custom Dropdown UI Engine
         // ========================================================
         function initCustomSelects() {
+
+
+
             document.querySelectorAll('select.select-field').forEach(selectEl => {
                 if (selectEl.dataset.customInit) {
                     syncCustomSelect(selectEl);

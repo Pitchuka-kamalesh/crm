@@ -311,6 +311,7 @@ class LeadsController extends Controller
         // DB allocations and page-scoped latest tasks from crm.telecaller_leads / crm.telecaller_leads_tasks
         $dbAllocations = collect();
         $latestTasks = collect();
+
         $latestStageTasksByPhone = collect();
         $latestStageTasksByAppli = collect();
         $examScheduledPhones = collect();
@@ -423,6 +424,7 @@ class LeadsController extends Controller
                         ->filter(fn ($t) => !empty($t->phoneno))
                         ->unique('phoneno')
                         ->keyBy('phoneno');
+
                     $latestStageTasksByAppli = $stageTasks
                         ->filter(fn ($t) => !empty($t->applino) && $t->applino !== '0')
                         ->unique('applino')
@@ -565,7 +567,7 @@ class LeadsController extends Controller
             'programlevel' => $prog?->program_short_name ?? null,
             'campus_id' => 1,
             'std_status' => 'Interested',
-            'stage1' => 'NA',
+            'stage1' => 'not_paid',
             'stage2' => 'locked',
             'stage3' => 'locked',
             'stage4' => 'locked',
@@ -908,7 +910,9 @@ class LeadsController extends Controller
             // Execute ASC round-robin allocation for pending unallocated leads
             $res = TelecallerService::autoAllocateRoundRobin(
                 $countToTake,
-                auth()->user()?->usercode ?? 'AUTO_15S',
+               
+               
+                                auth()->user()?->usercode ?? 'AUTO_15S',
                 $request->ip() ?: '127.0.0.1'
             );
 
@@ -917,6 +921,9 @@ class LeadsController extends Controller
                 $q->whereNull('empcode')->orWhere('empcode', '0');
             })->count();
             $res['telecallers'] = TelecallerService::getTelecallersWithBucketStats();
+
+
+
 
             return response()->json($res);
         } catch (\Throwable $e) {
@@ -950,13 +957,12 @@ class LeadsController extends Controller
 
     // Resource API stubs
     public function create() { return view('leads::create'); }
+
     public function store(Request $request) { return response()->json(['success' => true]); }
     public function show($id) { return view('leads::show'); }
     public function edit($id) { return view('leads::edit'); }
     public function update(Request $request, $id) { return response()->json(['success' => true]); }
-    /**
-     * Assign the active Counseller Coupon to a student from Leads Fee Payment Details.
-     */
+
     public function applyCounsellerCoupon(Request $request, string $applinano): \Illuminate\Http\JsonResponse
     {
         $request->validate([
@@ -1046,6 +1052,7 @@ class LeadsController extends Controller
     public function taskHistory(Request $request, string $applinano): \Illuminate\Http\JsonResponse
     {
         $cleanAppli = trim(str_replace('APP', '', $applinano));
+
         $phone = trim((string) $request->query('phone', ''));
         $user = auth()->user();
         $roleId = $user ? $user->getActiveRoleId() : null;
@@ -1577,6 +1584,7 @@ class LeadsController extends Controller
             fclose($handle);
         };
 
+       
         return response()->stream($callback, 200, $headers);
     }
 
@@ -1600,7 +1608,9 @@ class LeadsController extends Controller
             'search'      => $search,
             'counsellors' => $summary['rows'],
             'totals'      => $summary['totals'],
-        ]);
+        
+        
+                    ]);
     }
 
     /**
@@ -1718,6 +1728,10 @@ class LeadsController extends Controller
      * Export per-counsellor lead allocation and stage completion summary to CSV.
      */
     public function exportLeadsDetails(Request $request)
+
+
+
+
     {
         $user = Auth::user();
         $roleId = $user ? (int) $user->getActiveRoleId() : (int) RoleService::telecallerRoleId();
@@ -1738,7 +1752,7 @@ class LeadsController extends Controller
             $handle = fopen('php://output', 'w');
             fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
-            fputcsv($handle, [
+                       fputcsv($handle, [
                 'S.No',
                 'Counsellor Name',
                 'Emp Code',
@@ -1747,6 +1761,7 @@ class LeadsController extends Controller
                 'Registration',
                 'Pers',
                 'Acad',
+
                 'Docs',
                 'Fee',
                 'Exam Slot',
@@ -1755,7 +1770,7 @@ class LeadsController extends Controller
 
             $sno = 1;
             foreach ($summary['rows'] as $row) {
-                fputcsv($handle, [
+                    fputcsv($handle, [
                     $sno++,
                     $row['full_name'],
                     $row['emp_code'],
@@ -1764,6 +1779,7 @@ class LeadsController extends Controller
                     $row['registration'],
                     $row['pers'],
                     $row['acad'],
+
                     $row['docs'],
                     $row['fee'],
                     $row['exam_slot'],
@@ -1772,7 +1788,7 @@ class LeadsController extends Controller
             }
 
             $t = $summary['totals'];
-            fputcsv($handle, [
+           fputcsv($handle, [
                 '',
                 'TOTAL (' . $t['counsellors'] . ' Counsellors)',
                 '',

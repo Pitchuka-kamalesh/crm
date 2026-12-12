@@ -444,6 +444,26 @@
                     #totalDetailsTable tbody tr:hover td.sticky-app-col {
                         background: #f8fafc;
                     }
+                    #totalDetailsTable th.sticky-action-col {
+                        position: sticky;
+                        right: 0;
+                        top: 0;
+                        z-index: 30;
+                        background: #f8fafc;
+                        border-left: 1px solid #e2e8f0;
+                        box-shadow: -2px 0 6px rgba(15, 23, 42, 0.06);
+                    }
+                    #totalDetailsTable td.sticky-action-col {
+                        position: sticky;
+                        right: 0;
+                        z-index: 10;
+                        background: #ffffff;
+                        border-left: 1px solid #e2e8f0;
+                        box-shadow: -2px 0 6px rgba(15, 23, 42, 0.04);
+                    }
+                    #totalDetailsTable tbody tr:hover td.sticky-action-col {
+                        background: #f8fafc;
+                    }
                 </style>
 
                 <div id="totalDetailsTopScroll" class="td-top-scroll" style="display: none;">
@@ -465,7 +485,7 @@
                                 <th>Fee Status</th>
                                 <th>Exam Slot</th>
                                 <th>Registered On</th>
-                                <th style="text-align:center;">Action</th>
+                                <th class="sticky-action-col" style="text-align:center;">Action</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -608,7 +628,7 @@
                                     <td style="white-space:nowrap; color:#64748b; font-size:0.74rem;">
                                         {{ $s->log_timestamp ? \Carbon\Carbon::parse($s->log_timestamp)->format('d/m/Y') : '-' }}
                                     </td>
-                                    <td style="text-align:center; white-space:nowrap;">
+                                    <td class="sticky-action-col" style="text-align:center; white-space:nowrap;">
                                         <button type="button" 
                                                 class="btn" 
                                                 onclick='openDossierModal(@json($dossierData))'

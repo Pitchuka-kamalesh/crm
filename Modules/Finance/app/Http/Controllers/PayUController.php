@@ -82,7 +82,8 @@ class PayUController extends Controller
         PayDetail::firstOrCreate(['txncrmid' => $txnid], [
             'feeid'             => (PayDetail::max('feeid') ?? 0) + 1,
             'applino'           => $applino,
-            'feepayable'        => (float) ($breakdown['base_fee'] ?? CouponService::DEFAULT_ADMISSION_FEE),
+            
+             'feepayable'        => (float) ($breakdown['base_fee'] ?? CouponService::DEFAULT_ADMISSION_FEE),
             'defcoupon'         => $defCoupon,
             'defcouponamount'   => (float) ($breakdown['def_discount'] ?? 0),
             'percoupon'         => $perCoupon,
@@ -93,6 +94,9 @@ class PayUController extends Controller
             'paidamount'        => 0.00,
             'paytype'           => 'PayU (Initiated)',
             'txndatetime'       => now(),
+
+
+
             'txnstatus'         => 'initiated',
             'txnremark'         => 'Initiated checkout',
             'log_userid'        => $applino,
@@ -230,6 +234,7 @@ class PayUController extends Controller
         return URL::temporarySignedRoute('payu.receipt', now()->addMinutes(30), ['txnid' => $txnid], absolute: false);
     }
 
+   
     private function renderReceipt(string $applino, PayDetail $payDetail): View
     {
         $student = CrmStudentRegistration::with(['program', 'branch'])->where('applinano', $applino)->first();
@@ -258,6 +263,10 @@ class PayUController extends Controller
         ]);
     }
 
+
+
+    
+
     private function recordSuccessfulPayment(
         Request $request,
         string $applino,
@@ -278,7 +287,9 @@ class PayUController extends Controller
 
         // 1. Update / create PayDetail
         $payAttrs = [
-            'feepayable'        => $baseFee,
+           
+        
+                'feepayable'        => $baseFee,
             'defcoupon'         => $defCoupon,
             'defcouponamount'   => $defDiscount,
             'percoupon'         => $perCoupon,
@@ -289,6 +300,8 @@ class PayUController extends Controller
             'paidamount'        => $amount,
             'paytype'           => $payType,
             'txnpayuid'         => $mihpayid,
+
+
             'txnstatus'         => 'success',
             'txnremark'         => $txnRemark,
             'log_timestamp'     => now(),
@@ -305,7 +318,8 @@ class PayUController extends Controller
                 'txncrmid'      => $txnid,
                 'log_userid'    => $applino,
                 'log_ipaddress' => $request->ip(),
-            ]));
+           
+                            ]));
         }
 
         // 2. Coupon usage
@@ -314,6 +328,8 @@ class PayUController extends Controller
         // 3. Receipt
         $receiptNo = 'REC-' . date('Y') . '-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
         ReceiptDetail::create([
+
+        
             'id'                => (ReceiptDetail::max('id') ?? 0) + 1,
             'applino'           => $applino,
             'receiptno'         => $receiptNo,
@@ -332,30 +348,7 @@ class PayUController extends Controller
         // 4. Student stage — never auto-create an admitted student
         $studentReg = CrmStudentRegistration::where('applinano', $applino)->first();
         if ($studentReg) {
-            $studentReg->update(['stage4' => 'paid', 'log_timestamp' => now()]);
-
-            // Trigger WhatsApp & SMS payment confirmation and slot booking reminder
-            try {
-                $cleanPhone = substr(preg_replace('/\D/', '', $studentReg->phoneno ?? ''), -10);
-                if ($cleanPhone && strlen($cleanPhone) === 10) {
-                    $stdName = $studentReg->name ?: 'Student';
-                    $amountFmt = number_format($amount, 2);
-                    $stageMsg = "Dear {$stdName} (App ID: {$applino}), your application fee payment of Rs. {$amountFmt} is received successfully (Txn: {$txnid})! Please log in to book your V-SAT exam slot: https://vucrm.vumoodle.in/";
-
-                    // WhatsApp payment confirmation via SmartPing
-                    if (class_exists(\Modules\Sms\Services\WhatsAppService::class)) {
-                        app(\Modules\Sms\Services\WhatsAppService::class)->sendStageUpdate(
-                            phone: $cleanPhone,
-                            stageMessage: $stageMsg,
-                            candidateName: $stdName,
-                            applicationId: $applino,
-                            ip: $request->ip()
-                        );
-                    }
-                }
-            } catch (\Throwable $pe) {
-                Log::warning('[PayU] Payment confirmation message dispatch error: ' . $pe->getMessage());
-            }
+            $studentReg->update(['stage1' => 'paid', 'stage4' => 'paid', 'log_timestamp' => now()]);
         } else {
             Log::error('[PayU] Paid but no registration', ['applino' => $applino, 'txnid' => $txnid]);
         }

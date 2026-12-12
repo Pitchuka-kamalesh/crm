@@ -54,6 +54,8 @@ class FinanceController extends Controller
             ->merge($receiptDetails->keys())
             ->unique()
             ->filter()
+           
+           
             ->values()
             ->toArray();
 
@@ -124,6 +126,10 @@ class FinanceController extends Controller
         }
 
         // Calculate authentic financial totals based ONLY on genuine paid records
+
+
+
+
         $totalRevenue = 0.0;
         $totalAppFeesCollected = 0.0;
         $totalAdmFeesCollected = 0.0;
@@ -151,6 +157,8 @@ class FinanceController extends Controller
             }
         }
 
+     
+    
         $totalPaidStudents = $paidStudents->count();
 
         // Available roles for preview switcher (strictly user's assigned roles from DB)
@@ -158,6 +166,9 @@ class FinanceController extends Controller
         $availableRoles = !empty($userAssigned)
             ? collect($userAssigned)->map(fn($r) => (object)['role_id' => (int)$r['role_id'], 'role_name' => $r['role_name']])
             : Role::where('role_id', $roleId)->get();
+
+
+
 
         // Role-based assigned menus from master.menu_access_roles (with crm fallback)
         $roleMenus = MenuAccessRole::forRole($roleId);

@@ -309,11 +309,15 @@
                     <span style="font-size: 1.1rem; font-weight: 800; color: #7e22ce; font-family: 'JetBrains Mono', monospace;">{{ $slot2Count }}</span>
                 </div>
 
-                <!-- Card 4: Confirmed Status -->
-                <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.4rem 0.85rem; display: flex; align-items: center; justify-content: space-between; height: 38px; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
-                    <span style="font-size: 0.74rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Confirmed Status</span>
-                    <span style="font-size: 1.1rem; font-weight: 800; color: #047857; font-family: 'JetBrains Mono', monospace;">{{ $confirmedCount }}</span>
-                </div>
+                <!-- Card 4: Download CSV -->
+                <button type="button" onclick="downloadExamSlotCsv()" class="btn-print-action" style="height: 38px; width: 100%; border-radius: 8px; padding: 0 0.85rem; font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; cursor: pointer;" title="Download filtered exam slot ledger data as CSV">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    <span>Download</span>
+                </button>
             </div>
 
             <!-- Content Card: Exam Schedules Table -->
@@ -415,21 +419,6 @@
                                     <span>↺ Reset</span>
                                 </button>
                             </div>
-                        </div>
-
-                        <!-- Right Actions: Count badge & Download Button -->
-                        <div style="display: flex; align-items: center; gap: 0.35rem; flex-shrink: 0;">
-                            <span class="filter-count-badge" id="examCountDisplay" style="height: 30px; display: inline-flex; align-items: center; font-size: 0.75rem; font-weight: 700; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; padding: 0 8px; border-radius: 6px; white-space: nowrap;">
-                                Total: {{ $totalBookings }}
-                            </span>
-                            <button type="button" onclick="downloadExamSlotCsv()" class="btn-print-action" style="height: 30px; padding: 0 0.7rem; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;" title="Download filtered exam slot ledger data as CSV">
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                                    <polyline points="7 10 12 15 17 10"/>
-                                    <line x1="12" y1="15" x2="12" y2="3"/>
-                                </svg>
-                                <span>Download</span>
-                            </button>
                         </div>
                     </div>
                 </div>

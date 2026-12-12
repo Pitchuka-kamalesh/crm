@@ -68,7 +68,7 @@ class StudentAcademicDetail extends Model
         'ug_marks',
         'ug_marks_conducted',
         'ug_marks_earned',
-        'ug_percentage',
+           'ug_percentage',
         'ug_current_status',
 
         // PG
@@ -77,6 +77,7 @@ class StudentAcademicDetail extends Model
         'pg_university_board',
         'pg_college_city',
         'pg_college_state',
+
         'pg_college_district',
         'pg_roll_no',
         'pg_passed_year',

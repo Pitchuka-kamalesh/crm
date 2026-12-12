@@ -123,7 +123,9 @@ class MenuService
                     if ($isTelecallerUser && (str_contains($ref, 'student') || str_contains($ref, 'lead') || str_contains($name, 'student') || str_contains($name, 'lead'))) {
                         continue;
                     }
-                    $filteredSubmenus[] = $subItem;
+                 
+                 
+                                        $filteredSubmenus[] = $subItem;
                 }
                 $grp['submenus'] = $filteredSubmenus;
 
@@ -132,10 +134,14 @@ class MenuService
                     ? [
                         ['code' => 'KPII0005', 'name' => 'Telecaller KPI', 'ref' => 'kpi/telecallerkpi', 'id' => 128],
                       ]
+
+
+
+
                     : [
                         ['code' => 'KPII0002', 'name' => 'Student KPI', 'ref' => 'kpi/studentkpi', 'id' => 108],
                         ['code' => 'KPII0005', 'name' => 'Telecaller KPI', 'ref' => 'kpi/telecallerkpi', 'id' => 128],
-                        ['code' => 'KPII0006', 'name' => 'Leads KPI', 'ref' => 'kpi/leadskpi', 'id' => 129],
+                         ['code' => 'KPII0006', 'name' => 'Leads KPI', 'ref' => 'kpi/leadskpi', 'id' => 129],
                       ];
 
                 foreach ($targetKpis as $kpiTarget) {
@@ -152,6 +158,12 @@ class MenuService
             }
         }
         unset($grp);
+
+                      
+                 
+
+
+
 
         return $menuGroups;
     }
@@ -199,8 +211,12 @@ class MenuService
             'finance/paiddetails' => $safeRoute('finance.paiddetails', ['tab' => 'paiddetails']),
             'finance/payfee' => $safeRoute('dashboards.index', ['step' => 1]),
             'finance/index' => $safeRoute('finance.index'),
+
+            
             'exam/examslotdata', 'exam/index', 'examslotdata' => $safeRoute('exam.examslotdata'),
             'exam/totaldetails', 'exam/TotalDetails', 'totaldetails' => $safeRoute('exam.totaldetails'),
+
+
             'kpi/studentkpi' => $safeRoute('kpi.studentkpi', ['tab' => 'studentkpi']),
             'kpi/telecallerkpi' => $safeRoute('kpi.telecallerkpi', ['tab' => 'telecallerkpi']),
             'kpi/leadskpi' => $safeRoute('kpi.leadskpi', ['tab' => 'leadskpi']),
@@ -239,13 +255,14 @@ class MenuService
             'leads/leads input', 'leads/leadsinput', 'leads/lead-input', 'leads/leads-input' => $currentTab === 'input' || request()->routeIs('leads.input') || str_contains($currentPath, 'leadsinput') || str_contains($currentPath, 'leads-input') || str_contains($currentPath, 'leads%20input') || str_contains($currentPath, 'leads input'),
             'finance/paiddetails' => request()->routeIs('finance.paiddetails') || str_contains($currentPath, 'paiddetails'),
             'finance/payfee' => str_contains($currentPath, 'payfee'),
+            
             'exam/totaldetails', 'exam/TotalDetails', 'totaldetails' => request()->routeIs('exam.totaldetails*') || str_contains(strtolower($currentPath), 'totaldetails'),
             'exam/Emp-slots', 'exam/emp-slots', 'emp-slots' => request()->routeIs('exam.empslots*') || str_contains(strtolower($currentPath), 'emp-slots'),
             'exam/examslotdata', 'exam/index' => (request()->routeIs('exam.*') && !request()->routeIs('exam.totaldetails*') && !request()->routeIs('exam.empslots*')) || (str_contains($currentPath, 'exam') && !str_contains(strtolower($currentPath), 'totaldetails') && !str_contains(strtolower($currentPath), 'emp-slots')),
+
             'kpi/studentkpi' => request()->routeIs('kpi.studentkpi') || $currentTab === 'studentkpi' || str_contains($currentPath, 'studentkpi'),
             'kpi/telecallerkpi' => request()->routeIs('kpi.telecallerkpi') || $currentTab === 'telecallerkpi' || str_contains($currentPath, 'telecallerkpi'),
             'kpi/leadskpi' => request()->routeIs('kpi.leadskpi') || $currentTab === 'leadskpi' || str_contains($currentPath, 'leadskpi'),
-            'kpi/errors', 'kpi/errorlogs', 'kpi/errorkpi' => request()->routeIs('kpi.errors*') || $currentTab === 'errorkpi' || str_contains($currentPath, 'kpi/errors'),
             'kpi/counsellerkpi' => request()->routeIs('kpi.counsellerkpi') || $currentTab === 'counsellerkpi' || str_contains($currentPath, 'counsellerkpi'),
             default => $currentPath === trim($controllerRef, '/'),
         };

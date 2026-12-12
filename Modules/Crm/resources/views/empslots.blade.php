@@ -529,6 +529,15 @@
             </div>
 
             <div class="slot-input-group">
+                <label class="slot-input-label" for="slotExamCode">Exam Code</label>
+                <input type="text" id="slotExamCode" class="slot-input" maxlength="255" placeholder="Enter Exam Code">
+            </div>
+            <div class="slot-input-group" style="margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid #e2e8f0;">
+                <label class="slot-input-label" for="slotResumeCode">Resume Code</label>
+                <input type="text" id="slotResumeCode" class="slot-input" maxlength="255" placeholder="Enter Resume Code">
+            </div>
+
+            <div class="slot-input-group">
                 <label class="slot-input-label" for="slotPh1">Phone Number 1</label>
                 <input type="tel" id="slotPh1" class="slot-input" maxlength="10" inputmode="numeric" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)" placeholder="Enter 10-digit Phone 1">
             </div>
@@ -647,6 +656,8 @@
             { el: document.getElementById('slotPh2'), val: existing.ph2 || '' },
             { el: document.getElementById('slotPh3'), val: existing.ph3 || '' },
             { el: document.getElementById('slotPh4'), val: existing.ph4 || '' },
+            { el: document.getElementById('slotExamCode'), val: existing.examcode || '' },
+            { el: document.getElementById('slotResumeCode'), val: existing.resumecode || '' },
         ];
         inputs.forEach(item => {
             item.el.value = item.val;
@@ -673,6 +684,8 @@
             ph2: document.getElementById('slotPh2').value.trim(),
             ph3: document.getElementById('slotPh3').value.trim(),
             ph4: document.getElementById('slotPh4').value.trim(),
+            examcode: document.getElementById('slotExamCode').value.trim(),
+            resumecode: document.getElementById('slotResumeCode').value.trim(),
         };
 
         if (!payload.ph1 && !payload.ph2 && !payload.ph3 && !payload.ph4) {

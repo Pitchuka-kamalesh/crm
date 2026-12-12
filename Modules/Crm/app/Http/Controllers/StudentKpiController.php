@@ -57,7 +57,9 @@ class StudentKpiController extends Controller
         })->pluck('applino')->map(fn($v) => (string)$v);
 
         $rdPaid = ReceiptDetail::pluck('applino')->map(fn($v) => (string)$v);
-        $verifiedPaidAppNos = $pdPaid->merge($rdPaid)->unique()->filter()->values();
+       
+       
+               $verifiedPaidAppNos = $pdPaid->merge($rdPaid)->unique()->filter()->values();
 
         // 2. Conversion funnel metrics across the 5 student onboarding stages:
         // Stage 1 (Personal Profile) -> Stage 2 (Academic Info) -> Stage 3 (Document Upload) -> Stage 4 (Fee Payment) -> Stage 5 (Exam Slot Booking)
@@ -96,13 +98,18 @@ class StudentKpiController extends Controller
               ->orWhereHas('examSchedule');
         })->count();
 
+
+
+
+
         // Compatibility aliases for views & tests
         $kpiStage1Done = $kpiStage1Profile;
         $kpiStage2Done = $kpiStage2Academic;
         $kpiStage3Done = $kpiStage3Docs;
         $kpiStage4Done = $kpiStage4Fee;
         $kpiStage4Paid = $kpiStage4Fee;
-        $kpiStage1Paid = $kpiStage4Fee;
+        
+                $kpiStage1Paid = $kpiStage4Fee;
         $kpiStage5Done = $kpiStage5Slot;
 
         // 3. Top branch distribution using Eloquent model with master.branches join
@@ -111,6 +118,9 @@ class StudentKpiController extends Controller
             ->select(
                 DB::raw("COALESCE(b.branch_long_name, b.branch_short_name, 'General Engineering') as branch_name"),
                 DB::raw('count(*) as count')
+
+      
+
             )
             ->groupBy(DB::raw("COALESCE(b.branch_long_name, b.branch_short_name, 'General Engineering')"))
             ->orderByDesc('count')
@@ -169,6 +179,7 @@ class StudentKpiController extends Controller
             };
         }
 
+      
         $students = $studentsQuery->latest('log_timestamp')->paginate(20)->withQueryString();
 
         // Additional counts for dashboard header
@@ -224,8 +235,6 @@ class StudentKpiController extends Controller
         $rdPaid = ReceiptDetail::pluck('applino')->map(fn($v) => (string)$v);
         $verifiedPaidAppNos = $pdPaid->merge($rdPaid)->unique()->filter()->values();
 
-        $user = Auth::user();
-        $roleId = $user ? $user->getActiveRoleId() : RoleService::defaultStaffRoleId();
         $search = trim($request->input('q', ''));
         $filterStage = $request->input('stage');
 

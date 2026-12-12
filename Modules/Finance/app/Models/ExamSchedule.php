@@ -41,17 +41,17 @@ class ExamSchedule extends Model
         return $query->whereDate('examdate', $date);
     }
 
-    public function scopeForRole($query, int|string|null $roleId)
+    public function scopeForSlot($query, string $slot)
+    {
+        return $query->where('exam_slot', $slot);
+    }
+
+     public function scopeForRole($query, int|string|null $roleId)
     {
         if (\Modules\Auth\Services\RoleService::isPhdIncharge($roleId)) {
             $query->whereHas('student', fn ($sq) => $sq->whereIn('programid', \Modules\Crm\Models\CrmStudentRegistration::PHD_PROGRAM_IDS));
         }
         return $query;
-    }
-
-    public function scopeForSlot($query, string $slot)
-    {
-        return $query->where('exam_slot', $slot);
     }
 }
 

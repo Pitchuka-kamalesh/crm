@@ -30,7 +30,7 @@ class DiscountCouponController extends Controller
         try {
             $userAssigned = $user ? $user->getAssignedRoles() : [];
             $availableRoles = !empty($userAssigned)
-                ? collect($userAssigned)->map(fn($r) => (object)['role_id' => (int)$r['role_id'], 'role_name' => $r['role_name']])
+                              ? collect($userAssigned)->map(fn($r) => (object)['role_id' => (int)$r['role_id'], 'role_name' => $r['role_name']])
                 : \Modules\Auth\Models\Role::where('role_id', $roleId)->get();
         } catch (\Throwable $e) {}
 
@@ -92,11 +92,10 @@ class DiscountCouponController extends Controller
     }
 
     /**
-     * Save a new discount coupon (DEFAULT or COUNSELLER).
-     * Stops the last active coupon of the same type and activates the new one from coupstartdate
-     * (previous coupon's closed date becomes this coupon's start date).
+     * Save a new discount coupon.
+     * Stops the last active coupon and activates the new one from coupstartdate.
      */
-    public function store(Request $request): RedirectResponse
+ public function store(Request $request): RedirectResponse
     {
         $request->validate([
             'coupontype'     => 'nullable|in:DEFAULT,COUNSELLER',
@@ -201,9 +200,9 @@ class DiscountCouponController extends Controller
     }
 
     /**
-     * Re-activate a previously stopped coupon of its type (DEFAULT or COUNSELLER).
+     * Re-activate a previously stopped coupon via Eloquent Model.
      */
-    public function activate(int $id): RedirectResponse
+public function activate(int $id): RedirectResponse
     {
         $target = CouponInfo::find($id);
         if (!$target) {
@@ -243,3 +242,4 @@ class DiscountCouponController extends Controller
             ->with('status', "✓ {$typeLabel} coupon '{$target->couponname}' (₹" . number_format((float)$target->discountamount, 2) . ") is now ACTIVE.");
     }
 }
+

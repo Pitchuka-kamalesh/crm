@@ -225,11 +225,13 @@
 
             <!-- TAB: TELECALLER KPI & OUTREACH PERFORMANCE -->
             <div class="content-card">
-                <div class="card-header-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1.15rem 1.5rem; border-bottom: 1px solid #e2e8f0; background: #ffffff;">
-                    <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
-                        <div class="card-title" style="font-size: 1.15rem; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 0.5rem; margin: 0; white-space: nowrap;">
+                <div class="card-header-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: nowrap; gap: 0.75rem; padding: 0.85rem 1.25rem; border-bottom: 1px solid #e2e8f0; background: #ffffff;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: nowrap; width: 100%; min-width: 0;">
+                        <div class="card-title" style="font-size: 1.05rem; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 0.5rem; margin: 0; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis;">
                             <span>Telecaller KPI &amp; Outreach Performance</span>
                         </div>
+
+                        <div style="display: flex; align-items: center; gap: 0.65rem; flex-shrink: 0;">
 
                         @if(empty($isTelecaller))
                         <!-- Telecaller Selection Dropdown Filter -->
@@ -247,7 +249,7 @@
                                 </span>
                             </div>
                             <div style="position: relative; display: inline-flex; align-items: center;">
-                                <select id="telecallerDropdownFilter" onchange="handleTelecallerChange(this.value)" style="height: 38px; min-width: 250px; padding: 0 36px 0 13px; font-size: 0.85rem; font-weight: 700; color: #0f172a; background: #ffffff; border: none; outline: none; cursor: pointer; -webkit-appearance: none; -moz-appearance: none; appearance: none; font-family: inherit;">
+                                <select id="telecallerDropdownFilter" onchange="handleTelecallerChange(this.value)" style="height: 36px; min-width: 170px; padding: 0 30px 0 10px; font-size: 0.82rem; font-weight: 700; color: #0f172a; background: #ffffff; border: none; outline: none; cursor: pointer; -webkit-appearance: none; -moz-appearance: none; appearance: none; font-family: inherit;">
                                     <option value="all" {{ ($selectedTelecaller ?? 'all') === 'all' ? 'selected' : '' }}>
                                         All Telecallers
                                     </option>
@@ -265,7 +267,7 @@
                         @endif
 
                         <!-- Export CSV Button (Beside Telecaller Dropdown) -->
-                        <button type="button" class="btn-theme-export" onclick="exportTelecallerKpiCsv()" style="height: 38px; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0 1.15rem; background: var(--theme-accent, #0284c7); color: #ffffff; border: none; border-radius: 8px; font-size: 0.825rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.2s; box-shadow: 0 1px 3px var(--theme-accent-ring, rgba(2, 132, 199, 0.25));">
+                        <button type="button" class="btn-theme-export" onclick="exportTelecallerKpiCsv()" style="height: 36px; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0 0.95rem; background: var(--theme-accent, #0284c7); color: #ffffff; border: none; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: all 0.2s; box-shadow: 0 1px 3px var(--theme-accent-ring, rgba(2, 132, 199, 0.25));">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                                 <polyline points="7 10 12 15 17 10"></polyline>
@@ -273,6 +275,7 @@
                             </svg>
                             <span>Export CSV</span>
                         </button>
+                        </div>
                     </div>
                 </div>
 
