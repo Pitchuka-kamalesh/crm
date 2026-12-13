@@ -183,6 +183,80 @@ class SmsService
     }
 
     /**
+     * Build the exact DLT-approved body for Exam Slot Reminder SMS (Template ID: 1777179610498632681).
+     *
+     * Placeholder mapping ({#var#} 1..8):
+     *   1. $studentName   -> Student name (from crm.student_registration.name)
+     *   2. $hallTicketNo  -> Hall Ticket Number (TODO: replace temporary fallback with real hall ticket column when added)
+     *   3. $examCode      -> Exam code (from crm.emp_exam_slots.examcode)
+     *   4. $resumeCode    -> Resume code (from crm.emp_exam_slots.resumecode)
+     *   5. $contactPhones -> Helpdesk / staff contact numbers (from crm.emp_exam_slots.ph1..ph4)
+     *   6. $validFor      -> Slot date/time window (from crm.emp_exam_slots.d1)
+     *   7. $contactPhones -> Branch issue contact numbers (from crm.emp_exam_slots.ph1..ph4)
+     *   8. $popupHint     -> Browser pop-up instruction suffix (default: 'settings)')
+     */
+    public function buildExamSlotReminderBody(
+        string $studentName,
+        string $hallTicketNo,
+        string $examCode,
+        string $resumeCode,
+        string $contactPhones,
+        string $validFor,
+        string $popupHint = 'settings)'
+    ): string {
+        return "Dear Mr./Ms. {$studentName},\n"
+             . "Hall Ticket Number: {$hallTicketNo}, and \n"
+             . "Exam code is: {$examCode}, \n"
+             . "Resume code: {$resumeCode},\n"
+             . "Please click the below link for the 2026: https://vsat.vumoodle.in/center/\n"
+             . "In case of any help required please contact: {$contactPhones} .\n"
+             . "Follow the steps:\n"
+             . "1) The above given link is valid for {$validFor} only.\n"
+             . "2) Go to register for exam, Enter your hall ticket no, check all the data along with branch and then click register, if any problem with branch please contact {$contactPhones}.\n"
+             . "3) Go to start exam, Enter your hall ticket no and enter exam code and click start exam (Allow pop up option in browser {$popupHint}.\n"
+             . "4) In case of any issue occurred, while writing the exam, go to resume exam tab. Enter your hall ticket no and enter resume code and click resume exam.\n"
+             . "5) Do Not switch the browser tabs while writing the exam.\n"
+             . "--VFSTR";
+    }
+
+    /**
+     * Send Exam Slot Reminder SMS using DLT template 1777179610498632681.
+     *
+     * To change how Hall Ticket Number or any variable is formatted, edit buildExamSlotReminderBody()
+     * above or the caller in routes/console.php (exam:send-tomorrow-slot-sms).
+     */
+    public function sendExamSlotReminderSms(
+        string $phone,
+        string $studentName,
+        string $hallTicketNo,
+        string $examCode,
+        string $resumeCode,
+        string $contactPhones,
+        string $validFor,
+        ?string $registerNo = null,
+        string $popupHint = 'settings)'
+    ): array {
+        $templateId = config('services.jiocx_sms.template_exam_slot', '1777179610498632681');
+        $msg = $this->buildExamSlotReminderBody(
+            studentName: $studentName,
+            hallTicketNo: $hallTicketNo,
+            examCode: $examCode,
+            resumeCode: $resumeCode,
+            contactPhones: $contactPhones,
+            validFor: $validFor,
+            popupHint: $popupHint,
+        );
+
+        return $this->send(
+            to: $phone,
+            body: $msg,
+            templateId: $templateId,
+            user: $studentName,
+            registerNo: $registerNo ?? $hallTicketNo
+        );
+    }
+
+    /**
      * Send account credentials using the approved Vignan DLT template.
      */
     public function sendCredentials(string $phone, string $username, string $password): array

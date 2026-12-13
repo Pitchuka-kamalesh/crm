@@ -54,6 +54,7 @@ return [
         'template_otp' => env('JIOCX_TEMPLATE_ID_OTP', '1777179265526294215'),
         'template_create_account' => env('JIOCX_DLT_TEMPLATE_ID_Create_Account'),
         'template_admission' => env('JIOCX_DLT_TEMPLATE_ID_ADMISSION', '1777179354065677511'),
+        'template_exam_slot' => env('JIOCX_DLT_TEMPLATE_ID_EXAM_SLOT', '1777179610498632681'),
     ],
 
     'payu' => [
