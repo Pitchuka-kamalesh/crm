@@ -59,4 +59,5 @@ Route::middleware(['auth', 'role:4,6'])->group(function () {
     Route::get('/exam/Emp-slots', [ExamSlotsController::class, 'index'])->name('exam.empslots');
     Route::get('/exam/emp-slots', [ExamSlotsController::class, 'index']);
     Route::post('/exam/Emp-slots/save', [ExamSlotsController::class, 'saveSlot'])->name('exam.empslots.save');
+    Route::post('/exam/Emp-slots/send-sms', [ExamSlotsController::class, 'sendTomorrowSms'])->name('exam.empslots.sendSms');
 });

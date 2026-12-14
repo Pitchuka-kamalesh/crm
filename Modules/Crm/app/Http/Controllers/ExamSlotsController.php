@@ -326,4 +326,191 @@ class ExamSlotsController extends Controller
             ],
         ]);
     }
+
+    /**
+     * Manual trigger endpoint from /exam/Emp-slots UI button.
+     */
+    public function sendTomorrowSms(Request $request): JsonResponse
+    {
+        $res = self::dispatchExamSlotReminderSms(
+            targetDate: null,
+            dryRun: false,
+            force: (bool) $request->boolean('force')
+        );
+
+        return response()->json([
+            'success' => $res['failed'] === 0,
+            'message' => $res['message'],
+            'target_date' => $res['target_date'],
+            'sent' => $res['sent'],
+            'skipped' => $res['skipped'],
+            'failed' => $res['failed'],
+        ]);
+    }
+
+    /**
+     * Dispatch exam slot reminder SMS (DLT 1777179610498632681) for a target exam date (defaults to tomorrow).
+     * Shared by both the daily 17:01 scheduler command and the manual /exam/Emp-slots button.
+     */
+    public static function dispatchExamSlotReminderSms(?string $targetDate = null, bool $dryRun = false, bool $force = false): array
+    {
+        $tz = 'Asia/Kolkata';
+        $resolvedDate = ($targetDate !== null && trim($targetDate) !== '')
+            ? Carbon::parse($targetDate, $tz)->format('Y-m-d')
+            : Carbon::tomorrow($tz)->format('Y-m-d');
+
+        $logs = [];
+        $previews = [];
+        $sent = 0;
+        $skipped = 0;
+        $failed = 0;
+
+        $slotRows = EmpExamSlot::whereDate('date', $resolvedDate)
+            ->get()
+            ->keyBy('slot');
+
+        if ($slotRows->isEmpty()) {
+            $msg = "No EmpExamSlot entries found in crm.emp_exam_slots for {$resolvedDate}.";
+            $logs[] = ['level' => 'warn', 'text' => $msg];
+            return [
+                'target_date' => $resolvedDate,
+                'sent' => 0,
+                'skipped' => 0,
+                'failed' => 0,
+                'logs' => $logs,
+                'previews' => $previews,
+                'message' => $msg,
+            ];
+        }
+
+        $schedules = ExamSchedule::with('student')
+            ->whereDate('examdate', $resolvedDate)
+            ->get();
+
+        if ($schedules->isEmpty()) {
+            $msg = "No student exam schedules found in finance.exam_schedule for {$resolvedDate}.";
+            $logs[] = ['level' => 'comment', 'text' => $msg];
+            return [
+                'target_date' => $resolvedDate,
+                'sent' => 0,
+                'skipped' => 0,
+                'failed' => 0,
+                'logs' => $logs,
+                'previews' => $previews,
+                'message' => $msg,
+            ];
+        }
+
+        $smsService = app(\Modules\Sms\Services\SmsService::class);
+        $templateId = config('services.jiocx_sms.template_exam_slot', '1777179610498632681');
+        $todayStart = Carbon::today($tz);
+
+        foreach ($schedules as $schedule) {
+            $slotUpper = strtoupper((string) $schedule->exam_slot);
+            if (str_contains($slotUpper, 'SLOT 1') || str_contains($slotUpper, 'S1') || str_contains($slotUpper, '11')) {
+                $slotKey = 'Slot 1';
+            } elseif (str_contains($slotUpper, 'SLOT 2') || str_contains($slotUpper, 'S2') || str_contains($slotUpper, '2:00') || str_contains($slotUpper, '2 PM')) {
+                $slotKey = 'Slot 2';
+            } else {
+                $logs[] = ['level' => 'warn', 'text' => "Skipping applino {$schedule->applino}: unrecognized slot '{$schedule->exam_slot}'."];
+                $skipped++;
+                continue;
+            }
+
+            $slotInfo = $slotRows->get($slotKey);
+            if (!$slotInfo) {
+                $logs[] = ['level' => 'warn', 'text' => "Skipping applino {$schedule->applino}: {$slotKey} not configured in crm.emp_exam_slots for {$resolvedDate}."];
+                $skipped++;
+                continue;
+            }
+
+            $contactPhones = implode(', ', array_filter([
+                trim((string) ($slotInfo->ph1 ?? '')),
+                trim((string) ($slotInfo->ph2 ?? '')),
+                trim((string) ($slotInfo->ph3 ?? '')),
+                trim((string) ($slotInfo->ph4 ?? '')),
+            ], fn ($p) => $p !== ''));
+
+            $examCode = trim((string) ($slotInfo->examcode ?? ''));
+            $resumeCode = trim((string) ($slotInfo->resumecode ?? ''));
+            $validFor = trim((string) ($slotInfo->d1 ?? ''))
+                ?: (Carbon::parse($resolvedDate)->format('d-m-Y') . ($slotKey === 'Slot 1' ? ' between 11AM and 1 PM' : ' between 2:00PM and 4:00 PM'));
+
+            if ($contactPhones === '' || $examCode === '' || $resumeCode === '') {
+                $logs[] = ['level' => 'warn', 'text' => "Skipping applino {$schedule->applino} ({$slotKey}): missing contact phone(s), examcode, or resumecode in crm.emp_exam_slots."];
+                $skipped++;
+                continue;
+            }
+
+            $studentPhone = trim((string) ($schedule->phoneno ?: ($schedule->student?->phoneno ?? '')));
+            if ($studentPhone === '') {
+                $logs[] = ['level' => 'warn', 'text' => "Skipping applino {$schedule->applino}: student phone number is empty."];
+                $skipped++;
+                continue;
+            }
+
+            $studentName = trim((string) ($schedule->student?->name ?? '')) ?: 'Student';
+
+            // TODO: Replace this temporary fallback with the real Hall Ticket Number column
+            // once added (e.g. $schedule->hall_ticket_no ?? $schedule->student?->hall_ticket_no).
+            $hallTicketNo = trim((string) ($schedule->crmid ?: $schedule->applino));
+
+            $cleanPhone = substr(preg_replace('/[^0-9]/', '', $studentPhone), -10);
+            if (!$force && $cleanPhone !== '') {
+                $alreadySent = \Modules\Sms\Models\SmsLog::where('var2', $templateId)
+                    ->where('smstophone', $cleanPhone)
+                    ->where('datetime', '>=', $todayStart)
+                    ->exists();
+                if ($alreadySent) {
+                    $logs[] = ['level' => 'comment', 'text' => "Already sent today to {$cleanPhone} (applino {$schedule->applino}); skipping."];
+                    $skipped++;
+                    continue;
+                }
+            }
+
+            if ($dryRun) {
+                $preview = $smsService->buildExamSlotReminderBody(
+                    studentName: $studentName,
+                    hallTicketNo: $hallTicketNo,
+                    examCode: $examCode,
+                    resumeCode: $resumeCode,
+                    contactPhones: $contactPhones,
+                    validFor: $validFor,
+                );
+                $previews[] = "---- DRY RUN TO {$cleanPhone} ({$slotKey}) ----\n{$preview}\n";
+                $sent++;
+                continue;
+            }
+
+            $res = $smsService->sendExamSlotReminderSms(
+                phone: $studentPhone,
+                studentName: $studentName,
+                hallTicketNo: $hallTicketNo,
+                examCode: $examCode,
+                resumeCode: $resumeCode,
+                contactPhones: $contactPhones,
+                validFor: $validFor,
+                registerNo: (string) $schedule->applino,
+            );
+
+            if (!empty($res['success'])) {
+                $logs[] = ['level' => 'info', 'text' => "Sent {$slotKey} SMS to {$cleanPhone} (applino {$schedule->applino})."];
+                $sent++;
+            } else {
+                $logs[] = ['level' => 'error', 'text' => "Failed {$slotKey} SMS to {$cleanPhone} (applino {$schedule->applino}): " . json_encode($res['data'] ?? $res['status'])];
+                $failed++;
+            }
+        }
+
+        $summary = "Exam SMS ({$resolvedDate}): Sent {$sent}, Skipped {$skipped}, Failed {$failed}.";
+        return [
+            'target_date' => $resolvedDate,
+            'sent' => $sent,
+            'skipped' => $skipped,
+            'failed' => $failed,
+            'logs' => $logs,
+            'previews' => $previews,
+            'message' => $summary,
+        ];
+    }
 }

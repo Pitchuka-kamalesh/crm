@@ -406,6 +406,9 @@
                     <h2 class="calendar-title">{{ $currentMonth->format('F Y') }}</h2>
 
                     <div class="calendar-nav">
+                        <button type="button" id="btnSendTomorrowSms" onclick="sendTomorrowSlotSms()" class="cal-btn" style="background: #7f1d1d; color: #ffffff; border-color: #7f1d1d;" title="Send Exam Slot Reminder SMS to all students scheduled for tomorrow">
+                            &#128233; Send Tomorrow SMS
+                        </button>
                         <a href="{{ route('exam.empslots', ['month' => $prevMonth]) }}" class="cal-btn">&larr; Prev</a>
                         <a href="{{ route('exam.empslots', ['month' => now()->format('Y-m')]) }}" class="cal-btn cal-btn-primary">Today</a>
                         <a href="{{ route('exam.empslots', ['month' => $nextMonth]) }}" class="cal-btn">Next &rarr;</a>
@@ -752,6 +755,37 @@
         } finally {
             btn.disabled = false;
             btn.textContent = 'Save';
+        }
+    }
+
+    async function sendTomorrowSlotSms() {
+        const btn = document.getElementById('btnSendTomorrowSms');
+        if (!btn) return;
+        if (!confirm("Send Exam Slot Reminder SMS to all students scheduled for tomorrow's exam?")) {
+            return;
+        }
+
+        const originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.textContent = 'Sending SMS...';
+
+        try {
+            const res = await fetch('{{ route("exam.empslots.sendSms") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                },
+                body: JSON.stringify({}),
+            });
+            const data = await res.json();
+            alert(data.message || (res.ok ? 'Completed.' : 'Failed to send SMS.'));
+        } catch (err) {
+            alert('Network error while sending tomorrow exam SMS.');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
         }
     }
 </script>

@@ -1,16 +1,99 @@
 # CRM Changes Summary (`v2` Branch)
 
 This document lists **all changes** made across the CRM codebase:
-1. **Part 1 — Unpushed Changes** (Exam Slot Daily 5:01 PM SMS Reminder)
-2. **Part 2 — Pushed Changes** (Commit `a5a7165` on `origin/v2` + Database `ALTER TABLE` queries)
+1. **Part 1 — Unpushed Changes** (Manual "Send Tomorrow SMS" Button + Shared SMS Dispatcher)
+2. **Part 2 — Pushed Changes** (Commits `3d4befa` & `a5a7165` on `origin/v2` + Database `ALTER TABLE` queries)
+3. **Part 3 — Production Server (Linux) Cron Setup** (How to run `exam:send-tomorrow-slot-sms` automatically at `17:01`)
 
 ---
 
-## Part 1: Unpushed Changes (Exam Slot Daily 5:01 PM SMS Reminder)
+## Part 1: Unpushed Changes (Manual "Send Tomorrow SMS" Button & Shared Dispatcher)
 
-> **Goal:** Automatically send DLT template `1777179610498632681` SMS reminders at **5:01 PM (`17:01` `Asia/Kolkata`)** every day to students who have an exam scheduled tomorrow (`finance.exam_schedule`), using `ph1..ph4`, `examcode`, `resumecode`, and `d1` from `crm.emp_exam_slots`.
+> **Goal:** Allow staff to click **📩 Send Tomorrow SMS** directly on `/exam/Emp-slots` (beside `← Prev`), while keeping the automatic **5:01 PM (`17:01` `Asia/Kolkata`)** schedule using one shared `ExamSlotsController::dispatchExamSlotReminderSms()` helper.
 
-### 1.1 `crm/config/services.php` (Line 57)
+### 1.1 `crm/Modules/Crm/app/Http/Controllers/ExamSlotsController.php` (Lines 333–511)
+- **What:** Added `sendTomorrowSms(Request $request)` (manual JSON endpoint) and `public static function dispatchExamSlotReminderSms(?string $targetDate = null, bool $dryRun = false, bool $force = false): array` (shared by both the UI button and `routes/console.php`).
+
+**Old:**
+*(No `sendTomorrowSms()` or `dispatchExamSlotReminderSms()` methods existed; SMS loop lived inline inside `routes/console.php`.)*
+
+**New:**
+```php
+    public function sendTomorrowSms(Request $request): JsonResponse
+    {
+        $res = self::dispatchExamSlotReminderSms(
+            targetDate: null,
+            dryRun: false,
+            force: (bool) $request->boolean('force')
+        );
+
+        return response()->json([
+            'success' => $res['failed'] === 0,
+            'message' => $res['message'],
+            'target_date' => $res['target_date'],
+            'sent' => $res['sent'],
+            'skipped' => $res['skipped'],
+            'failed' => $res['failed'],
+        ]);
+    }
+
+    public static function dispatchExamSlotReminderSms(?string $targetDate = null, bool $dryRun = false, bool $force = false): array
+    {
+        // Loads crm.emp_exam_slots & finance.exam_schedule for tomorrow (or $targetDate),
+        // skips duplicates in master.smslogs unless $force, and dispatches via SmsService::sendExamSlotReminderSms().
+    }
+```
+
+---
+
+### 1.2 `crm/Modules/Crm/routes/web.php` (Line 62)
+- **What:** Added `POST /exam/Emp-slots/send-sms` route (`exam.empslots.sendSms`).
+
+**Old:**
+```php
+    Route::post('/exam/Emp-slots/save', [ExamSlotsController::class, 'saveSlot'])->name('exam.empslots.save');
+});
+```
+
+**New:**
+```php
+    Route::post('/exam/Emp-slots/save', [ExamSlotsController::class, 'saveSlot'])->name('exam.empslots.save');
+    Route::post('/exam/Emp-slots/send-sms', [ExamSlotsController::class, 'sendTomorrowSms'])->name('exam.empslots.sendSms');
+});
+```
+
+---
+
+### 1.3 `crm/Modules/Crm/resources/views/empslots.blade.php` (Lines 409–413 & JS)
+- **What:** Added **📩 Send Tomorrow SMS** button (`#btnSendTomorrowSms`) beside `← Prev` and `sendTomorrowSlotSms()` JS handler.
+
+**Old:**
+```html
+                    <div class="calendar-nav">
+                        <a href="{{ route('exam.empslots', ['month' => $prevMonth]) }}" class="cal-btn">&larr; Prev</a>
+```
+
+**New:**
+```html
+                    <div class="calendar-nav">
+                        <button type="button" id="btnSendTomorrowSms" onclick="sendTomorrowSlotSms()" class="cal-btn" style="background: #7f1d1d; color: #ffffff; border-color: #7f1d1d;" title="Send Exam Slot Reminder SMS to all students scheduled for tomorrow">
+                            &#128233; Send Tomorrow SMS
+                        </button>
+                        <a href="{{ route('exam.empslots', ['month' => $prevMonth]) }}" class="cal-btn">&larr; Prev</a>
+```
+
+---
+
+### 1.4 `crm/routes/console.php` (Lines 60–89)
+- **What:** Refactored `exam:send-tomorrow-slot-sms` to call `ExamSlotsController::dispatchExamSlotReminderSms()` (eliminating duplicate logic) and kept `->dailyAt('17:01')->timezone('Asia/Kolkata')->withoutOverlapping()`.
+
+---
+
+## Part 2: Pushed Changes (Commits `3d4befa` & `a5a7165` on `v2`)
+
+### 2.0 Exam Slot Daily 5:01 PM SMS Reminder (Commit `3d4befa`)
+
+#### `crm/config/services.php` (Line 57)
 - **What:** Added `template_exam_slot` under `jiocx_sms`.
 
 **Old:**
@@ -286,3 +369,21 @@ ALTER TABLE crm.emp_exam_slots ADD ipaddress varchar(50) NULL;
 ### 2.9 Telecaller KPI (`/kpi/telecallerkpi`)
 - **File:** `crm/Modules/Crm/resources/views/kpi/telecallerkpi.blade.php`
 - **What:** Adjusted `.card-header-bar`, dropdown `min-width` (`250px` -> `170px`), and `flex-wrap: nowrap` so **Telecaller KPI & Outreach Performance**, the **Telecallers** dropdown, and **Export CSV** stay on one line.
+
+---
+
+## Part 3: Production Server (Linux) Cron Setup
+
+`Schedule::command(...)` in `crm/routes/console.php` only executes when Laravel's scheduler is invoked.
+
+- **On a production server (Linux):** Ensure a system cron job runs every minute (`crontab -e`):
+  ```cron
+  * * * * * cd /path/to/crm && php artisan schedule:run >> /dev/null 2>&1
+  ```
+  Every minute, `schedule:run` checks `routes/console.php` and automatically runs `exam:send-tomorrow-slot-sms` at **`17:01` (`Asia/Kolkata`)** — the exact same way your existing `leads:auto-allocate` command runs every 15 minutes.
+- **Locally on Windows (for testing):** There is no Linux cron daemon, so run:
+  ```powershell
+  & "$env:USERPROFILE\.config\herd\bin\php84.bat" crm/artisan schedule:work
+  ```
+  Or trigger immediately via `php artisan exam:send-tomorrow-slot-sms` or the **📩 Send Tomorrow SMS** button on `/exam/Emp-slots`.
+- **Note on JioCX SMS (`HTTP_403`):** JioCX (`smsapi.jiocx.com`) restricts API access by whitelisted IP address. Make sure the server/machine running the command has its public IP whitelisted on JioCX.
