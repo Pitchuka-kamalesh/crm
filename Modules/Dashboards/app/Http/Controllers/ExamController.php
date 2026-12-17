@@ -584,6 +584,247 @@ class ExamController extends Controller
             fclose($handle);
         }, 200, $headers);
     }
+
+    /**
+     * Display VSAT Upload Data page (/exam/vsat-uploaddata) with filters and fixed-format Excel export.
+     */
+    public function vsatUploadData(Request $request): View
+    {
+        $user = Auth::user();
+        $roleId = $user ? (int) $user->getActiveRoleId() : 6;
+        $roleName = $user ? $user->role_label : 'CRM Official';
+
+        $schedules = $this->loadVsatSchedules();
+
+        $distinctYears = $schedules->map(function ($s) {
+            return !empty($s->examdate) ? Carbon::parse($s->examdate)->format('Y') : null;
+        })->filter()->unique()->sort()->values();
+        if ($distinctYears->isEmpty()) {
+            $distinctYears = collect([Carbon::now()->format('Y')]);
+        }
+
+        $monthsList = collect([
+            '01' => 'January', '02' => 'February', '03' => 'March', '04' => 'April',
+            '05' => 'May', '06' => 'June', '07' => 'July', '08' => 'August',
+            '09' => 'September', '10' => 'October', '11' => 'November', '12' => 'December',
+        ]);
+
+        $distinctGroups = $schedules->map(function ($s) {
+            return trim((string) ($s->student?->academicDetails?->pu2_group ?? ''));
+        })->filter()->unique()->sort()->values();
+
+        $rows = $schedules->values()->map(function ($s, $idx) {
+            $sno = (string) (500001 + $idx);
+            $meta = $this->buildVsatUploadRowMeta($s);
+            $meta['cells'][0] = $sno;
+            $meta['cells'][2] = $sno;
+            return $meta;
+        })->values();
+
+        return view('dashboards::exam.vsat-uploaddata', compact(
+            'user',
+            'roleId',
+            'roleName',
+            'rows',
+            'distinctYears',
+            'monthsList',
+            'distinctGroups'
+        ));
+    }
+
+    /**
+     * Export filtered VSAT Upload Data as a fixed-format .xlsx file (Columns A-U, no header row).
+     */
+    public function exportVsatUploadData(Request $request)
+    {
+        $schedules = $this->loadVsatSchedules();
+
+        $year = trim((string) $request->query('year', ''));
+        $month = trim((string) $request->query('month', ''));
+        $slot1 = $request->query('slot1', '1') === '1';
+        $slot2 = $request->query('slot2', '1') === '1';
+        $groupsParam = trim((string) $request->query('groups', ''));
+        $allowedGroups = $groupsParam !== '' ? explode(',', $groupsParam) : null;
+        $startDate = trim((string) $request->query('start_date', ''));
+        $endDate = trim((string) $request->query('end_date', ''));
+        $search = strtolower(trim((string) $request->query('q', '')));
+
+        $excelRows = [];
+        foreach ($schedules as $s) {
+            $meta = $this->buildVsatUploadRowMeta($s);
+
+            if ($year !== '' && $meta['year'] !== $year) continue;
+            if ($month !== '' && $meta['month'] !== $month) continue;
+            if ($meta['slot_norm'] === 'slot1' && !$slot1) continue;
+            if ($meta['slot_norm'] === 'slot2' && !$slot2) continue;
+            if ($allowedGroups !== null && !in_array($meta['group'], $allowedGroups, true)) continue;
+            if ($startDate !== '' && ($meta['exam_ymd'] === '' || $meta['exam_ymd'] < $startDate)) continue;
+            if ($endDate !== '' && ($meta['exam_ymd'] === '' || $meta['exam_ymd'] > $endDate)) continue;
+            if ($search !== '' && !str_contains($meta['search'], $search)) continue;
+
+            $sno = (string) (500001 + count($excelRows));
+            $meta['cells'][0] = $sno;
+            $meta['cells'][2] = $sno;
+            $excelRows[] = $meta['cells'];
+        }
+
+        $xlsxPath = $this->buildSimpleXlsx($excelRows);
+        $fileName = 'vsat_upload_data_' . date('Y-m-d_His') . '.xlsx';
+
+        return response()->download($xlsxPath, $fileName, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    private function loadVsatSchedules()
+    {
+        try {
+            return ExamSchedule::with(['student.program', 'student.branch', 'student.academicDetails', 'student.personalInfo'])
+                ->orderBy('logdatetime', 'desc')
+                ->get();
+        } catch (\Throwable $e) {
+            try {
+                return ExamSchedule::orderBy('logdatetime', 'desc')->get();
+            } catch (\Throwable $e2) {
+                return collect();
+            }
+        }
+    }
+
+    private function buildVsatUploadRowMeta(ExamSchedule $s): array
+    {
+        $applino = trim((string) ($s->applino ?? ''));
+        $name = trim((string) ($s->student?->name ?? '')) ?: 'Candidate';
+        $dobRaw = $s->student?->personalInfo?->dob ?? null;
+        $dobFormatted = '-';
+        if (!empty($dobRaw)) {
+            try {
+                $dobFormatted = Carbon::parse($dobRaw)->format('Y/m/d');
+            } catch (\Throwable $e) {}
+        }
+
+        $phone = trim((string) ($s->phoneno ?: ($s->student?->phoneno ?? ''))) ?: '-';
+
+        $examYmd = '';
+        $examYear = '';
+        $examMonth = '';
+        $examFormatted = '-';
+        if (!empty($s->examdate)) {
+            try {
+                $cDate = Carbon::parse($s->examdate);
+                $examYmd = $cDate->format('Y-m-d');
+                $examYear = $cDate->format('Y');
+                $examMonth = $cDate->format('m');
+                $examFormatted = $cDate->format('Y/m/d');
+            } catch (\Throwable $e) {}
+        }
+
+        $slotUpper = strtoupper((string) ($s->exam_slot ?? ''));
+        if (str_contains($slotUpper, 'SLOT 1') || str_contains($slotUpper, 'S1') || str_contains($slotUpper, '11')) {
+            $slotNorm = 'slot1';
+        } elseif (str_contains($slotUpper, 'SLOT 2') || str_contains($slotUpper, 'S2') || str_contains($slotUpper, '2:00') || str_contains($slotUpper, '2 PM')) {
+            $slotNorm = 'slot2';
+        } else {
+            $slotNorm = strtolower(trim((string) ($s->exam_slot ?? 'slot1'))) ?: 'slot1';
+        }
+
+        $groupVal = trim((string) ($s->student?->academicDetails?->pu2_group ?? '')) ?: 'NA';
+        $searchStr = strtolower(trim("{$applino} {$name} {$phone} {$groupVal} {$examFormatted} {$slotNorm}"));
+
+        // Fixed 21-column VSAT upload format (Columns A..U)
+        $cells = [
+            $applino ?: '-', // A: Application / Hall Ticket No
+            $name,           // B: Student Name
+            $applino ?: '-', // C: Application / Hall Ticket No
+            $dobFormatted,   // D: DOB (YYYY/MM/DD)
+            '-',             // E
+            '1',             // F
+            '1',             // G
+            '-',             // H
+            '-',             // I
+            '-',             // J
+            '-',             // K
+            '-',             // L
+            '-',             // M
+            '-',             // N
+            '-',             // O
+            $phone,          // P: Phone No
+            '-',             // Q
+            '-',             // R
+            $examFormatted,  // S: Exam Date (YYYY/MM/DD)
+            $slotNorm,       // T: slot1 / slot2
+            'online',        // U: Mode
+        ];
+
+        return [
+            'cells' => $cells,
+            'year' => $examYear,
+            'month' => $examMonth,
+            'slot_norm' => $slotNorm,
+            'group' => $groupVal,
+            'exam_ymd' => $examYmd,
+            'search' => $searchStr,
+        ];
+    }
+
+    /**
+     * Build a minimal valid .xlsx file (Sheet1, no header row, data starting at Row 1).
+     */
+    private function buildSimpleXlsx(array $rows): string
+    {
+        $dir = storage_path('app');
+        if (!is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
+        $tmpPath = $dir . DIRECTORY_SEPARATOR . 'vsat_xlsx_' . uniqid('', true) . '.xlsx';
+        $zip = new \ZipArchive();
+        if ($zip->open($tmpPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            throw new \RuntimeException('Unable to create temporary XLSX archive.');
+        }
+
+        $colLetters = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U'];
+        $sheetRowsXml = '';
+        foreach ($rows as $rIdx => $rowCells) {
+            $rowNum = $rIdx + 1;
+            $sheetRowsXml .= '<row r="' . $rowNum . '">';
+            foreach ($colLetters as $cIdx => $col) {
+                $val = htmlspecialchars((string) ($rowCells[$cIdx] ?? ''), ENT_XML1 | ENT_COMPAT, 'UTF-8');
+                $sheetRowsXml .= '<c r="' . $col . $rowNum . '" t="inlineStr"><is><t>' . $val . '</t></is></c>';
+            }
+            $sheetRowsXml .= '</row>';
+        }
+
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            . '<Default Extension="rels" ContentType="application/vnd.openxmlformats-officedocument.relationships+xml"/>'
+            . '<Default Extension="xml" ContentType="application/xml"/>'
+            . '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+            . '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+            . '</Types>');
+
+        $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+            . '</Relationships>');
+
+        $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            . '<sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets>'
+            . '</workbook>');
+
+        $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+            . '</Relationships>');
+
+        $zip->addFromString('xl/worksheets/sheet1.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<sheetData>' . $sheetRowsXml . '</sheetData>'
+            . '</worksheet>');
+
+        $zip->close();
+        return $tmpPath;
+    }
 }
 
 
