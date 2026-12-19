@@ -247,12 +247,12 @@
 
                 <div class="dean-panel">
                     <div class="dean-panel-head">
-                        <span class="dean-panel-title">Stage Completion Radar</span>
-                        <span class="dean-panel-sub">Polar distribution</span>
+                        <span class="dean-panel-title">Top Branches Distribution</span>
+                        <span class="dean-panel-sub">Registrations by branch</span>
                     </div>
                     <div class="dean-panel-body">
                         <div class="dean-chart-box">
-                            <canvas id="deanStagePolarChart"></canvas>
+                            <canvas id="deanBranchPolarChart"></canvas>
                         </div>
                     </div>
                 </div>
@@ -270,14 +270,14 @@
                 </div>
             </div>
 
-            <!-- Row 3: Top Telecaller / Counsellor Conversions (Horizontal Stacked Bar) -->
+            <!-- Row 3: All Telecaller / Counsellor Conversions (Horizontal Stacked Bar) -->
             <div class="dean-panel" style="margin-bottom: 1rem;">
                 <div class="dean-panel-head">
-                    <span class="dean-panel-title">Top Telecaller / Counsellor Conversions</span>
-                    <span class="dean-panel-sub">Horizontal stacked comparison</span>
+                    <span class="dean-panel-title">All Telecallers / Counsellors Conversions ({{ count($topTelecallers ?? []) }})</span>
+                    <span class="dean-panel-sub">Allocated vs Registered vs Fee Paid vs Exam Slot</span>
                 </div>
-                <div class="dean-panel-body">
-                    <div class="dean-chart-box" style="height: 310px;">
+                <div class="dean-panel-body" style="max-height: 460px; overflow-y: auto;">
+                    <div id="deanTelecallerChartWrap" class="dean-chart-box" style="height: {{ max(320, count($topTelecallers ?? []) * 28) }}px;">
                         <canvas id="deanTelecallerChart"></canvas>
                     </div>
                 </div>
@@ -328,27 +328,37 @@ function setTrendRange(range) {
         b.classList.toggle('active', b.dataset.range === range);
     });
 
-    const daysMap = { '15d': 15, '1m': 30, '6m': 180, '1y': 365 };
-    const days = daysMap[range] || 30;
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - days);
-    const cutoffIso = cutoff.toISOString().slice(0, 10);
+    const countByDate = {};
+    const countByMonth = {};
+    dailyTrendRaw.forEach(d => {
+        if (d.dt) {
+            countByDate[d.dt] = (countByDate[d.dt] || 0) + (Number(d.total) || 0);
+            const ym = d.dt.slice(0, 7);
+            countByMonth[ym] = (countByMonth[ym] || 0) + (Number(d.total) || 0);
+        }
+    });
 
-    const filtered = dailyTrendRaw.filter(d => (d.dt || '') >= cutoffIso);
-
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const now = new Date();
     let labels = [];
     let values = [];
+
     if (range === '6m' || range === '1y') {
-        const byMonth = {};
-        filtered.forEach(d => {
-            const key = d.month_label || (d.dt || '').slice(0, 7);
-            byMonth[key] = (byMonth[key] || 0) + (Number(d.total) || 0);
-        });
-        labels = Object.keys(byMonth);
-        values = Object.values(byMonth);
+        const totalMonths = range === '6m' ? 6 : 12;
+        for (let i = totalMonths - 1; i >= 0; i--) {
+            const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+            const ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+            labels.push(monthNames[d.getMonth()] + ' ' + d.getFullYear());
+            values.push(countByMonth[ym] || 0);
+        }
     } else {
-        labels = filtered.map(d => d.label);
-        values = filtered.map(d => Number(d.total) || 0);
+        const totalDays = range === '15d' ? 15 : 30;
+        for (let i = totalDays - 1; i >= 0; i--) {
+            const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+            const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            labels.push(String(d.getDate()).padStart(2, '0') + ' ' + monthNames[d.getMonth()]);
+            values.push(countByDate[iso] || 0);
+        }
     }
 
     if (trendChartInstance) {
@@ -363,6 +373,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const apDistrictData = @json($apDistrictData ?? []);
     const tsDistrictData = @json($tsDistrictData ?? []);
     const programStats = @json($programStats ?? []);
+    const branchStats = @json($branchStats ?? []);
     const campusStats = @json($campusStats ?? []);
     const topTelecallers = @json($topTelecallers ?? []);
 
@@ -441,25 +452,22 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 4. Polar Area Chart (Stage Completion Distribution)
-    new Chart(document.getElementById('deanStagePolarChart'), {
+    // 4. Polar Area Chart (Top Branches Distribution)
+    new Chart(document.getElementById('deanBranchPolarChart'), {
         type: 'polarArea',
         data: {
-            labels: ['Personal', 'Academic', 'Documents', 'Fee Paid', 'Exam Booked'],
+            labels: branchStats.map(b => b.branch),
             datasets: [{
-                data: [
-                    {{ (int) $personalCompleted }},
-                    {{ (int) $academicCompleted }},
-                    {{ (int) $docsCompleted }},
-                    {{ (int) $feePaidCount }},
-                    {{ (int) $examBookedCount }}
-                ],
+                data: branchStats.map(b => b.total),
                 backgroundColor: [
-                    'rgba(37, 99, 235, 0.72)',
-                    'rgba(2, 132, 199, 0.72)',
-                    'rgba(13, 148, 136, 0.72)',
-                    'rgba(22, 163, 74, 0.72)',
-                    'rgba(126, 34, 206, 0.72)'
+                    'rgba(127, 29, 29, 0.78)',
+                    'rgba(37, 99, 235, 0.75)',
+                    'rgba(22, 163, 74, 0.75)',
+                    'rgba(217, 119, 6, 0.75)',
+                    'rgba(126, 34, 206, 0.75)',
+                    'rgba(13, 148, 136, 0.75)',
+                    'rgba(2, 132, 199, 0.75)',
+                    'rgba(100, 116, 139, 0.75)'
                 ]
             }]
         },

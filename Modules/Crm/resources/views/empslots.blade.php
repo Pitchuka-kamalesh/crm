@@ -406,9 +406,9 @@
                     <h2 class="calendar-title">{{ $currentMonth->format('F Y') }}</h2>
 
                     <div class="calendar-nav">
-                         <!-- <button type="button" id="btnSendTomorrowSms" onclick="sendTomorrowSlotSms()" class="cal-btn" style="background: #7f1d1d; color: #ffffff; border-color: #7f1d1d;" title="Send Exam Slot Reminder SMS to all students scheduled for tomorrow">
+                        <button type="button" id="btnSendTomorrowSms" onclick="sendTomorrowSlotSms()" class="cal-btn" style="background: #7f1d1d; color: #ffffff; border-color: #7f1d1d;" title="Send Exam Slot Reminder SMS to all students scheduled for tomorrow">
                             &#128233; Send Tomorrow SMS
-                        </button>-->
+                        </button>
                         <a href="{{ route('exam.empslots', ['month' => $prevMonth]) }}" class="cal-btn">&larr; Prev</a>
                         <a href="{{ route('exam.empslots', ['month' => now()->format('Y-m')]) }}" class="cal-btn cal-btn-primary">Today</a>
                         <a href="{{ route('exam.empslots', ['month' => $nextMonth]) }}" class="cal-btn">Next &rarr;</a>

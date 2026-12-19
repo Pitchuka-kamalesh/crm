@@ -190,10 +190,10 @@ class SmsService
      *   2. $hallTicketNo  -> Hall Ticket Number (TODO: replace temporary fallback with real hall ticket column when added)
      *   3. $examCode      -> Exam code (from crm.emp_exam_slots.examcode)
      *   4. $resumeCode    -> Resume code (from crm.emp_exam_slots.resumecode)
-     *   5. $contactPhones -> Helpdesk / staff contact numbers (from crm.emp_exam_slots.ph1..ph4)
-     *   6. $validFor      -> Slot date/time window (from crm.emp_exam_slots.d1)
-     *   7. $contactPhones -> Branch issue contact numbers (from crm.emp_exam_slots.ph1..ph4)
-     *   8. $popupHint     -> Browser pop-up instruction suffix (default: 'settings)')
+     *   5. $contactPhones       -> Helpdesk / staff contact numbers (ph1, ph2 from crm.emp_exam_slots)
+     *   6. $validFor            -> Slot date/time window (from crm.emp_exam_slots.d1)
+     *   7. $branchContactPhones -> Branch issue contact numbers (ph3, ph4 from crm.emp_exam_slots)
+     *   8. $popupHint           -> Browser pop-up instruction suffix (default: 'settings)')
      */
     public function buildExamSlotReminderBody(
         string $studentName,
@@ -202,8 +202,13 @@ class SmsService
         string $resumeCode,
         string $contactPhones,
         string $validFor,
-        string $popupHint = 'settings)'
+        string $popupHint = 'settings)',
+        ?string $branchContactPhones = null
     ): string {
+        $bottomPhones = ($branchContactPhones !== null && trim($branchContactPhones) !== '')
+            ? trim($branchContactPhones)
+            : $contactPhones;
+
         return "Dear Mr./Ms. {$studentName},\n"
              . "Hall Ticket Number: {$hallTicketNo}, and \n"
              . "Exam code is: {$examCode}, \n"
@@ -212,7 +217,7 @@ class SmsService
              . "In case of any help required please contact: {$contactPhones} .\n"
              . "Follow the steps:\n"
              . "1) The above given link is valid for {$validFor} only.\n"
-             . "2) Go to register for exam, Enter your hall ticket no, check all the data along with branch and then click register, if any problem with branch please contact {$contactPhones}.\n"
+             . "2) Go to register for exam, Enter your hall ticket no, check all the data along with branch and then click register, if any problem with branch please contact {$bottomPhones}.\n"
              . "3) Go to start exam, Enter your hall ticket no and enter exam code and click start exam (Allow pop up option in browser {$popupHint}.\n"
              . "4) In case of any issue occurred, while writing the exam, go to resume exam tab. Enter your hall ticket no and enter resume code and click resume exam.\n"
              . "5) Do Not switch the browser tabs while writing the exam.\n"
@@ -223,7 +228,7 @@ class SmsService
      * Send Exam Slot Reminder SMS using DLT template 1777179610498632681.
      *
      * To change how Hall Ticket Number or any variable is formatted, edit buildExamSlotReminderBody()
-     * above or the caller in routes/console.php (exam:send-tomorrow-slot-sms).
+     * above or the caller in ExamSlotsController::dispatchExamSlotReminderSms().
      */
     public function sendExamSlotReminderSms(
         string $phone,
@@ -234,7 +239,8 @@ class SmsService
         string $contactPhones,
         string $validFor,
         ?string $registerNo = null,
-        string $popupHint = 'settings)'
+        string $popupHint = 'settings)',
+        ?string $branchContactPhones = null
     ): array {
         $templateId = config('services.jiocx_sms.template_exam_slot', '1777179610498632681');
         $msg = $this->buildExamSlotReminderBody(
@@ -245,6 +251,7 @@ class SmsService
             contactPhones: $contactPhones,
             validFor: $validFor,
             popupHint: $popupHint,
+            branchContactPhones: $branchContactPhones,
         );
 
         return $this->send(

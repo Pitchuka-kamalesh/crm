@@ -2146,7 +2146,7 @@ class DashboardsController extends Controller
                 ->get();
         } catch (\Throwable $e) {}
 
-        // 6. Active Telecallers Count & Top Performers (for chart)
+        // 6. Active Telecallers Count & All Telecallers/Counsellors (for chart)
         $telecallerCount = 0;
         $topTelecallers = collect();
         try {
@@ -2154,7 +2154,18 @@ class DashboardsController extends Controller
             $telecallerCount = (int) ($summary['totals']['counsellors'] ?? 0);
             $topTelecallers = collect($summary['rows'] ?? [])
                 ->sortByDesc('registration')
-                ->take(10)
+                ->values();
+        } catch (\Throwable $e) {}
+
+        // 6b. Top Branches Distribution (for Polar Area chart, replacing duplicate funnel radar)
+        $branchStats = collect();
+        try {
+            $branchStats = \App\Models\CrmStudentRegistration::with('branch')
+                ->get(['applinano', 'branchid'])
+                ->groupBy(fn ($r) => $r->branch?->branch_short_name ?: ($r->branch?->branch_long_name ?: 'Other'))
+                ->map(fn ($items, $name) => ['branch' => $name, 'total' => $items->count()])
+                ->sortByDesc('total')
+                ->take(8)
                 ->values();
         } catch (\Throwable $e) {}
 
@@ -2299,6 +2310,7 @@ class DashboardsController extends Controller
             'campusStats',
             'telecallerCount',
             'topTelecallers',
+            'branchStats',
             'dailyTrend',
             'stateMapData',
             'apDistrictData',
