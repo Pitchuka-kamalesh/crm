@@ -589,8 +589,13 @@ class LoginController extends Controller
             return route('dashboards.index');
         }
 
-        // 2. CRM DEAN (role_id 3) & CRM Incharge (role_id 2) -> Student Data Enquiries
-        if ($roleId === 2 || $roleId === 3 || $roleId === 7) {
+        // 2. CRM DEAN (role_id 3) -> Dean Executive Dashboard
+        if ($roleId === 3) {
+            return route('dean.dashboard');
+        }
+
+        // CRM Incharge (role_id 2) & PhD Incharge (role_id 7) -> Student Data Enquiries
+        if ($roleId === 2 || $roleId === 7) {
             return route('crm.stddata');
         }
 
@@ -640,7 +645,8 @@ class LoginController extends Controller
         $roleName = $role ? $role->role_name : 'Role ' . $roleId;
 
         $targetUrl = match ($roleId) {
-            2, 3 => route('crm.stddata'),
+            3 => route('dean.dashboard'),
+            2 => route('crm.stddata'),
             4 => route('leads.index'),
             1 => route('crm.stddata'),
             default => route('dashboards.index'),
