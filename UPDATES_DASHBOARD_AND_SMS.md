@@ -286,3 +286,65 @@ LEFT JOIN crm.emp_exam_slots es
     // #deanBranchPolarChart showing Top Branches Distribution
     // #deanTelecallerChart showing all 24 telecallers in scrollable panel
 ```
+
+---
+
+### B.3 Latest Dean Dashboard Enhancements (Funnel Toggle, Count Labels & 7-Stage Telecaller Chart)
+
+#### 1. `crm/Modules/Dashboards/app/Http/Controllers/DashboardsController.php` (Lines 2115–2143)
+- **Where:** `deanDashboard()` — right after `$feePaidCount` / `$examBookedCount`.
+- **What:** Added `$phdFunnel` counts (`registered`, `personal`, `academic`, `docs`, `fee_paid`, `exam_booked`) filtered by `CrmStudentRegistration::PHD_PROGRAM_IDS` / `programlevel = 'PHD'` and passed `'phdFunnel'` to the view.
+
+**Old:**
+*(Only overall `$totalRegistered`, `$personalCompleted`, ..., `$examBookedCount` were passed.)*
+
+**New:**
+```php
+        $phdFunnel = [
+            'registered' => 0, 'personal' => 0, 'academic' => 0,
+            'docs' => 0, 'fee_paid' => 0, 'exam_booked' => 0,
+        ];
+        $phdIds = \Modules\Crm\Models\CrmStudentRegistration::PHD_PROGRAM_IDS;
+        $phdApplinos = \App\Models\CrmStudentRegistration::where(function ($q) use ($phdIds) {
+            $q->whereIn('programid', $phdIds)
+                ->orWhereRaw("UPPER(COALESCE(programlevel, '')) = 'PHD'");
+        })->pluck('applinano')->filter()->unique()->values();
+        // Computes per-stage counts for Ph.D only and passes 'phdFunnel' to compact(...)
+```
+
+#### 2. `crm/Modules/Dashboards/resources/views/dean-dashboard.blade.php`
+- **What:**
+  1. **Admissions Conversion Funnel (`All` | `Ph.D Only` toggle):** Added toggle buttons (`setFunnelScope('all' | 'phd')`) to switch the ECharts funnel between all students and Ph.D-only students.
+  2. **Count Labels on Program, Branch & Campus Charts:** Appended `(${count})` to labels on `#deanProgramChart`, `#deanBranchPolarChart`, and `#deanCampusChart`.
+  3. **All Telecallers Chart (`#deanTelecallerChart`):** Included **Personal Details** (`pers`), **Academic Details** (`acad`), and **Document Upload** (`docs`) alongside `Allocated`, `Registered`, `Fee Paid`, and `Exam Slot` with distinct high-contrast colors.
+
+**Old:**
+```javascript
+labels: programStats.map(p => p.program),
+labels: branchStats.map(b => b.branch),
+labels: campusStats.map(c => c.campus),
+
+datasets: [
+    { label: 'Allocated', ... },
+    { label: 'Registered', ... },
+    { label: 'Fee Paid', ... },
+    { label: 'Exam Slot', ... }
+]
+```
+
+**New:**
+```javascript
+labels: programStats.map(p => `${p.program} (${p.registered})`),
+labels: branchStats.map(b => `${b.branch} (${b.total})`),
+labels: campusStats.map(c => `${c.campus} (${c.total})`),
+
+datasets: [
+    { label: 'Allocated',        data: topTelecallers.map(t => t.leads_allocated || 0), backgroundColor: '#94a3b8', borderRadius: 3 },
+    { label: 'Registered',       data: topTelecallers.map(t => t.registration || 0),    backgroundColor: '#2563eb', borderRadius: 3 },
+    { label: 'Personal Details', data: topTelecallers.map(t => t.pers || 0),            backgroundColor: '#f59e0b', borderRadius: 3 },
+    { label: 'Academic Details', data: topTelecallers.map(t => t.acad || 0),            backgroundColor: '#ec4899', borderRadius: 3 },
+    { label: 'Document Upload',  data: topTelecallers.map(t => t.docs || 0),            backgroundColor: '#06b6d4', borderRadius: 3 },
+    { label: 'Fee Paid',         data: topTelecallers.map(t => t.fee || 0),             backgroundColor: '#16a34a', borderRadius: 3 },
+    { label: 'Exam Slot',        data: topTelecallers.map(t => t.exam_slot || 0),       backgroundColor: '#7c3aed', borderRadius: 3 }
+]
+```

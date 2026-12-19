@@ -206,7 +206,10 @@
                 <div class="dean-panel">
                     <div class="dean-panel-head">
                         <span class="dean-panel-title">Admissions Conversion Funnel</span>
-                        <span class="dean-panel-sub">Stage-to-stage drop-off</span>
+                        <div class="trend-btn-group">
+                            <button type="button" class="trend-btn funnel-btn active" data-scope="all" onclick="setFunnelScope('all')">All</button>
+                            <button type="button" class="trend-btn funnel-btn" data-scope="phd" onclick="setFunnelScope('phd')">Ph.D Only</button>
+                        </div>
                     </div>
                     <div class="dean-panel-body">
                         <div id="deanFunnelEChart" class="dean-chart-box"></div>
@@ -274,7 +277,7 @@
             <div class="dean-panel" style="margin-bottom: 1rem;">
                 <div class="dean-panel-head">
                     <span class="dean-panel-title">All Telecallers / Counsellors Conversions ({{ count($topTelecallers ?? []) }})</span>
-                    <span class="dean-panel-sub">Allocated vs Registered vs Fee Paid vs Exam Slot</span>
+                    <span class="dean-panel-sub">Allocated, Registered, Personal, Academic, Documents, Fee Paid &amp; Exam Slot</span>
                 </div>
                 <div class="dean-panel-body" style="max-height: 460px; overflow-y: auto;">
                     <div id="deanTelecallerChartWrap" class="dean-chart-box" style="height: {{ max(320, count($topTelecallers ?? []) * 28) }}px;">
@@ -321,7 +324,36 @@
 
 <script>
 let trendChartInstance = null;
+let funnelChartInstance = null;
 const dailyTrendRaw = @json($dailyTrend ?? []);
+const allFunnelData = [
+    { value: {{ (int) $totalRegistered }}, name: 'Registered' },
+    { value: {{ (int) $personalCompleted }}, name: 'Personal' },
+    { value: {{ (int) $academicCompleted }}, name: 'Academic' },
+    { value: {{ (int) $docsCompleted }}, name: 'Documents' },
+    { value: {{ (int) $feePaidCount }}, name: 'Fee Paid' },
+    { value: {{ (int) $examBookedCount }}, name: 'Exam Booked' }
+];
+const phdFunnelObj = @json($phdFunnel ?? []);
+const phdFunnelData = [
+    { value: Number(phdFunnelObj.registered || 0), name: 'Registered' },
+    { value: Number(phdFunnelObj.personal || 0), name: 'Personal' },
+    { value: Number(phdFunnelObj.academic || 0), name: 'Academic' },
+    { value: Number(phdFunnelObj.docs || 0), name: 'Documents' },
+    { value: Number(phdFunnelObj.fee_paid || 0), name: 'Fee Paid' },
+    { value: Number(phdFunnelObj.exam_booked || 0), name: 'Exam Booked' }
+];
+
+function setFunnelScope(scope) {
+    document.querySelectorAll('.funnel-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.scope === scope);
+    });
+    if (funnelChartInstance) {
+        funnelChartInstance.setOption({
+            series: [{ data: scope === 'phd' ? phdFunnelData : allFunnelData }]
+        });
+    }
+}
 
 function setTrendRange(range) {
     document.querySelectorAll('.trend-btn').forEach(b => {
@@ -380,8 +412,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // 1. ECharts True Funnel Chart
     const funnelEl = document.getElementById('deanFunnelEChart');
     if (funnelEl && typeof echarts !== 'undefined') {
-        const funnelChart = echarts.init(funnelEl);
-        funnelChart.setOption({
+        funnelChartInstance = echarts.init(funnelEl);
+        funnelChartInstance.setOption({
             tooltip: { trigger: 'item', formatter: '{b}: <b>{c}</b>' },
             color: ['#4338ca', '#2563eb', '#0284c7', '#0d9488', '#16a34a', '#7e22ce'],
             series: [{
@@ -396,17 +428,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 sort: 'none',
                 gap: 3,
                 label: { show: true, position: 'inside', formatter: '{b}: {c}', color: '#fff', fontWeight: 700, fontSize: 11 },
-                data: [
-                    { value: {{ (int) $totalRegistered }}, name: 'Registered' },
-                    { value: {{ (int) $personalCompleted }}, name: 'Personal' },
-                    { value: {{ (int) $academicCompleted }}, name: 'Academic' },
-                    { value: {{ (int) $docsCompleted }}, name: 'Documents' },
-                    { value: {{ (int) $feePaidCount }}, name: 'Fee Paid' },
-                    { value: {{ (int) $examBookedCount }}, name: 'Exam Booked' }
-                ]
+                data: allFunnelData
             }]
         });
-        window.addEventListener('resize', () => funnelChart.resize());
+        window.addEventListener('resize', () => funnelChartInstance.resize());
     }
 
     // 2. Smooth Area Trend Chart (15D / 1M / 6M / 1Y)
@@ -438,7 +463,7 @@ document.addEventListener('DOMContentLoaded', () => {
     new Chart(document.getElementById('deanProgramChart'), {
         type: 'bar',
         data: {
-            labels: programStats.map(p => p.program),
+            labels: programStats.map(p => `${p.program} (${p.registered})`),
             datasets: [
                 { label: 'Registered', data: programStats.map(p => p.registered), backgroundColor: '#4338ca', borderRadius: 4 },
                 { label: 'Fee Paid', data: programStats.map(p => p.fee_paid), backgroundColor: '#16a34a', borderRadius: 4 },
@@ -456,7 +481,7 @@ document.addEventListener('DOMContentLoaded', () => {
     new Chart(document.getElementById('deanBranchPolarChart'), {
         type: 'polarArea',
         data: {
-            labels: branchStats.map(b => b.branch),
+            labels: branchStats.map(b => `${b.branch} (${b.total})`),
             datasets: [{
                 data: branchStats.map(b => b.total),
                 backgroundColor: [
@@ -482,7 +507,7 @@ document.addEventListener('DOMContentLoaded', () => {
     new Chart(document.getElementById('deanCampusChart'), {
         type: 'doughnut',
         data: {
-            labels: campusStats.map(c => c.campus),
+            labels: campusStats.map(c => `${c.campus} (${c.total})`),
             datasets: [{
                 data: campusStats.map(c => c.total),
                 backgroundColor: ['#7f1d1d', '#2563eb', '#16a34a', '#d97706', '#7e22ce', '#0d9488']
@@ -502,10 +527,13 @@ document.addEventListener('DOMContentLoaded', () => {
         data: {
             labels: topTelecallers.map(t => `${t.full_name} (${t.emp_code})`),
             datasets: [
-                { label: 'Allocated', data: topTelecallers.map(t => t.leads_allocated || 0), backgroundColor: '#cbd5e1', borderRadius: 3 },
-                { label: 'Registered', data: topTelecallers.map(t => t.registration || 0), backgroundColor: '#4338ca', borderRadius: 3 },
+                { label: 'Allocated', data: topTelecallers.map(t => t.leads_allocated || 0), backgroundColor: '#94a3b8', borderRadius: 3 },
+                { label: 'Registered', data: topTelecallers.map(t => t.registration || 0), backgroundColor: '#2563eb', borderRadius: 3 },
+                { label: 'Personal Details', data: topTelecallers.map(t => t.pers || 0), backgroundColor: '#f59e0b', borderRadius: 3 },
+                { label: 'Academic Details', data: topTelecallers.map(t => t.acad || 0), backgroundColor: '#ec4899', borderRadius: 3 },
+                { label: 'Document Upload', data: topTelecallers.map(t => t.docs || 0), backgroundColor: '#06b6d4', borderRadius: 3 },
                 { label: 'Fee Paid', data: topTelecallers.map(t => t.fee || 0), backgroundColor: '#16a34a', borderRadius: 3 },
-                { label: 'Exam Slot', data: topTelecallers.map(t => t.exam_slot || 0), backgroundColor: '#7e22ce', borderRadius: 3 }
+                { label: 'Exam Slot', data: topTelecallers.map(t => t.exam_slot || 0), backgroundColor: '#7c3aed', borderRadius: 3 }
             ]
         },
         options: {

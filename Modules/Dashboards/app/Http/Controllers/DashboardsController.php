@@ -2100,6 +2100,34 @@ class DashboardsController extends Controller
                 ->count();
         } catch (\Throwable $e) {}
 
+        // 2b. Ph.D Only Funnel Stage Metrics (for All / Ph.D Only toggle)
+        $phdFunnel = [
+            'registered' => 0,
+            'personal' => 0,
+            'academic' => 0,
+            'docs' => 0,
+            'fee_paid' => 0,
+            'exam_booked' => 0,
+        ];
+        try {
+            $phdIds = \Modules\Crm\Models\CrmStudentRegistration::PHD_PROGRAM_IDS;
+            $phdApplinos = \App\Models\CrmStudentRegistration::where(function ($q) use ($phdIds) {
+                $q->whereIn('programid', $phdIds)
+                    ->orWhereRaw("UPPER(COALESCE(programlevel, '')) = 'PHD'");
+            })->pluck('applinano')->filter()->unique()->values();
+
+            if ($phdApplinos->isNotEmpty()) {
+                $phdList = $phdApplinos->all();
+                $phdFunnel['registered'] = count($phdList);
+                $phdFunnel['personal'] = \App\Models\StudentPersonalInfo::whereIn('applino', $phdList)->distinct('applino')->count('applino');
+                $phdFunnel['academic'] = \App\Models\StudentAcademicDetail::whereIn('applino', $phdList)->distinct('applino')->count('applino');
+                $phdFunnel['docs'] = DB::table('crm.student_uploads')->whereIn('applino', $phdList)->distinct('applino')->count('applino');
+                $paidSetPhd = isset($paidApplinos) ? $paidApplinos->filter()->unique()->flip() : collect();
+                $phdFunnel['fee_paid'] = collect($phdList)->filter(fn ($a) => $paidSetPhd->has($a))->count();
+                $phdFunnel['exam_booked'] = \App\Models\ExamSchedule::whereIn('applino', $phdList)->distinct('applino')->count('applino');
+            }
+        } catch (\Throwable $e) {}
+
         // 3. Program-wise Breakdown
         $programStats = collect();
         try {
@@ -2304,6 +2332,7 @@ class DashboardsController extends Controller
             'docsCompleted',
             'feePaidCount',
             'examBookedCount',
+            'phdFunnel',
             'totalRevenue',
             'couponsUsed',
             'programStats',
