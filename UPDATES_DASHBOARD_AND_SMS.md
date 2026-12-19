@@ -348,3 +348,50 @@ datasets: [
     { label: 'Exam Slot',        data: topTelecallers.map(t => t.exam_slot || 0),       backgroundColor: '#7c3aed', borderRadius: 3 }
 ]
 ```
+
+---
+
+### B.4 All / UG / PG / Ph.D Funnel Toggle & Leads Details Column Order
+
+#### 1. `crm/Modules/Dashboards/app/Http/Controllers/DashboardsController.php` (Lines 2115–2147)
+- **Where:** `deanDashboard()`.
+- **What:** Replaced `$phdFunnel` with `$funnelByScope` (`all`, `ug`, `pg`, `phd`) using `$computeLevelFunnel()` helper across `programlevel` (`UG`, `PG`, `PHD`, `DOCTORAL`) and `PHD_PROGRAM_IDS`.
+
+**Old:**
+```php
+$phdFunnel = [...];
+// Passed 'phdFunnel' to compact(...)
+```
+
+**New:**
+```php
+$funnelByScope = [
+    'all' => [...],
+    'ug'  => $computeLevelFunnel($ugApplinos),
+    'pg'  => $computeLevelFunnel($pgApplinos),
+    'phd' => $computeLevelFunnel($phdApplinos),
+];
+// Passed 'funnelByScope' to compact(...)
+```
+
+#### 2. `crm/Modules/Dashboards/resources/views/dean-dashboard.blade.php` (Lines 201–206, 307–330)
+- **Where:** Admissions Conversion Funnel header & `setFunnelScope()`.
+- **What:** Replaced `All` / `Ph.D Only` buttons with **`All` | `UG` | `PG` | `Ph.D`**.
+
+**Old:**
+```html
+<button type="button" class="trend-btn funnel-btn active" data-scope="all" onclick="setFunnelScope('all')">All</button>
+<button type="button" class="trend-btn funnel-btn" data-scope="phd" onclick="setFunnelScope('phd')">Ph.D Only</button>
+```
+
+**New:**
+```html
+<button type="button" class="trend-btn funnel-btn active" data-scope="all" onclick="setFunnelScope('all')">All</button>
+<button type="button" class="trend-btn funnel-btn" data-scope="ug" onclick="setFunnelScope('ug')">UG</button>
+<button type="button" class="trend-btn funnel-btn" data-scope="pg" onclick="setFunnelScope('pg')">PG</button>
+<button type="button" class="trend-btn funnel-btn" data-scope="phd" onclick="setFunnelScope('phd')">Ph.D</button>
+```
+
+#### 3. `crm/Modules/Leads/resources/views/leadsdetails.blade.php` (Lines 475–580)
+- **Where:** `#leadsDetailsTable` (`<thead>`, `<tbody>`, `<tfoot>`).
+- **What:** Moved **Allocated Time** (`latest_allocated_at`) from after `Emp Code` to the rightmost column (after **Coupons Used**).

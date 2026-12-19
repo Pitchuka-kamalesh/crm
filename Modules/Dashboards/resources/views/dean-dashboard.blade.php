@@ -208,7 +208,9 @@
                         <span class="dean-panel-title">Admissions Conversion Funnel</span>
                         <div class="trend-btn-group">
                             <button type="button" class="trend-btn funnel-btn active" data-scope="all" onclick="setFunnelScope('all')">All</button>
-                            <button type="button" class="trend-btn funnel-btn" data-scope="phd" onclick="setFunnelScope('phd')">Ph.D Only</button>
+                            <button type="button" class="trend-btn funnel-btn" data-scope="ug" onclick="setFunnelScope('ug')">UG</button>
+                            <button type="button" class="trend-btn funnel-btn" data-scope="pg" onclick="setFunnelScope('pg')">PG</button>
+                            <button type="button" class="trend-btn funnel-btn" data-scope="phd" onclick="setFunnelScope('phd')">Ph.D</button>
                         </div>
                     </div>
                     <div class="dean-panel-body">
@@ -326,23 +328,19 @@
 let trendChartInstance = null;
 let funnelChartInstance = null;
 const dailyTrendRaw = @json($dailyTrend ?? []);
-const allFunnelData = [
-    { value: {{ (int) $totalRegistered }}, name: 'Registered' },
-    { value: {{ (int) $personalCompleted }}, name: 'Personal' },
-    { value: {{ (int) $academicCompleted }}, name: 'Academic' },
-    { value: {{ (int) $docsCompleted }}, name: 'Documents' },
-    { value: {{ (int) $feePaidCount }}, name: 'Fee Paid' },
-    { value: {{ (int) $examBookedCount }}, name: 'Exam Booked' }
-];
-const phdFunnelObj = @json($phdFunnel ?? []);
-const phdFunnelData = [
-    { value: Number(phdFunnelObj.registered || 0), name: 'Registered' },
-    { value: Number(phdFunnelObj.personal || 0), name: 'Personal' },
-    { value: Number(phdFunnelObj.academic || 0), name: 'Academic' },
-    { value: Number(phdFunnelObj.docs || 0), name: 'Documents' },
-    { value: Number(phdFunnelObj.fee_paid || 0), name: 'Fee Paid' },
-    { value: Number(phdFunnelObj.exam_booked || 0), name: 'Exam Booked' }
-];
+const funnelByScope = @json($funnelByScope ?? []);
+
+function toFunnelSeries(obj) {
+    const o = obj || {};
+    return [
+        { value: Number(o.registered || 0), name: 'Registered' },
+        { value: Number(o.personal || 0), name: 'Personal' },
+        { value: Number(o.academic || 0), name: 'Academic' },
+        { value: Number(o.docs || 0), name: 'Documents' },
+        { value: Number(o.fee_paid || 0), name: 'Fee Paid' },
+        { value: Number(o.exam_booked || 0), name: 'Exam Booked' }
+    ];
+}
 
 function setFunnelScope(scope) {
     document.querySelectorAll('.funnel-btn').forEach(b => {
@@ -350,7 +348,7 @@ function setFunnelScope(scope) {
     });
     if (funnelChartInstance) {
         funnelChartInstance.setOption({
-            series: [{ data: scope === 'phd' ? phdFunnelData : allFunnelData }]
+            series: [{ data: toFunnelSeries(funnelByScope[scope] || funnelByScope.all) }]
         });
     }
 }
@@ -428,7 +426,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 sort: 'none',
                 gap: 3,
                 label: { show: true, position: 'inside', formatter: '{b}: {c}', color: '#fff', fontWeight: 700, fontSize: 11 },
-                data: allFunnelData
+                data: toFunnelSeries(funnelByScope.all)
             }]
         });
         window.addEventListener('resize', () => funnelChartInstance.resize());

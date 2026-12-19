@@ -2100,32 +2100,49 @@ class DashboardsController extends Controller
                 ->count();
         } catch (\Throwable $e) {}
 
-        // 2b. Ph.D Only Funnel Stage Metrics (for All / Ph.D Only toggle)
-        $phdFunnel = [
-            'registered' => 0,
-            'personal' => 0,
-            'academic' => 0,
-            'docs' => 0,
-            'fee_paid' => 0,
-            'exam_booked' => 0,
+        // 2b. Level-wise Funnel Stage Metrics (All, UG, PG, Ph.D)
+        $paidSetAll = isset($paidApplinos) ? $paidApplinos->filter()->unique()->flip() : collect();
+        $computeLevelFunnel = function (array $applinoList) use ($paidSetAll): array {
+            if (empty($applinoList)) {
+                return ['registered' => 0, 'personal' => 0, 'academic' => 0, 'docs' => 0, 'fee_paid' => 0, 'exam_booked' => 0];
+            }
+            return [
+                'registered' => count($applinoList),
+                'personal' => \App\Models\StudentPersonalInfo::whereIn('applino', $applinoList)->distinct('applino')->count('applino'),
+                'academic' => \App\Models\StudentAcademicDetail::whereIn('applino', $applinoList)->distinct('applino')->count('applino'),
+                'docs' => DB::table('crm.student_uploads')->whereIn('applino', $applinoList)->distinct('applino')->count('applino'),
+                'fee_paid' => collect($applinoList)->filter(fn ($a) => $paidSetAll->has($a))->count(),
+                'exam_booked' => \App\Models\ExamSchedule::whereIn('applino', $applinoList)->distinct('applino')->count('applino'),
+            ];
+        };
+
+        $funnelByScope = [
+            'all' => [
+                'registered' => $totalRegistered,
+                'personal' => $personalCompleted,
+                'academic' => $academicCompleted,
+                'docs' => $docsCompleted,
+                'fee_paid' => $feePaidCount,
+                'exam_booked' => $examBookedCount,
+            ],
+            'ug' => ['registered' => 0, 'personal' => 0, 'academic' => 0, 'docs' => 0, 'fee_paid' => 0, 'exam_booked' => 0],
+            'pg' => ['registered' => 0, 'personal' => 0, 'academic' => 0, 'docs' => 0, 'fee_paid' => 0, 'exam_booked' => 0],
+            'phd' => ['registered' => 0, 'personal' => 0, 'academic' => 0, 'docs' => 0, 'fee_paid' => 0, 'exam_booked' => 0],
         ];
         try {
             $phdIds = \Modules\Crm\Models\CrmStudentRegistration::PHD_PROGRAM_IDS;
+            $ugApplinos = \App\Models\CrmStudentRegistration::whereRaw("UPPER(COALESCE(programlevel, '')) = 'UG'")
+                ->pluck('applinano')->filter()->unique()->values()->all();
+            $pgApplinos = \App\Models\CrmStudentRegistration::whereRaw("UPPER(COALESCE(programlevel, '')) = 'PG'")
+                ->pluck('applinano')->filter()->unique()->values()->all();
             $phdApplinos = \App\Models\CrmStudentRegistration::where(function ($q) use ($phdIds) {
                 $q->whereIn('programid', $phdIds)
-                    ->orWhereRaw("UPPER(COALESCE(programlevel, '')) = 'PHD'");
-            })->pluck('applinano')->filter()->unique()->values();
+                    ->orWhereRaw("UPPER(COALESCE(programlevel, '')) IN ('PHD', 'DOCTORAL')");
+            })->pluck('applinano')->filter()->unique()->values()->all();
 
-            if ($phdApplinos->isNotEmpty()) {
-                $phdList = $phdApplinos->all();
-                $phdFunnel['registered'] = count($phdList);
-                $phdFunnel['personal'] = \App\Models\StudentPersonalInfo::whereIn('applino', $phdList)->distinct('applino')->count('applino');
-                $phdFunnel['academic'] = \App\Models\StudentAcademicDetail::whereIn('applino', $phdList)->distinct('applino')->count('applino');
-                $phdFunnel['docs'] = DB::table('crm.student_uploads')->whereIn('applino', $phdList)->distinct('applino')->count('applino');
-                $paidSetPhd = isset($paidApplinos) ? $paidApplinos->filter()->unique()->flip() : collect();
-                $phdFunnel['fee_paid'] = collect($phdList)->filter(fn ($a) => $paidSetPhd->has($a))->count();
-                $phdFunnel['exam_booked'] = \App\Models\ExamSchedule::whereIn('applino', $phdList)->distinct('applino')->count('applino');
-            }
+            $funnelByScope['ug'] = $computeLevelFunnel($ugApplinos);
+            $funnelByScope['pg'] = $computeLevelFunnel($pgApplinos);
+            $funnelByScope['phd'] = $computeLevelFunnel($phdApplinos);
         } catch (\Throwable $e) {}
 
         // 3. Program-wise Breakdown
@@ -2332,7 +2349,7 @@ class DashboardsController extends Controller
             'docsCompleted',
             'feePaidCount',
             'examBookedCount',
-            'phdFunnel',
+            'funnelByScope',
             'totalRevenue',
             'couponsUsed',
             'programStats',
