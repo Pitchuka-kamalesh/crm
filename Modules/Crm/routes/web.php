@@ -8,8 +8,9 @@ use Modules\Crm\Http\Controllers\LeadsKpiController;
 use Modules\Crm\Http\Controllers\DiscountCouponController;
 use Modules\Crm\Http\Controllers\ErrorKpiController;
 use Modules\Crm\Http\Controllers\ExamSlotsController;
+use Modules\Crm\Http\Controllers\DeanDashboardController;
 
-Route::middleware(['auth', 'role:4,2,3,6,7'])->group(function () {
+Route::middleware(['auth', 'role:4,2,3,6,7,8'])->group(function () {
     // CRM Navigation & Enquiries
     Route::get('/crm', [CrmController::class, 'index'])->name('crm.alias');
     Route::get('/crms', [CrmController::class, 'index'])->name('crm.index');
@@ -60,4 +61,12 @@ Route::middleware(['auth', 'role:4,6'])->group(function () {
     Route::get('/exam/emp-slots', [ExamSlotsController::class, 'index']);
     Route::post('/exam/Emp-slots/save', [ExamSlotsController::class, 'saveSlot'])->name('exam.empslots.save');
     Route::post('/exam/Emp-slots/send-sms', [ExamSlotsController::class, 'sendTomorrowSms'])->name('exam.empslots.sendSms');
+});
+
+// Dean Executive Dashboard (role_id = 3)
+Route::middleware(['auth', 'role:1,2,3'])->group(function () {
+    Route::get('/dean/dashboard', [DeanDashboardController::class, 'deanDashboard'])->name('dean.dashboard');
+    Route::get('/Dashoard/Dashoard', [DeanDashboardController::class, 'deanDashboard']);
+    Route::get('/Dashoard/dashoard', [DeanDashboardController::class, 'deanDashboard']);
+    Route::get('/Dashboard/Dashoard', [DeanDashboardController::class, 'deanDashboard']);
 });

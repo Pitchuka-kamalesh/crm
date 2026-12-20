@@ -55,14 +55,6 @@ Route::middleware(['auth', 'role:2,3,6'])->group(function () {
     
 });
 
-// Dean Executive Dashboard (role_id = 3)
-Route::middleware(['auth', 'role:1,2,3'])->group(function () {
-    Route::get('/dean/dashboard', [DashboardsController::class, 'deanDashboard'])->name('dean.dashboard');
-    Route::get('/Dashoard/Dashoard', [DashboardsController::class, 'deanDashboard']);
-    Route::get('/Dashoard/dashoard', [DashboardsController::class, 'deanDashboard']);
-    Route::get('/Dashboard/Dashoard', [DashboardsController::class, 'deanDashboard']);
-});
-
 // VSAT Upload Data (/exam/vsat-uploaddata)
 Route::middleware(['auth', 'role:2,3,4,6'])->group(function () {
     Route::get('/exam/vsat-uploaddata', [ExamController::class, 'vsatUploadData'])->name('exam.vsatuploaddata');

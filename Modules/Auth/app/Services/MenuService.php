@@ -114,6 +114,12 @@ class MenuService
             'leads/leadsupload' => $safeRoute('leads.upload', ['tab' => 'upload']),
             'leads/leads input', 'leads/leadsinput', 'leads/lead-input', 'leads/leads-input' => $safeRoute('leads.input', ['tab' => 'input']),
             'leads/index' => $safeRoute('leads.index'),
+            'bulkleads/allottedleads' => $safeRoute('bulkleads.allotted'),
+            'bulkleads/leadsallocation' => $safeRoute('bulkleads.allocation', ['tab' => 'allocation']),
+            'bulkleads/leadsdetails' => $safeRoute('bulkleads.details'),
+            'bulkleads/leadsupload' => $safeRoute('bulkleads.upload', ['tab' => 'upload']),
+            'bulkleads/attendance' => $safeRoute('bulkleads.attendance'),
+            'bulkleads/index' => $safeRoute('bulkleads.index'),
             'finance/paiddetails' => $safeRoute('finance.paiddetails', ['tab' => 'paiddetails']),
             'finance/payfee' => $safeRoute('dashboards.index', ['step' => 1]),
             'finance/index' => $safeRoute('finance.index'),
@@ -156,9 +162,14 @@ class MenuService
             'crm/stdsearch' => (request()->routeIs('crm.stdsearch') && !str_contains($currentPath, 'crmdatatracking')) || ($currentPath === 'crm/stdsearch' && !str_contains($currentPath, 'crmdatatracking')),
             'crm/percoupongen', 'percoupongen', 'coupoungenration', 'crm/coupoungenration', 'crm/couponinfo', 'crm/coupon-info' => !str_contains($currentPath, 'discountcoupon') && !request()->routeIs('crm.discountcoupon*') && ($currentTab === 'couponinfo' || request()->routeIs('crm.percoupongen*') || request()->routeIs('crm.couponinfo*') || request()->routeIs('crm.coupoungenration*') || str_contains($currentPath, 'percoupongen') || str_contains($currentPath, 'coupoungenration') || str_contains($currentPath, 'coupon-info') || str_contains($currentPath, 'couponinfo')),
             'discountcoupon', 'crm/discountcoupon' => request()->routeIs('crm.discountcoupon*') || str_contains($currentPath, 'discountcoupon') || $currentTab === 'discountcoupon',
-            'leads/allottedleads' => request()->routeIs('leads.allotted') || str_contains($currentPath, 'allotted'),
-            'leads/leadsallocation' => $currentTab === 'allocation' || request()->routeIs('leads.allocation') || str_contains($currentPath, 'allocation'),
-            'leads/leadsupload' => $currentTab === 'upload' || request()->routeIs('leads.upload') || str_contains($currentPath, 'leadsupload'),
+            'bulkleads/attendance' => request()->routeIs('bulkleads.attendance*') || str_contains($currentPath, 'bulkleads/attendance'),
+            'bulkleads/allottedleads' => request()->routeIs('bulkleads.allotted') || str_contains($currentPath, 'bulkleads/allotted'),
+            'bulkleads/leadsallocation' => request()->routeIs('bulkleads.allocation') || str_contains($currentPath, 'bulkleads/leadsallocation'),
+            'bulkleads/leadsdetails' => request()->routeIs('bulkleads.details*') || str_contains($currentPath, 'bulkleads/leadsdetails'),
+            'bulkleads/leadsupload' => request()->routeIs('bulkleads.upload') || str_contains($currentPath, 'bulkleads/leadsupload'),
+            'leads/allottedleads' => !str_contains($currentPath, 'bulkleads') && (request()->routeIs('leads.allotted') || str_contains($currentPath, 'allotted')),
+            'leads/leadsallocation' => !str_contains($currentPath, 'bulkleads') && ($currentTab === 'allocation' || request()->routeIs('leads.allocation') || str_contains($currentPath, 'allocation')),
+            'leads/leadsupload' => !str_contains($currentPath, 'bulkleads') && ($currentTab === 'upload' || request()->routeIs('leads.upload') || str_contains($currentPath, 'leadsupload')),
             'leads/leads input', 'leads/leadsinput', 'leads/lead-input', 'leads/leads-input' => $currentTab === 'input' || request()->routeIs('leads.input') || str_contains($currentPath, 'leadsinput') || str_contains($currentPath, 'leads-input') || str_contains($currentPath, 'leads%20input') || str_contains($currentPath, 'leads input'),
             'finance/paiddetails' => request()->routeIs('finance.paiddetails') || str_contains($currentPath, 'paiddetails'),
             'finance/payfee' => str_contains($currentPath, 'payfee'),
@@ -189,6 +200,9 @@ class MenuService
         }
         if (str_starts_with($code, 'CRM')) {
             return '<svg class="menu-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>';
+        }
+        if (str_starts_with($code, 'BULKC') || str_starts_with($code, 'BULKL') || str_contains($icon, 'phone')) {
+            return '<svg class="menu-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
         }
         if (str_starts_with($code, 'LEADS')) {
             return '<svg class="menu-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';

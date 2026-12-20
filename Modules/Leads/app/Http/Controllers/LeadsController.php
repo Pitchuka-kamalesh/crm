@@ -7,6 +7,7 @@ use Modules\Crm\Models\CrmStudentRegistration;
 use Modules\Crm\Models\Program;
 use Modules\Crm\Models\StudentRegistration;
 use Modules\Leads\Models\Lead;
+use Modules\Leads\Models\BulkLead;
 use Modules\Leads\Models\TelecallerLead;
 use Modules\Leads\Models\TelecallerLeadTask;
 use Modules\Auth\Models\Employee;
@@ -22,6 +23,18 @@ use Illuminate\View\View;
 class LeadsController extends Controller
 {
     /**
+     * Determine whether the current request/user is operating in Bulk Leads / Bulk Counsellor (role 8) mode.
+     */
+    protected function isBulkContext(Request $request, ?int $roleId = null): bool
+    {
+        if ($request->is('bulkleads*')) {
+            return true;
+        }
+        $effectiveRole = $roleId ?? (Auth::user() ? (int) Auth::user()->getActiveRoleId() : 0);
+        return RoleService::isBulkCounsellor($effectiveRole);
+    }
+
+    /**
      * Display the Leads Calling & Allocation Dashboard.
      */
     public function index(Request $request): View
@@ -29,16 +42,23 @@ class LeadsController extends Controller
         $user = Auth::user();
         $roleId = $user ? $user->getActiveRoleId() : RoleService::telecallerRoleId();
         $roleName = $user ? $user->role_label : 'Tele Caller';
+        $isBulk = $this->isBulkContext($request, (int) $roleId);
+        $routePrefix = $isBulk ? 'bulkleads' : 'leads';
+        if ($isBulk) {
+            BulkLead::ensureTableExists();
+        }
+        $leadModel = $isBulk ? BulkLead::class : Lead::class;
+        $leadTable = $isBulk ? 'crm.bulkleads' : 'crm.leads';
 
         $currentRoute = $request->route() ? $request->route()->getName() : '';
         $activeTab = $request->query('tab');
         if (!$activeTab) {
             $activeTab = match ($currentRoute) {
-                'leads.allocation' => 'allocation',
-                'leads.upload' => 'upload',
+                'leads.allocation', 'bulkleads.allocation' => 'allocation',
+                'leads.upload', 'bulkleads.upload' => 'upload',
                 'leads.input' => 'input',
-                'leads.allotted' => 'allotted',
-                default => (str_contains($request->path(), 'leadsupload') ? 'upload' : (RoleService::isTelecaller($roleId) ? 'allotted' : 'input')),
+                'leads.allotted', 'bulkleads.allotted' => 'allotted',
+                default => (str_contains($request->path(), 'leadsupload') ? 'upload' : ((RoleService::isTelecaller($roleId) || RoleService::isBulkCounsellor($roleId)) ? 'allotted' : ($isBulk ? 'allocation' : 'input'))),
             };
         }
 
@@ -49,16 +69,20 @@ class LeadsController extends Controller
         $allocStatusFilter = $request->input('alloc_status', 'all');
         $programFilter = $request->input('program', 'all');
 
-        $totalLeadsCount = Lead::count();
+        $totalLeadsCount = $leadModel::count();
         $normalLeadsCount = 0;
-        try {
-            $normalLeadsCount = Lead::where(function ($q) {
-                $q->whereIn('log_userid', ['PORTAL', 'SELF_REGISTER', 'AUTOSAVE', 'MANUAL'])
-                  ->orWhereNotNull('applino')
-                  ->orWhere('phnostatus', '!=', 'New Lead');
-            })->count();
-        } catch (\Throwable $e) {}
-        $bulkLeadsCount = max(0, $totalLeadsCount - $normalLeadsCount);
+        if ($isBulk) {
+            $bulkLeadsCount = $totalLeadsCount;
+        } else {
+            try {
+                $normalLeadsCount = Lead::where(function ($q) {
+                    $q->whereIn('log_userid', ['PORTAL', 'SELF_REGISTER', 'AUTOSAVE', 'MANUAL'])
+                      ->orWhereNotNull('applino')
+                      ->orWhere('phnostatus', '!=', 'New Lead');
+                })->count();
+            } catch (\Throwable $e) {}
+            $bulkLeadsCount = BulkLead::count();
+        }
         $maxPageLimit = max(100, $totalLeadsCount);
 
         $perPage = (int) $request->input('per_page', 25);
@@ -91,8 +115,8 @@ class LeadsController extends Controller
         }
 
         if ($activeTab === 'allocation') {
-            // New table sourced directly from database crm.leads
-            $leadsQuery = Lead::query();
+            // Sourced directly from crm.leads or crm.bulkleads
+            $leadsQuery = $leadModel::query();
 
             if ($searchQuery) {
                 $leadsQuery->where(function ($q) use ($searchQuery) {
@@ -107,8 +131,8 @@ class LeadsController extends Controller
 
             $examExistsSql = "EXISTS (
                 SELECT 1 FROM finance.exam_schedule es 
-                WHERE (es.phoneno IS NOT NULL AND CAST(es.phoneno AS TEXT) <> '' AND CAST(es.phoneno AS TEXT) = CAST(crm.leads.phoneno AS TEXT))
-                   OR (crm.leads.applino IS NOT NULL AND CAST(crm.leads.applino AS TEXT) <> '' AND CAST(crm.leads.applino AS TEXT) <> '0' AND CAST(es.applino AS TEXT) = CAST(crm.leads.applino AS TEXT))
+                WHERE (es.phoneno IS NOT NULL AND CAST(es.phoneno AS TEXT) <> '' AND CAST(es.phoneno AS TEXT) = CAST({$leadTable}.phoneno AS TEXT))
+                   OR ({$leadTable}.applino IS NOT NULL AND CAST({$leadTable}.applino AS TEXT) <> '' AND CAST({$leadTable}.applino AS TEXT) <> '0' AND CAST(es.applino AS TEXT) = CAST({$leadTable}.applino AS TEXT))
             )";
 
             if ($allocStatusFilter === 'allocated') {
@@ -138,7 +162,7 @@ class LeadsController extends Controller
                 ->withQueryString();
         } elseif ($activeTab === 'allotted') {
             // Strict telecaller isolation: telecaller can ONLY view their own allocated leads
-            $isTelecaller = RoleService::isTelecaller($roleId);
+            $isTelecaller = RoleService::isTelecaller($roleId) || RoleService::isBulkCounsellor($roleId);
             $telecallerEmpCode = ($isTelecaller || empty($callerFilter) || $callerFilter === 'all') 
                 ? ($user?->usercode ?? '') 
                 : $callerFilter;
@@ -147,7 +171,7 @@ class LeadsController extends Controller
                 $telecallerEmpCode = $user?->usercode ?? '';
             }
 
-            // Sync any leads allocated in crm.leads to this telecaller that might be missing from crm.telecaller_leads
+            // Sync any leads allocated in crm.leads / crm.bulkleads to this telecaller that might be missing from crm.telecaller_leads
             if (!empty($telecallerEmpCode)) {
                 $existingPhones = TelecallerLead::where('empcode', $telecallerEmpCode)
                     ->pluck('phoneno')
@@ -155,7 +179,7 @@ class LeadsController extends Controller
                     ->map(fn($p) => (int) $p)
                     ->toArray();
 
-                $missingLeads = Lead::where('empcode', $telecallerEmpCode)
+                $missingLeads = $leadModel::where('empcode', $telecallerEmpCode)
                     ->when(!empty($existingPhones), fn($q) => $q->whereNotIn('phoneno', $existingPhones))
                     ->get();
 
@@ -178,9 +202,10 @@ class LeadsController extends Controller
             }
 
             $allottedQuery = TelecallerLead::where('crm.telecaller_leads.empcode', $telecallerEmpCode)
-                ->leftJoin('crm.leads', function ($join) {
-                    $join->on(DB::raw("CAST(crm.leads.phoneno AS TEXT)"), '=', 'crm.telecaller_leads.phoneno');
+                ->leftJoin($leadTable, function ($join) use ($leadTable) {
+                    $join->on(DB::raw("CAST({$leadTable}.phoneno AS TEXT)"), '=', 'crm.telecaller_leads.phoneno');
                 })
+                ->when($isBulk, fn ($q) => $q->whereNotNull('crm.bulkleads.phoneno')->where('crm.bulkleads.empcode', $telecallerEmpCode))
                 ->leftJoin('crm.student_registration', function ($join) {
                     $join->on('crm.student_registration.phoneno', '=', 'crm.telecaller_leads.phoneno');
                 })
@@ -189,9 +214,9 @@ class LeadsController extends Controller
                 })
                 ->select([
                     'crm.telecaller_leads.*',
-                    'crm.leads.log_timestamp as lead_log_timestamp',
-                    'crm.leads.enquirydate as lead_enquirydate',
-                    'crm.leads.allocated_at as lead_allocated_at',
+                    "{$leadTable}.log_timestamp as lead_log_timestamp",
+                    "{$leadTable}.enquirydate as lead_enquirydate",
+                    "{$leadTable}.allocated_at as lead_allocated_at",
                     'crm.student_registration.name as student_name',
                     'crm.student_registration.applinano as student_applinano',
                     'crm.student_registration.programlevel as student_program',
@@ -292,15 +317,15 @@ class LeadsController extends Controller
             // Records per page with query strings preserved
             $leads = $leadsQuery->orderBy('log_timestamp', 'desc')->paginate($perPage)->withQueryString();
 
-            // If CRM student registration is empty, fallback to crm.leads only when viewing full input without filters
+            // If CRM student registration is empty, fallback to crm.leads / crm.bulkleads only when viewing full input without filters
             if ($leads->isEmpty() && !$searchQuery && $statusFilter === 'all' && $allocStatusFilter === 'all' && $callerFilter === 'all' && $programFilter === 'all') {
-                $rawLeadsQuery = Lead::query();
+                $rawLeadsQuery = $leadModel::query();
                 $leads = $rawLeadsQuery->orderBy('log_timestamp', 'desc')->paginate($perPage)->withQueryString();
             }
         }
 
         // Metrics from TelecallerService
-        $metrics = TelecallerService::getMetrics();
+        $metrics = TelecallerService::getMetrics($isBulk);
         $totalAllotted = $metrics['total_allocated'];
         $unallocatedCount = $metrics['unallocated'];
         $totalTasksCount = $metrics['total_tasks'];
@@ -458,8 +483,8 @@ class LeadsController extends Controller
             ));
         }
 
-        // Telecallers list (Role 4 in roles_assigned / employees) with 10K bucket stats
-        $telecallers = TelecallerService::getTelecallersWithBucketStats();
+        // Telecallers list (Role 4 or Role 8 for bulkleads) with bucket stats
+        $telecallers = TelecallerService::getTelecallersWithBucketStats($isBulk);
         $maxBucketLimit = TelecallerService::MAX_BUCKET_CAPACITY;
         $totalBucketCapacity = $telecallers->count() * $maxBucketLimit;
         $totalCurrentAssigned = $telecallers->sum('assigned_count');
@@ -476,12 +501,14 @@ class LeadsController extends Controller
         // Role-based assigned menus from master.menu_access_roles (with crm fallback)
         $roleMenus = MenuAccessRole::forRole($roleId);
 
-        $nextTelecallerInfo = TelecallerService::getNextTelecallerInfo();
+        $nextTelecallerInfo = TelecallerService::getNextTelecallerInfo($isBulk);
 
         return view('leads::index', compact(
             'user',
             'roleId',
             'roleName',
+            'isBulk',
+            'routePrefix',
             'activeTab',
             'leads',
             'totalAllotted',
@@ -812,6 +839,7 @@ class LeadsController extends Controller
         @ini_set('memory_limit', '1024M');
 
         try {
+            $isBulk = $this->isBulkContext($request);
             $res = TelecallerService::allocateLeads([
                 'empcode' => $request->input('empcode'),
                 'crmid' => auth()->user()?->usercode ?? 'SYSTEM',
@@ -825,7 +853,7 @@ class LeadsController extends Controller
                 'stage_remark' => $request->input('stage_remark', 'Allocated via Leads Incharge allocation portal'),
                 'log_userid' => auth()->user()?->usercode ?? 'SYSTEM',
                 'log_ipaddress' => $request->ip() ?: '127.0.0.1',
-            ]);
+            ], $isBulk);
 
             if ($request->wantsJson()) {
                 return response()->json($res, $res['success'] ? 200 : 422);
@@ -854,11 +882,14 @@ class LeadsController extends Controller
         @ini_set('memory_limit', '1024M');
 
         try {
+            $isBulk = $this->isBulkContext($request);
             $count = (int) $request->input('count', 0);
             $res = TelecallerService::autoAllocateRoundRobin(
                 $count,
                 auth()->user()?->usercode ?? 'SYSTEM',
-                $request->ip() ?: '127.0.0.1'
+                $request->ip() ?: '127.0.0.1',
+                null,
+                $isBulk
             );
 
             if ($request->wantsJson() || $request->ajax()) {
@@ -888,7 +919,9 @@ class LeadsController extends Controller
         @ini_set('memory_limit', '1024M');
 
         try {
-            $unallocatedCount = Lead::where(function ($q) {
+            $isBulk = $this->isBulkContext($request);
+            $leadModel = $isBulk ? BulkLead::class : Lead::class;
+            $unallocatedCount = $leadModel::where(function ($q) {
                 $q->whereNull('empcode')->orWhere('empcode', '0');
             })->count();
 
@@ -898,8 +931,8 @@ class LeadsController extends Controller
                     'allocated_count' => 0,
                     'unallocated_count' => 0,
                     'message' => 'No unallocated leads pending in queue.',
-                    'metrics' => TelecallerService::getMetrics(),
-                    'telecallers' => TelecallerService::getTelecallersWithBucketStats(),
+                    'metrics' => TelecallerService::getMetrics($isBulk),
+                    'telecallers' => TelecallerService::getTelecallersWithBucketStats($isBulk),
                 ]);
             }
 
@@ -910,17 +943,17 @@ class LeadsController extends Controller
             // Execute ASC round-robin allocation for pending unallocated leads
             $res = TelecallerService::autoAllocateRoundRobin(
                 $countToTake,
-               
-               
-                                auth()->user()?->usercode ?? 'AUTO_15S',
-                $request->ip() ?: '127.0.0.1'
+                auth()->user()?->usercode ?? 'AUTO_15S',
+                $request->ip() ?: '127.0.0.1',
+                null,
+                $isBulk
             );
 
             $res['allocated_count'] = (int) ($res['count'] ?? 0);
-            $res['unallocated_count'] = Lead::where(function ($q) {
+            $res['unallocated_count'] = $leadModel::where(function ($q) {
                 $q->whereNull('empcode')->orWhere('empcode', '0');
             })->count();
-            $res['telecallers'] = TelecallerService::getTelecallersWithBucketStats();
+            $res['telecallers'] = TelecallerService::getTelecallersWithBucketStats($isBulk);
 
 
 
@@ -1211,10 +1244,12 @@ class LeadsController extends Controller
         $uniquePhonesInFile = array_values(array_unique($parsedPhones));
         $internalDuplicates = $totalFound - count($uniquePhonesInFile);
 
-        // Query existing phone numbers in crm.leads in chunks
+        BulkLead::ensureTableExists();
+
+        // Query existing phone numbers in crm.bulkleads in chunks (bulk uploads go ONLY to crm.bulkleads)
         $existingPhones = [];
         foreach (array_chunk($uniquePhonesInFile, 1000) as $chunk) {
-            $found = \Modules\Leads\Models\Lead::whereIn('phoneno', array_map('intval', $chunk))
+            $found = BulkLead::whereIn('phoneno', array_map('intval', $chunk))
                 ->pluck('phoneno')
                 ->map(fn($p) => (string) $p)
                 ->toArray();
@@ -1256,7 +1291,7 @@ class LeadsController extends Controller
             }
 
             foreach (array_chunk($recordsToInsert, 500) as $chunk) {
-                \Modules\Leads\Models\Lead::insertOrIgnore($chunk);
+                BulkLead::insertOrIgnore($chunk);
                 $insertedCount += count($chunk);
             }
         }
@@ -1322,7 +1357,7 @@ class LeadsController extends Controller
             @file_put_contents($historyPath, json_encode($history, JSON_PRETTY_PRINT));
         } catch (\Throwable $e) {}
 
-        $successMessage = "File '{$file->getClientOriginalName()}' uploaded successfully! {$insertedCount} new leads were added to crm.leads.";
+        $successMessage = "File '{$file->getClientOriginalName()}' uploaded successfully! {$insertedCount} new leads were added to crm.bulkleads.";
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
@@ -1498,7 +1533,9 @@ class LeadsController extends Controller
         $onlyAllocated = !$isAll && in_array('allocated', $selectedStatuses, true);
         $onlyUnallocated = !$isAll && in_array('unallocated', $selectedStatuses, true);
 
-        $query = Lead::query();
+        $isBulk = $this->isBulkContext($request);
+        $leadModel = $isBulk ? BulkLead::class : Lead::class;
+        $query = $leadModel::query();
 
         if ($onlyAllocated) {
             $query->whereNotNull('empcode')->where('empcode', '<>', '0');
@@ -1597,20 +1634,22 @@ class LeadsController extends Controller
         $roleId = $user ? (int) $user->getActiveRoleId() : (int) RoleService::telecallerRoleId();
         $roleName = $user ? $user->role_label : 'Tele Caller';
         $search = trim((string) $request->input('q', ''));
+        $isBulk = $this->isBulkContext($request, $roleId);
+        $routePrefix = $isBulk ? 'bulkleads' : 'leads';
 
-        $summary = TelecallerService::getCounsellorStageSummary($roleId, $search);
+        $summary = TelecallerService::getCounsellorStageSummary($roleId, $search, $isBulk);
 
         return view('leads::leadsdetails', [
             'user'        => $user,
             'roleId'      => $roleId,
             'roleName'    => $roleName,
+            'isBulk'      => $isBulk,
+            'routePrefix' => $routePrefix,
             'roleMenus'   => MenuAccessRole::forRole($roleId),
             'search'      => $search,
             'counsellors' => $summary['rows'],
             'totals'      => $summary['totals'],
-        
-        
-                    ]);
+        ]);
     }
 
     /**
@@ -1631,7 +1670,8 @@ class LeadsController extends Controller
             $mode = 'completed';
         }
 
-        $items = TelecallerService::getCounsellorMetricDetails($empcode, $metric, $roleId, $mode);
+        $isBulk = $this->isBulkContext($request, $roleId);
+        $items = TelecallerService::getCounsellorMetricDetails($empcode, $metric, $roleId, $mode, $isBulk);
 
         return response()->json([
             'success' => true,
@@ -1661,7 +1701,8 @@ class LeadsController extends Controller
             $mode = 'completed';
         }
 
-        $items = TelecallerService::getCounsellorMetricDetails($empcode, $metric, $roleId, $mode);
+        $isBulk = $this->isBulkContext($request, $roleId);
+        $items = TelecallerService::getCounsellorMetricDetails($empcode, $metric, $roleId, $mode, $isBulk);
         $fileName = 'Counsellor_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $empcode) . "_{$metric}_{$mode}_" . date('Y-m-d_His') . '.csv';
 
         $headers = [
@@ -1736,8 +1777,9 @@ class LeadsController extends Controller
         $user = Auth::user();
         $roleId = $user ? (int) $user->getActiveRoleId() : (int) RoleService::telecallerRoleId();
         $search = trim((string) $request->input('q', ''));
+        $isBulk = $this->isBulkContext($request, $roleId);
 
-        $summary = TelecallerService::getCounsellorStageSummary($roleId, $search);
+        $summary = TelecallerService::getCounsellorStageSummary($roleId, $search, $isBulk);
         $fileName = 'Counsellor_Leads_Details_' . date('Y-m-d_His') . '.csv';
 
         $headers = [
@@ -1808,4 +1850,202 @@ class LeadsController extends Controller
     }
 
     public function destroy($id) { return response()->json(['success' => true]); }
+
+    private function ensureBulkAttendanceTable(): void
+    {
+        try {
+            DB::statement('CREATE SCHEMA IF NOT EXISTS crm');
+            DB::statement("
+                CREATE TABLE IF NOT EXISTS crm.bulk_counsellor_attendance (
+                    id SERIAL PRIMARY KEY,
+                    attendance_date DATE NOT NULL,
+                    emp_code VARCHAR(50) NOT NULL,
+                    emp_name VARCHAR(150),
+                    is_present BOOLEAN NOT NULL DEFAULT true,
+                    leads_allocated_count INTEGER NOT NULL DEFAULT 0,
+                    marked_by VARCHAR(50),
+                    marked_ip VARCHAR(50),
+                    marked_at TIMESTAMP DEFAULT NOW(),
+                    CONSTRAINT uq_bulk_counsellor_att_date_emp UNIQUE (attendance_date, emp_code)
+                )
+            ");
+        } catch (\Throwable $e) {}
+    }
+
+    /**
+     * Display Bulk Counsellor Attendance page (/bulkleads/attendance).
+     */
+    public function bulkAttendance(Request $request): View
+    {
+        $this->ensureBulkAttendanceTable();
+        BulkLead::ensureTableExists();
+
+        $user = Auth::user();
+        $roleId = $user ? (int) $user->getActiveRoleId() : 6;
+        $selectedDate = now()->toDateString();
+
+        $counsellors = TelecallerService::getTelecallers(true)
+            ->sortBy('emp_code', SORT_NATURAL)
+            ->values();
+
+        $todayAttendance = DB::table('crm.bulk_counsellor_attendance')
+            ->whereDate('attendance_date', $selectedDate)
+            ->get()
+            ->keyBy('emp_code');
+
+        $bulkCounts = [];
+        try {
+            $bulkCounts = BulkLead::whereIn('empcode', $counsellors->pluck('emp_code')->all())
+                ->groupBy('empcode')
+                ->selectRaw('empcode, count(*) as total')
+                ->pluck('total', 'empcode')
+                ->all();
+        } catch (\Throwable $e) {}
+
+        $unallocatedBulkCount = 0;
+        try {
+            $unallocatedBulkCount = BulkLead::unallocated()->count();
+        } catch (\Throwable $e) {}
+
+        $recentHistory = collect();
+        try {
+            $recentHistory = DB::table('crm.bulk_counsellor_attendance')
+                ->orderByDesc('attendance_date')
+                ->orderByDesc('marked_at')
+                ->limit(30)
+                ->get();
+        } catch (\Throwable $e) {}
+
+        $roleMenus = MenuAccessRole::forRole($roleId);
+
+        return view('leads::bulk-attendance', compact(
+            'user',
+            'roleId',
+            'roleMenus',
+            'selectedDate',
+            'counsellors',
+            'todayAttendance',
+            'bulkCounts',
+            'unallocatedBulkCount',
+            'recentHistory'
+        ));
+    }
+
+    /**
+     * Save Bulk Counsellor attendance and allocate 100 bulk leads to each present counsellor.
+     */
+    public function saveBulkAttendance(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $this->ensureBulkAttendanceTable();
+        BulkLead::ensureTableExists();
+
+        $date = now()->toDateString();
+
+        $presentCodes = array_map(
+            fn ($c) => trim((string) $c),
+            (array) $request->input('present_codes', [])
+        );
+
+        $counsellors = TelecallerService::getTelecallers(true)
+            ->sortBy('emp_code', SORT_NATURAL)
+            ->values();
+
+        if ($counsellors->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No active Bulk Counsellors (Role 8) found.',
+            ], 422);
+        }
+
+        $existingRows = DB::table('crm.bulk_counsellor_attendance')
+            ->whereDate('attendance_date', $date)
+            ->get()
+            ->keyBy('emp_code');
+
+        $userCode = Auth::user()?->usercode ?? 'SYSTEM';
+        $ip = $request->ip() ?: '127.0.0.1';
+        $now = now();
+
+        $presentCount = 0;
+        $totalAllocatedNow = 0;
+        $markedNowCount = 0;
+        $skippedLockedCount = 0;
+        $details = [];
+
+        foreach ($counsellors as $c) {
+            $empCode = trim((string) $c->emp_code);
+            $empName = trim((string) ($c->full_name ?? $empCode));
+
+            // DEO can only mark a person once per day
+            if ($existingRows->has($empCode)) {
+                $existing = $existingRows->get($empCode);
+                if (!empty($existing->is_present)) {
+                    $presentCount++;
+                }
+                $skippedLockedCount++;
+                continue;
+            }
+
+            $isPresent = in_array($empCode, $presentCodes, true);
+            if ($isPresent) {
+                $presentCount++;
+            }
+
+            $allocatedNow = 0;
+            if ($isPresent) {
+                $allocRes = TelecallerService::allocateLeads([
+                    'empcode' => $empCode,
+                    'allot_mode' => 'custom',
+                    'allot_count' => 100,
+                    'stage_name' => 'Stage 1: Calling & Verification',
+                    'stage_remark' => "Auto-allocated 100 bulk leads on attendance ({$date})",
+                    'log_userid' => $userCode,
+                    'log_ipaddress' => $ip,
+                ], true);
+
+                if (!empty($allocRes['success'])) {
+                    $allocatedNow = (int) ($allocRes['count'] ?? 0);
+                    $totalAllocatedNow += $allocatedNow;
+                }
+            }
+
+            DB::table('crm.bulk_counsellor_attendance')->insert([
+                'attendance_date' => $date,
+                'emp_code' => $empCode,
+                'emp_name' => $empName,
+                'is_present' => $isPresent,
+                'leads_allocated_count' => $allocatedNow,
+                'marked_by' => $userCode,
+                'marked_ip' => $ip,
+                'marked_at' => $now,
+            ]);
+            $markedNowCount++;
+
+            $details[] = [
+                'emp_code' => $empCode,
+                'is_present' => $isPresent,
+                'allocated_now' => $allocatedNow,
+                'leads_allocated_count' => $allocatedNow,
+            ];
+        }
+
+        if ($markedNowCount === 0 && $skippedLockedCount > 0) {
+            return response()->json([
+                'success' => false,
+                'message' => "Attendance for today ({$date}) is already marked and locked for all counsellors.",
+            ], 422);
+        }
+
+        $remainingUnallocated = BulkLead::unallocated()->count();
+
+        return response()->json([
+            'success' => true,
+            'date' => $date,
+            'present_count' => $presentCount,
+            'total_allocated_now' => $totalAllocatedNow,
+            'unallocated_remaining' => $remainingUnallocated,
+            'details' => $details,
+            'message' => "Attendance marked for {$markedNowCount} counsellor(s) on {$date}: {$totalAllocatedNow} bulk leads allocated (100 per present counsellor).",
+        ]);
+    }
 }

@@ -442,7 +442,7 @@
                     <div class="ld-toolbar-left">
                         <div class="ld-toolbar-title" title="Counsellor-Wise Lead & Application Stage Completion">Counsellor-Wise Lead &amp; Stage Completion</div>
                     </div>
-                    <form method="GET" action="{{ route('leads.details') }}" class="ld-search-form">
+                    <form method="GET" action="{{ route(($routePrefix ?? 'leads') . '.details') }}" class="ld-search-form">
                         <input
                             type="text"
 
@@ -456,9 +456,9 @@
                         >
                         <button type="submit" class="ld-btn ld-btn-primary">Filter</button>
                         @if($search !== '')
-                            <a href="{{ route('leads.details') }}" class="ld-btn ld-btn-reset">Reset</a>
+                            <a href="{{ route(($routePrefix ?? 'leads') . '.details') }}" class="ld-btn ld-btn-reset">Reset</a>
                         @endif
-                        <a href="{{ route('leads.details.export', ['q' => $search]) }}" class="ld-btn ld-btn-export">Export CSV</a>
+                        <a href="{{ route(($routePrefix ?? 'leads') . '.details.export', ['q' => $search]) }}" class="ld-btn ld-btn-export">Export CSV</a>
                     </form>
                 </div>
 
@@ -665,8 +665,8 @@
               syncWidth();
     })();
 
-    const itemsRouteTemplate = @json(route('leads.details.items', ['empcode' => '__EMPCODE__']));
-    const itemsExportRouteTemplate = @json(route('leads.details.items.export', ['empcode' => '__EMPCODE__']));
+    const itemsRouteTemplate = @json(route(($routePrefix ?? 'leads') . '.details.items', ['empcode' => '__EMPCODE__']));
+    const itemsExportRouteTemplate = @json(route(($routePrefix ?? 'leads') . '.details.items.export', ['empcode' => '__EMPCODE__']));
     let modalItems = [];
     let currentModalMetric = 'allocated';
 

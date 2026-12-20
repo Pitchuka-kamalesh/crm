@@ -85,7 +85,52 @@ This document lists **all changes** made across the CRM codebase:
 ---
 
 ### 1.4 `crm/routes/console.php` (Lines 60–89)
-- **What:** Refactored `exam:send-tomorrow-slot-sms` to call `ExamSlotsController::dispatchExamSlotReminderSms()` (eliminating duplicate logic) and kept `->dailyAt('17:01')->timezone('Asia/Kolkata')->withoutOverlapping()`.
+- **Where:** `crm/routes/console.php` (at the bottom of the file, right after `Schedule::command('leads:auto-allocate ...')`).
+- **What:** Replaced the inline SMS loop in `exam:send-tomorrow-slot-sms` with a call to `ExamSlotsController::dispatchExamSlotReminderSms()`, and kept `->dailyAt('17:01')->timezone('Asia/Kolkata')->withoutOverlapping()`.
+
+**Old:**
+```php
+Schedule::command('leads:auto-allocate --count=100 --wait-minutes=120')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();
+```
+
+**New:**
+```php
+Schedule::command('leads:auto-allocate --count=100 --wait-minutes=120')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();
+
+Artisan::command('exam:send-tomorrow-slot-sms {--date= : Target exam date YYYY-MM-DD (defaults to tomorrow)} {--dry-run : Preview SMS messages without sending} {--force : Re-send even if already sent today}', function () {
+    $dateOpt = trim((string) $this->option('date'));
+    $dryRun = (bool) $this->option('dry-run');
+    $force = (bool) $this->option('force');
+
+    $this->info('Checking exam slot SMS reminders' . ($dateOpt !== '' ? " for {$dateOpt}" : ' for tomorrow') . ($dryRun ? ' [DRY RUN]' : '') . '...');
+
+    $res = \Modules\Crm\Http\Controllers\ExamSlotsController::dispatchExamSlotReminderSms(
+        targetDate: $dateOpt !== '' ? $dateOpt : null,
+        dryRun: $dryRun,
+        force: $force,
+    );
+
+    foreach ($res['logs'] as $log) {
+        $level = $log['level'];
+        $this->{$level}($log['text']);
+    }
+    foreach ($res['previews'] as $preview) {
+        $this->line($preview);
+    }
+
+    $this->info($res['message']);
+    return 0;
+})->purpose('Send tomorrow exam slot reminder SMS (DLT 1777179610498632681) to scheduled students');
+
+Schedule::command('exam:send-tomorrow-slot-sms')
+    ->dailyAt('17:01')
+    ->timezone('Asia/Kolkata')
+    ->withoutOverlapping();
+```
 
 ---
 
@@ -312,11 +357,46 @@ ALTER TABLE crm.emp_exam_slots ADD ipaddress varchar(50) NULL;
 ---
 
 ### 2.3 Auto Allocate Modal (`/leads/leadsallocation`)
-- **File:** `crm/Modules/Leads/resources/views/index.blade.php`
+- **Where:** `crm/Modules/Leads/resources/views/index.blade.php` (Lines 3419–3505 and 4250–4276)
 - **What:**
-  1. Added vertical scrollbar to `#autoAllocateModal` (`max-height: 90vh; display: flex; flex-direction: column;` on `.wizard-modal-box`, `overflow-y: auto; flex: 1 1 auto;` on `#autoAllocateForm`).
-  2. Removed hardcoded `Max Bucket (10,000 Per Employee)`, `Bucket Slots (239,499 Available)`, `Quick Bucket Size Presets` (`+500..+10K`), and the `10K Bucket Engine` preview box (`#autoAllocatePreviewBox`).
-  3. Changed `$maxAllocatable = min($unallocatedCount ?? 0, $totalRemainingBucketCapacity ?? 0);` to `$maxAllocatable = $unallocatedCount ?? 0;`.
+  1. Added vertical scrollbar to `#autoAllocateModal` (`max-height: 90vh`, `overflow-y: auto`).
+  2. Removed hardcoded `Max Bucket (10,000 Per Employee)`, `Bucket Slots (239,499 Available)`, `Quick Bucket Size Presets`, and `#autoAllocatePreviewBox`.
+  3. Changed `$maxAllocatable` from `min($unallocatedCount, $totalRemainingBucketCapacity)` to `$unallocatedCount ?? 0`.
+
+**Old:**
+```html
+<div class="wizard-modal-box" style="max-width: 580px; border-radius: 14px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);">
+    <div class="wizard-modal-header" style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); ...">
+        <div class="candidate-header-name">Auto Allocate Leads (10K Bucket Engine)</div>
+        <div class="candidate-header-sub">Sequential Round-Robin Distribution with 10,000 Capacity Limit per Employee</div>
+    </div>
+    <form id="autoAllocateForm" ... style="padding: 1.4rem 1.6rem; background: #ffffff;">
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.65rem; margin-bottom: 1.15rem;">
+            <!-- Telecallers, Max Bucket (10,000), Bucket Slots (239,499), In Queue -->
+        </div>
+        @php
+            $maxAllocatable = min($unallocatedCount ?? 0, $totalRemainingBucketCapacity ?? 0);
+        @endphp
+        <!-- Quick Bucket Size Presets (+500, +1,000, +2,500, +5,000, +10,000 (10K), Fill Buckets) -->
+        <!-- #autoAllocatePreviewBox (10K Bucket Engine description) -->
+```
+
+**New:**
+```html
+<div class="wizard-modal-box" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);">
+    <div class="wizard-modal-header" style="flex-shrink: 0; background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); ...">
+        <div class="candidate-header-name">Auto Allocate Leads</div>
+        <div class="candidate-header-sub">Sequential Round-Robin Distribution across Active Telecallers</div>
+    </div>
+    <form id="autoAllocateForm" ... style="padding: 1.4rem 1.6rem; background: #ffffff; overflow-y: auto; flex: 1 1 auto;">
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.65rem; margin-bottom: 1.15rem;">
+            <!-- Telecallers (Active) & In Queue (Unallocated) -->
+        </div>
+        @php
+            $maxAllocatable = $unallocatedCount ?? 0;
+        @endphp
+        <!-- Quick Bucket Size Presets and #autoAllocatePreviewBox removed -->
+```
 
 ---
 
@@ -340,50 +420,188 @@ ALTER TABLE crm.emp_exam_slots ADD ipaddress varchar(50) NULL;
 ---
 
 ### 2.5 Counsellor Leads Details (`/leads/leadsdetails`)
-- **File:** `crm/Modules/Leads/resources/views/leadsdetails.blade.php`
+- **Where:** `crm/Modules/Leads/resources/views/leadsdetails.blade.php` (Lines 17–148 and 440–491)
 - **What:**
-  1. Compacted `.ld-kpi-card` and `.ld-toolbar` into single-line rows.
-  2. Removed the `a | b ?` badge.
-  3. Updated stage column headings to two-line `<br>` labels (`Registration details`, `Personal details`, `Acadamic details`, `Documention details`, `Fee details`, `Exam Slot details`) with `✅ | ⏳` underneath, plus `Leads <br> Allocated` and `Coupons <br>Used`.
+  1. Compacted `.ld-kpi-card` (`display: flex; justify-content: space-between; padding: 0.45rem 0.75rem`) and `.ld-toolbar` (`flex-wrap: nowrap; padding: 0.55rem 0.9rem`) into single-line rows.
+  2. Removed the `a | b` subtitle / badge.
+  3. Updated stage headings to two-line `<br>` labels with `✅ | ⏳` (`&#9989; | &#9203;`) underneath.
+
+**Old:**
+```html
+<div class="ld-toolbar-left">
+    <div class="ld-toolbar-title">Counsellor-Wise Lead &amp; Application Stage Completion</div>
+    <div class="ld-toolbar-sub">For Registration–Exam Slot: <strong>a | b</strong> = <strong>a</strong> (Step Completed) | <strong>b</strong> (Counsellor Contacted). Click either number to inspect &amp; download.</div>
+</div>
+...
+<th>Leads Allocated</th>
+<th>Registration</th>
+<th>Pers</th>
+<th>Acad</th>
+<th>Docs</th>
+<th>Fee</th>
+<th>Exam Slot</th>
+<th>Coupons Used</th>
+```
+
+**New:**
+```html
+<div class="ld-toolbar-left">
+    <div class="ld-toolbar-title" title="Counsellor-Wise Lead & Application Stage Completion">Counsellor-Wise Lead &amp; Stage Completion</div>
+</div>
+...
+<th>Leads <br> Allocated</th>
+@foreach([
+    ['Registration', 'details'],
+    ['Personal', 'details'],
+    ['Acadamic', 'details'],
+    ['Documention', 'details'],
+    ['Fee', 'details'],
+    ['Exam Slot', 'details'],
+] as [$stageTop, $stageBottom])
+    <th>
+        <div>{{ $stageTop }} <br> {{ $stageBottom }}</div>
+        <div style="font-size: 0.72rem; margin-top: 2px; font-weight: 600; letter-spacing: 0.05em;">&#9989; | &#9203;</div>
+    </th>
+@endforeach
+<th>Coupons <br>Used</th>
+```
 
 ---
 
 ### 2.6 Total Details (`/exam/TotalDetails`)
-- **File:** `crm/Modules/Dashboards/resources/views/exam/totaldetails.blade.php`
+- **Where:** `crm/Modules/Dashboards/resources/views/exam/totaldetails.blade.php` (Lines 447–488 and 631)
 - **What:** Added `.sticky-action-col` (`position: sticky; right: 0;`) on the **Action (`View Details`)** `<th>` and `<td>` so it never hides inside the horizontal scrollbar.
+
+**Old:**
+```html
+<th style="text-align:center;">Action</th>
+...
+<td style="text-align:center; white-space:nowrap;">
+```
+
+**New:**
+```css
+#totalDetailsTable th.sticky-action-col {
+    position: sticky; right: 0; top: 0; z-index: 30;
+    background: #f8fafc; border-left: 1px solid #e2e8f0;
+    box-shadow: -2px 0 6px rgba(15, 23, 42, 0.06);
+}
+#totalDetailsTable td.sticky-action-col {
+    position: sticky; right: 0; z-index: 10;
+    background: #ffffff; border-left: 1px solid #e2e8f0;
+    box-shadow: -2px 0 6px rgba(15, 23, 42, 0.04);
+}
+#totalDetailsTable tbody tr:hover td.sticky-action-col { background: #f8fafc; }
+```
+```html
+<th class="sticky-action-col" style="text-align:center;">Action</th>
+...
+<td class="sticky-action-col" style="text-align:center; white-space:nowrap;">
+```
 
 ---
 
 ### 2.7 Sidebar Active Menu Highlight Fix
-- **File:** `crm/Modules/Auth/app/Services/MenuService.php` (`isSubActive()`)
-- **What:** Removed duplicate `'exam/examslotdata', 'exam/index' => request()->routeIs('exam.*') || str_contains($currentPath, 'exam')` match arm so **Exams Booked Data** does not stay highlighted on `/exam/TotalDetails` or `/exam/Emp-slots`.
+- **Where:** `crm/Modules/Auth/app/Services/MenuService.php` (`isSubActive()`, Lines 259–261)
+- **What:** Removed the duplicate `'exam/examslotdata', 'exam/index'` match arm so **Exams Booked Data** does not stay highlighted on `/exam/TotalDetails` or `/exam/Emp-slots`.
+
+**Old:**
+```php
+            'exam/examslotdata', 'exam/index' => request()->routeIs('exam.*') || str_contains($currentPath, 'exam'),
+            'exam/totaldetails', 'exam/TotalDetails', 'totaldetails' => request()->routeIs('exam.totaldetails*') || str_contains(strtolower($currentPath), 'totaldetails'),
+            'exam/Emp-slots', 'exam/emp-slots', 'emp-slots' => request()->routeIs('exam.empslots*') || str_contains(strtolower($currentPath), 'emp-slots'),
+            'exam/examslotdata', 'exam/index' => (request()->routeIs('exam.*') && !request()->routeIs('exam.totaldetails*') && !request()->routeIs('exam.empslots*')) || (str_contains($currentPath, 'exam') && !str_contains(strtolower($currentPath), 'totaldetails') && !str_contains(strtolower($currentPath), 'emp-slots')),
+```
+
+**New:**
+```php
+            'exam/totaldetails', 'exam/TotalDetails', 'totaldetails' => request()->routeIs('exam.totaldetails*') || str_contains(strtolower($currentPath), 'totaldetails'),
+            'exam/Emp-slots', 'exam/emp-slots', 'emp-slots' => request()->routeIs('exam.empslots*') || str_contains(strtolower($currentPath), 'emp-slots'),
+            'exam/examslotdata', 'exam/index' => (request()->routeIs('exam.*') && !request()->routeIs('exam.totaldetails*') && !request()->routeIs('exam.empslots*')) || (str_contains($currentPath, 'exam') && !str_contains(strtolower($currentPath), 'totaldetails') && !str_contains(strtolower($currentPath), 'emp-slots')),
+```
 
 ---
 
 ### 2.8 Exams Booked Data (`/exam/examslotdata`)
-- **File:** `crm/Modules/Dashboards/resources/views/exam/examslotdata.blade.php`
+- **Where:** `crm/Modules/Dashboards/resources/views/exam/examslotdata.blade.php` (Lines 312–420)
 - **What:** Replaced the 4th KPI card (**Confirmed Status**) in the top row with the **Download** button, and removed the duplicate **Total** badge and **Download** button from the filter bar below.
+
+**Old:**
+```html
+<!-- Row 1, Card 4 -->
+<div style="background: #ffffff; border: 1px solid #e2e8f0; ... height: 38px;">
+    <span>Confirmed Status</span>
+    <span>{{ $confirmedCount }}</span>
+</div>
+...
+<!-- Row 3, Right Actions -->
+<span class="filter-count-badge" id="examCountDisplay">Total: {{ $totalBookings }}</span>
+<button type="button" onclick="downloadExamSlotCsv()" class="btn-print-action">Download</button>
+```
+
+**New:**
+```html
+<!-- Row 1, Card 4 -->
+<button type="button" onclick="downloadExamSlotCsv()" class="btn-print-action" style="height: 38px; width: 100%; border-radius: 8px; padding: 0 0.85rem; font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; cursor: pointer;">
+    <span>Download</span>
+</button>
+<!-- Row 3: Total badge and Download button removed -->
+```
 
 ---
 
 ### 2.9 Telecaller KPI (`/kpi/telecallerkpi`)
-- **File:** `crm/Modules/Crm/resources/views/kpi/telecallerkpi.blade.php`
-- **What:** Adjusted `.card-header-bar`, dropdown `min-width` (`250px` -> `170px`), and `flex-wrap: nowrap` so **Telecaller KPI & Outreach Performance**, the **Telecallers** dropdown, and **Export CSV** stay on one line.
+- **Where:** `crm/Modules/Crm/resources/views/kpi/telecallerkpi.blade.php` (Lines 228–278)
+- **What:** Kept **Telecaller KPI & Outreach Performance**, the **Telecallers** dropdown (`min-width: 170px`), and **Export CSV** on one line (`flex-wrap: nowrap`).
+
+**Old:**
+```html
+<div class="card-header-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1.15rem 1.5rem; ...">
+    <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+        <div class="card-title" style="font-size: 1.15rem; ...">Telecaller KPI &amp; Outreach Performance</div>
+        ...
+        <select id="telecallerDropdownFilter" ... style="height: 38px; min-width: 250px; padding: 0 36px 0 13px; ...">
+```
+
+**New:**
+```html
+<div class="card-header-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: nowrap; gap: 0.75rem; padding: 0.85rem 1.25rem; ...">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: nowrap; width: 100%; min-width: 0;">
+        <div class="card-title" style="font-size: 1.05rem; ...">Telecaller KPI &amp; Outreach Performance</div>
+        <div style="display: flex; align-items: center; gap: 0.65rem; flex-shrink: 0;">
+            ...
+            <select id="telecallerDropdownFilter" ... style="height: 36px; min-width: 170px; padding: 0 30px 0 10px; ...">
+            <!-- Export CSV button stays inside this flex-shrink: 0 group -->
+```
 
 ---
 
 ## Part 3: Production Server (Linux) Cron Setup
 
-`Schedule::command(...)` in `crm/routes/console.php` only executes when Laravel's scheduler is invoked.
+### Where to add it
+Log in to your Linux production server via SSH and open the crontab for the web/app user (e.g., `ubuntu` or `www-data`):
+```bash
+crontab -e
+```
 
-- **On a production server (Linux):** Ensure a system cron job runs every minute (`crontab -e`):
-  ```cron
-  * * * * * cd /path/to/crm && php artisan schedule:run >> /dev/null 2>&1
-  ```
-  Every minute, `schedule:run` checks `routes/console.php` and automatically runs `exam:send-tomorrow-slot-sms` at **`17:01` (`Asia/Kolkata`)** — the exact same way your existing `leads:auto-allocate` command runs every 15 minutes.
-- **Locally on Windows (for testing):** There is no Linux cron daemon, so run:
-  ```powershell
-  & "$env:USERPROFILE\.config\herd\bin\php84.bat" crm/artisan schedule:work
-  ```
-  Or trigger immediately via `php artisan exam:send-tomorrow-slot-sms` or the **📩 Send Tomorrow SMS** button on `/exam/Emp-slots`.
-- **Note on JioCX SMS (`HTTP_403`):** JioCX (`smsapi.jiocx.com`) restricts API access by whitelisted IP address. Make sure the server/machine running the command has its public IP whitelisted on JioCX.
+### What to add
+Add this single line at the bottom of the crontab (replace `/var/www/crm` with your actual Laravel project folder path where `artisan` is located):
+```cron
+* * * * * cd /var/www/crm && php artisan schedule:run >> /dev/null 2>&1
+```
+
+### How it works & how to verify
+1. **How it works:** Linux `cron` runs `php artisan schedule:run` every minute (`* * * * *`). Laravel checks `routes/console.php` and automatically triggers:
+   - `leads:auto-allocate` every 15 minutes
+   - `exam:send-tomorrow-slot-sms` every day at **`17:01` (`Asia/Kolkata`)**
+2. **How to verify on the server:**
+   ```bash
+   crontab -l                                   # Confirm the cron line is saved
+   cd /var/www/crm && php artisan schedule:list # Confirm 17:01 schedule is listed
+   cd /var/www/crm && php artisan exam:send-tomorrow-slot-sms --dry-run
+   ```
+3. **Locally on Windows (for testing only):**
+   ```powershell
+   & "$env:USERPROFILE\.config\herd\bin\php84.bat" crm/artisan schedule:work
+   ```
+4. **Note on JioCX SMS (`HTTP_403`):** JioCX (`smsapi.jiocx.com`) restricts API access by whitelisted IP address. Make sure your production server's public IP is whitelisted on JioCX.

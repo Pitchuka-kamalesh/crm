@@ -604,6 +604,11 @@ class LoginController extends Controller
             return route('leads.index');
         }
 
+        // 3b. Bulk Counsellor (role_id 8) -> Bulk Leads Allotted Dashboard
+        if ($roleId === 8) {
+            return route('bulkleads.allotted');
+        }
+
         // 4. Employee / Admin (role_id 1 or user_type 2)
         if ($user->user_type === 2 || $roleId === 1) {
             return route('crm.stddata');
@@ -648,6 +653,7 @@ class LoginController extends Controller
             3 => route('dean.dashboard'),
             2 => route('crm.stddata'),
             4 => route('leads.index'),
+            8 => route('bulkleads.allotted'),
             1 => route('crm.stddata'),
             default => route('dashboards.index'),
         };

@@ -40,3 +40,34 @@ Route::middleware(['auth', 'role:1,2,3,4,7'])->group(function () {
     Route::get('/leads/{applinano}/history', [LeadsController::class, 'taskHistory'])->name('leads.taskHistory');
 });
 
+// Bulk Leads & Bulk Counsellor (role_id = 8) Routes — reads/writes crm.bulkleads
+Route::middleware(['auth', 'role:1,2,3,7,8'])->group(function () {
+    Route::get('/bulkleads', [LeadsController::class, 'index'])->name('bulkleads.overview');
+    Route::get('/bulkleads/index', [LeadsController::class, 'index'])->name('bulkleads.index');
+    Route::get('/bulkleads/allottedleads', [LeadsController::class, 'index'])->name('bulkleads.allotted');
+    Route::get('/bulkleads/leadsallocation', [LeadsController::class, 'index'])->name('bulkleads.allocation');
+    Route::get('/bulkleads/leadsdetails', [LeadsController::class, 'leadsDetails'])->name('bulkleads.details');
+    Route::get('/bulkleads/leadsdetails/export', [LeadsController::class, 'exportLeadsDetails'])->name('bulkleads.details.export');
+    Route::get('/bulkleads/leadsdetails/{empcode}/items', [LeadsController::class, 'leadsDetailsItems'])->name('bulkleads.details.items');
+    Route::get('/bulkleads/leadsdetails/{empcode}/items/export', [LeadsController::class, 'exportLeadsDetailsItems'])->name('bulkleads.details.items.export');
+    Route::get('/bulkleads/leadsupload', [LeadsController::class, 'index'])->name('bulkleads.upload');
+    Route::post('/bulkleads/upload-excel', [LeadsController::class, 'uploadExcel'])->name('bulkleads.uploadExcel');
+    Route::get('/bulkleads/download-sample', [LeadsController::class, 'downloadSample'])->name('bulkleads.downloadSample');
+    Route::get('/bulkleads/download', [LeadsController::class, 'downloadReport'])->name('bulkleads.downloadReport');
+    Route::post('/bulkleads/allocate', [LeadsController::class, 'allocate'])->name('bulkleads.allocate');
+    Route::post('/bulkleads/auto-allocate', [LeadsController::class, 'autoAllocate'])->name('bulkleads.autoAllocate');
+    Route::post('/bulkleads/auto-allocate-queue', [LeadsController::class, 'autoAllocateQueue'])->name('bulkleads.autoAllocateQueue');
+    Route::post('/bulkleads/log-task', [LeadsController::class, 'logTask'])->name('bulkleads.logTask');
+    Route::post('/bulkleads/{applinano}/update-stage', [LeadsController::class, 'updateStage'])->name('bulkleads.updateStage');
+    Route::post('/bulkleads/{applinano}/update-status', [LeadsController::class, 'updateStatus'])->name('bulkleads.updateStatus');
+    Route::post('/bulkleads/{applinano}/apply-counseller-coupon', [LeadsController::class, 'applyCounsellerCoupon'])->name('bulkleads.applyCounsellerCoupon');
+    Route::post('/bulkleads/{applinano}/remove-counseller-coupon', [LeadsController::class, 'removeCounsellerCoupon'])->name('bulkleads.removeCounsellerCoupon');
+    Route::get('/bulkleads/{applinano}/history', [LeadsController::class, 'taskHistory'])->name('bulkleads.taskHistory');
+});
+
+// Bulk Counsellor Attendance (DEO role_id = 6 only)
+Route::middleware(['auth', 'role:6'])->group(function () {
+    Route::get('/bulkleads/attendance', [LeadsController::class, 'bulkAttendance'])->name('bulkleads.attendance');
+    Route::post('/bulkleads/attendance/save', [LeadsController::class, 'saveBulkAttendance'])->name('bulkleads.attendance.save');
+});
+
