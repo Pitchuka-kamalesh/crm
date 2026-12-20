@@ -54,6 +54,8 @@ class DashboardsController extends Controller
             $activeStep = 1;
         }
 
+        self::ensureAcademicColumns();
+
         // Resolve CRM student record from crm.student_registration
         $crmStudent = null;
         try {
@@ -248,17 +250,19 @@ class DashboardsController extends Controller
             }
         }
 
-        // Safe 7-stage fallback if database roles/menus are not yet seeded
-        if (empty($stageMeta)) {
-            $stageMeta = [
-                1 => ['menu_id' => 110, 'menu_code' => 'CRMM0004', 'title' => 'Personal Profile', 'subtitle' => 'Candidate Bio & Contact Information', 'icon' => '👤', 'lock_status' => 0],
-                2 => ['menu_id' => 111, 'menu_code' => 'CRMM0005', 'title' => 'Academic Info', 'subtitle' => '10th SSC & Intermediate Details', 'icon' => '🎓', 'lock_status' => 0],
-                3 => ['menu_id' => 112, 'menu_code' => 'CRMM0006', 'title' => 'Document upload', 'subtitle' => 'Upload Candidate Documents & Certificates', 'icon' => '📤', 'lock_status' => 0],
-                4 => ['menu_id' => 109, 'menu_code' => 'FINA0003', 'title' => 'Fee Payment', 'subtitle' => 'Seat Confirmation & Fee Payment', 'icon' => '💳', 'lock_status' => 0],
-                5 => ['menu_id' => 123, 'menu_code' => 'EXAM00002', 'title' => 'Exam Slot Booking', 'subtitle' => 'Select Date & Time Slot for V-SAT / Entrance Exam', 'icon' => '📅', 'lock_status' => 0],
-                6 => ['menu_id' => 122, 'menu_code' => 'CRMM0010', 'title' => 'Application Download', 'subtitle' => 'Official Application PDF & Final Submission', 'icon' => '📥', 'lock_status' => 0],
-                7 => ['menu_id' => 124, 'menu_code' => 'CRMM0007', 'title' => 'V-SAT Results', 'subtitle' => 'Official V-SAT Scorecard & Merit Ranking', 'icon' => '🏆', 'lock_status' => 0],
-            ];
+        // Safe 7-stage fallback if database roles/menus are missing, empty, or contain fewer than 5 steps (e.g. single STEP7)
+        $canonicalStages = [
+            1 => ['menu_id' => 110, 'menu_code' => 'CRMM0004', 'title' => 'Personal Profile', 'subtitle' => 'Candidate Bio & Contact Information', 'icon' => '👤', 'lock_status' => 0],
+            2 => ['menu_id' => 111, 'menu_code' => 'CRMM0005', 'title' => 'Academic Info', 'subtitle' => '10th SSC & Intermediate Details', 'icon' => '🎓', 'lock_status' => 0],
+            3 => ['menu_id' => 112, 'menu_code' => 'CRMM0006', 'title' => 'Document upload', 'subtitle' => 'Upload Candidate Documents & Certificates', 'icon' => '📤', 'lock_status' => 0],
+            4 => ['menu_id' => 109, 'menu_code' => 'FINA0003', 'title' => 'Fee Payment', 'subtitle' => 'Seat Confirmation & Fee Payment', 'icon' => '💳', 'lock_status' => 0],
+            5 => ['menu_id' => 123, 'menu_code' => 'EXAM00002', 'title' => 'Exam Slot Booking', 'subtitle' => 'Select Date & Time Slot for V-SAT / Entrance Exam', 'icon' => '📅', 'lock_status' => 0],
+            6 => ['menu_id' => 122, 'menu_code' => 'CRMM0010', 'title' => 'Application Download', 'subtitle' => 'Official Application PDF & Final Submission', 'icon' => '📥', 'lock_status' => 0],
+            7 => ['menu_id' => 124, 'menu_code' => 'CRMM0007', 'title' => 'V-SAT Results', 'subtitle' => 'Official V-SAT Scorecard & Merit Ranking', 'icon' => '🏆', 'lock_status' => 0],
+        ];
+
+        if (empty($stageMeta) || count($stageMeta) < 5 || !isset($stageMeta[1]) || !isset($stageMeta[2])) {
+            $stageMeta = $canonicalStages;
         }
 
         ksort($stageMeta);
@@ -372,6 +376,40 @@ class DashboardsController extends Controller
             Log::warning('Could not load geo data from crm schema: ' . $e->getMessage());
         }
 
+        if ($countries->isEmpty() || $states->isEmpty() || $districts->isEmpty()) {
+            if (class_exists(RegistrationController::class)) {
+                RegistrationController::ensureGeographicTablesExist();
+            }
+            try {
+                $countries = Country::where('lock_status', 0)->orderBy('country_name')->get();
+                $states = State::where('lock_status', 0)->orderBy('state_name')->get();
+                $districts = District::where('LOCK_STATUS', 0)->orderBy('DISTRICT_NAME')->get();
+            } catch (\Throwable $e2) {}
+        }
+
+        if ($countries->isEmpty()) {
+            $countries = collect([
+                (object)['country_id' => 1, 'country_code' => 'IN', 'country_name' => 'India', 'country_phonecode' => '+91'],
+                (object)['country_id' => 3, 'country_code' => 'US', 'country_name' => 'United States', 'country_phonecode' => '+1'],
+            ]);
+        }
+        if ($states->isEmpty()) {
+            $states = collect([
+                (object)['state_id' => 1, 'state_code' => 'AP', 'state_name' => 'Andhra Pradesh', 'country_id' => 1],
+                (object)['state_id' => 24, 'state_code' => 'TG', 'state_name' => 'Telangana', 'country_id' => 1],
+                (object)['state_id' => 11, 'state_code' => 'KA', 'state_name' => 'Karnataka', 'country_id' => 1],
+                (object)['state_id' => 23, 'state_code' => 'TN', 'state_name' => 'Tamil Nadu', 'country_id' => 1],
+            ]);
+        }
+        if ($districts->isEmpty()) {
+            $districts = collect([
+                (object)['DISTRICT_ID' => 1, 'DISTRICT_CODE' => 'GNT', 'DISTRICT_NAME' => 'Guntur', 'STATE_ID' => 1, 'COUNTRY_ID' => 1],
+                (object)['DISTRICT_ID' => 2, 'DISTRICT_CODE' => 'KRI', 'DISTRICT_NAME' => 'Krishna', 'STATE_ID' => 1, 'COUNTRY_ID' => 1],
+                (object)['DISTRICT_ID' => 3, 'DISTRICT_CODE' => 'VSP', 'DISTRICT_NAME' => 'Visakhapatnam', 'STATE_ID' => 1, 'COUNTRY_ID' => 1],
+                (object)['DISTRICT_ID' => 4, 'DISTRICT_CODE' => 'HYD', 'DISTRICT_NAME' => 'Hyderabad', 'STATE_ID' => 24, 'COUNTRY_ID' => 1],
+            ]);
+        }
+
         $applicationData = null;
         try {
             $applicationData = \App\Http\Controllers\ApplicationController::buildStudentApplicationData((string) $appNo);
@@ -385,19 +423,62 @@ class DashboardsController extends Controller
         $defaultCountry = $personalInfo?->country;
         if (empty($defaultCountry)) {
             $cId = $crmStudent?->countryid ?? 1;
-            $defaultCountry = Country::where('country_id', $cId)->value('country_name') ?? 'India';
+            try {
+                $defaultCountry = Country::where('country_id', $cId)->value('country_name') ?? 'India';
+            } catch (\Throwable $e) {
+                $defaultCountry = 'India';
+            }
         }
 
         $defaultState = $personalInfo?->state;
         if (empty($defaultState)) {
             $sId = $crmStudent?->stateid ?? 1;
-            $defaultState = State::where('state_id', $sId)->value('state_name') ?? 'Andhra Pradesh';
+            try {
+                $defaultState = State::where('state_id', $sId)->value('state_name') ?? 'Andhra Pradesh';
+            } catch (\Throwable $e) {
+                $defaultState = 'Andhra Pradesh';
+            }
         }
 
         $defaultDistrict = $personalInfo?->district
             ?? $academicDetails?->tenth_school_district
             ?? $academicDetails?->pu2_college_district
             ?? null;
+        if (empty($defaultDistrict)) {
+            $dId = $crmStudent?->districtid ?? 1;
+            try {
+                $defaultDistrict = District::where('DISTRICT_ID', $dId)->value('DISTRICT_NAME') ?? 'Guntur';
+            } catch (\Throwable $e) {
+                $defaultDistrict = 'Guntur';
+            }
+        }
+
+        // Resolve selected Country ID from 1. Personal Profile (or registration fallback)
+        $selectedCountryId = null;
+        if (!empty($personalInfo?->country)) {
+            if (is_numeric($personalInfo->country)) {
+                $selectedCountryId = (int)$personalInfo->country;
+            } else {
+                $matchedCountry = $countries->first(function ($c) use ($personalInfo) {
+                    return strcasecmp($c->country_name, $personalInfo->country) === 0;
+                });
+                if ($matchedCountry) {
+                    $selectedCountryId = (int)$matchedCountry->country_id;
+                }
+            }
+        }
+        if (!$selectedCountryId) {
+            $selectedCountryId = !empty($crmStudent?->countryid) ? (int)$crmStudent->countryid : 1;
+        }
+
+        // States filtered specifically by the Country selected in 1. Personal Profile for 2. Academic Info dropdowns
+        $academicStates = $states->filter(function ($s) use ($selectedCountryId) {
+            return isset($s->country_id) && (int)$s->country_id === (int)$selectedCountryId;
+        })->values();
+
+        if ($academicStates->isEmpty()) {
+            $academicStates = $states;
+        }
 
         return view('dashboards::index', compact(
             'hasAcceptedTerms',
@@ -409,6 +490,8 @@ class DashboardsController extends Controller
             'defaultCountry',
             'defaultState',
             'defaultDistrict',
+            'selectedCountryId',
+            'academicStates',
             'applicationData',
             'examSchedule',
             'cleanPhone',
@@ -727,21 +810,16 @@ class DashboardsController extends Controller
                         $personalCrmId = CrmIdService::generateForStudent($crmStudent);
                     }
 
-                    $dobVal = $request->input('dob') ?? $request->input('DOB');
+                                     }
 
-                    // Handle referee_by checkboxes (array or string)
-                    $refByInput = $request->input('referee_by');
-                    if (is_array($refByInput)) {
-                        $refBy = implode(', ', array_filter($refByInput));
-                    } else {
-                        $refBy = (string)($refByInput ?? $request->input('referedby') ?? 'via advertisement');
-                    }
-                    $refEmp = $request->input('referedempcode') ?? $request->input('referee_empcode');
+                    $dobVal = $request->input('dob') ?? $request->input('DOB');
 
                     $genderVal = $request->input('gender') ?? $request->input('Gender') ?? 'Male';
                     $catVal = $request->input('caste_category') ?? $request->input('category') ?? 'OC';
 
                     // Resolve Country, State, District from DB values
+
+
                     $countryInput = $request->input('street_country') ?? $request->input('country') ?? 'India';
                     $stateInput = $request->input('state') ?? 'Andhra Pradesh';
                     $districtInput = $request->input('distric_t') ?? $request->input('district') ?? 'Guntur';
@@ -779,12 +857,14 @@ class DashboardsController extends Controller
                             'crmid' => $personalCrmId,
                             'phoneno' => $cleanStudentPhone ?: $crmStudent->phoneno,
                             'dob' => $dobVal ? date('Y-m-d', strtotime($dobVal)) : null,
-                            'gender' => $genderVal,
+                            
+                            
+                                                       'gender' => $genderVal,
                             'parent_name' => $parentName,
                             'parentphono' => $cleanParentPhone ?: ($existingInfo?->parentphono ?: $crmStudent->phoneno),
                             'caste_category' => $catVal,
-                            'referedby' => $refBy,
-                            'referedempcode' => $refEmp,
+                            'referedby' => $existingInfo?->referedby ?? ($crmStudent->referedby ?? 'via advertisement'),
+                            'referedempcode' => $existingInfo?->referedempcode ?? ($crmStudent->empcode ?? null),
                             'country' => $countryVal,
                             'state' => $stateVal,
                             'district' => $districtVal,
@@ -818,7 +898,7 @@ class DashboardsController extends Controller
                         $crmUpdates['ableto'] = (bool) $request->input('hostel_required');
                     }
                     $crmStudent->update($crmUpdates);
-                }
+
                 $nextStep = 2;
                 $msg = 'Stage 1: Personal Profile saved successfully!';
             } elseif ($step === 2) {
@@ -881,48 +961,55 @@ class DashboardsController extends Controller
                     'tenth_school_city' => ['nullable', 'string', 'max:100'],
                     'tenth_school_state' => ['nullable', 'string', 'max:100'],
                     'tenth_school_district' => ['nullable', 'string', 'max:100'],
-                    'passing_year' => ['nullable', 'integer', 'min:2000', 'max:2030'],
+                    'passing_year' => ['nullable', 'integer', 'min:1925', 'max:2030'],
                     'roll_no' => ['nullable', 'string', 'max:50'],
                     'tenth_marks_type' => ['nullable', 'string'],
                     'tenth_current_status' => ['nullable', 'string'],
                     'tenth_marks_conducted' => ['nullable', 'numeric'],
                     'tenth_marks_earned' => ['nullable', 'numeric'],
                     'tenth_percentage' => ['nullable', 'numeric'],
+                    'inter_campus_location' => ['nullable', 'string', 'max:255'],
                 ];
 
                 if (!$isPhd) {
                     $validationRules['inter_college'] = ['required', 'string', 'max:255'];
+                     $validationRules['inter_group'] = ['required', 'string', 'in:MPC,BIPC,MBIPC'];
                     $validationRules['city'] = ['required', 'string', 'max:100'];
                     $validationRules['jr_state'] = ['required', 'string', 'max:100'];
                     $validationRules['jr_district'] = ['required', 'string', 'max:100'];
                     $validationRules['subset_choice'] = ['required', 'string'];
-                    $validationRules['inter_year'] = ['required', 'integer', 'min:2000', 'max:2030'];
+                    $validationRules['inter_year'] = ['required', 'integer', 'min:1925', 'max:2030'];
                     $validationRules['pu2_marks_type'] = ['required', 'string'];
                     $validationRules['pu2_marks_conducted'] = ['required', 'numeric', 'min:1'];
                     $validationRules['pu2_marks_earned'] = ['required', 'numeric', 'min:0'];
                     $validationRules['pu2_percentage'] = ['required', 'numeric'];
                 } else {
                     $validationRules['inter_college'] = ['nullable', 'string', 'max:255'];
+                    $validationRules['inter_group'] = ['nullable', 'string', 'in:MPC,BIPC,MBIPC'];
                     $validationRules['city'] = ['nullable', 'string', 'max:100'];
                     $validationRules['jr_state'] = ['nullable', 'string', 'max:100'];
                     $validationRules['jr_district'] = ['nullable', 'string', 'max:100'];
                     $validationRules['subset_choice'] = ['nullable', 'string'];
-                    $validationRules['inter_year'] = ['nullable', 'integer', 'min:2000', 'max:2030'];
+                    $validationRules['inter_year'] = ['nullable', 'integer', 'min:1925', 'max:2030'];
                     $validationRules['pu2_marks_type'] = ['nullable', 'string'];
                     $validationRules['pu2_marks_conducted'] = ['nullable', 'numeric'];
-                    $validationRules['pu2_marks_earned'] = ['nullable', 'numeric'];
+                                       $validationRules['pu2_marks_earned'] = ['nullable', 'numeric'];
                     $validationRules['pu2_percentage'] = ['nullable', 'numeric'];
                 }
 
-                if ($isPg) {
+                $phdEntryType = ($isPhd && $request->input('phd_entry_type') === 'ug') ? 'ug' : 'pg';
+
+                if ($isPg || ($isPhd && $phdEntryType === 'ug')) {
                     $validationRules['ug_college_name'] = ['required', 'string', 'max:255'];
                     $validationRules['ug_university_board'] = ['required', 'string', 'max:255'];
                 }
 
-                if ($isPhd) {
+                if ($isPhd && $phdEntryType !== 'ug') {
                     $validationRules['pg_college_name'] = ['required', 'string', 'max:255'];
                     $validationRules['pg_university_board'] = ['required', 'string', 'max:255'];
                 }
+
+
 
                 if ($request->filled('tenth_marks_conducted') && $request->filled('tenth_marks_earned')) {
                     $validationRules['tenth_marks_earned'] = ['nullable', 'numeric', 'lte:tenth_marks_conducted'];
@@ -942,6 +1029,7 @@ class DashboardsController extends Controller
 
                 $request->validate($validationRules, [
                     'inter_college.required' => 'College Name / Institute Name is required.',
+                    'inter_group.required' => 'Please select Intermediate Group (MPC, BIPC, or MBIPC).',
                     'city.required' => 'College City is required.',
                     'jr_state.required' => 'College State is required.',
                     'jr_district.required' => 'College District is required.',
@@ -1085,6 +1173,9 @@ class DashboardsController extends Controller
                         'tenth_marks_earned' => $tenthEarned,
                         'tenth_percentage' => $tenthPct,
                         'pu2_college_name' => $request->input('inter_college') ?? $request->input('pu2_college_name'),
+                        'pu2_campus_location' => $request->input('inter_campus_location') ?? $request->input('pu2_campus_location') ?? $request->input('campus_location'),
+                        'pu2_group' => $request->input('inter_group') ?? $request->input('pu2_group'),
+
                         'pu2_study_board' => $courseChoice,
                         'pu2_board_of_study' => $courseChoice,
                         'pu2_college_city' => $cityVal,
@@ -1124,15 +1215,18 @@ class DashboardsController extends Controller
                         $academicPayload['ug_marks'] = $ugMarksEarned;
                         $academicPayload['ug_marks_conducted'] = $ugMarksConducted;
                         $academicPayload['ug_marks_earned'] = $ugMarksEarned;
-                        $academicPayload['ug_percentage'] = $ugPctInput;
+                                               $academicPayload['ug_percentage'] = $ugPctInput;
                         $academicPayload['ug_current_status'] = $request->input('ug_current_status') ?: ($isPhd ? 'Completed' : 'Final Year Appeared');
                     }
 
-                    // If Degree level is PhD, save PG 1 and PG 2 details
+                    // If Degree level is PhD, save PhD entry type + PG 1 and PG 2 details
                     if ($request->input('degree_level') === 'phd' || $isPhd) {
+                        $academicPayload['phd_entry_type'] = $phdEntryType;
+
                         // Postgraduate 1
                         $pgMarksRaw = is_numeric($request->input('pg_marks')) ? (float) $request->input('pg_marks') : (is_numeric($request->input('pg_cgpa')) ? (float)$request->input('pg_cgpa') : null);
                         $pgPct = ($pgMarksRaw && $pgMarksRaw <= 10) ? round($pgMarksRaw * 9.5, 2) : (($pgMarksRaw && $pgMarksRaw > 100) ? round(($pgMarksRaw / 1000) * 100, 2) : $pgMarksRaw);
+
 
                         $pgMarksConducted = is_numeric($request->input('pg_marks_conducted')) ? (float)$request->input('pg_marks_conducted') : 100.0;
                         $pgMarksEarned = is_numeric($request->input('pg_marks_earned')) ? (float)$request->input('pg_marks_earned') : $pgMarksRaw;
@@ -1243,20 +1337,22 @@ class DashboardsController extends Controller
                     $isPhdCandidate = $isPhd || strtolower((string)$request->input('degree_level')) === 'phd' || strtoupper((string)$crmStudent->programlevel) === 'DOCTORAL' || strtoupper((string)$crmStudent->programlevel) === 'PHD';
                     if ($isPhdCandidate) {
                         $acad = StudentAcademicDetail::where('applino', $crmStudent->applinano)->first();
+                        $isPhdFromUg = ($acad?->phd_entry_type ?? 'pg') === 'ug';
                         $pg1DocType = $acad?->pg1_doc_type ?? 'BOTH';
                         $existingUpload = StudentUpload::where('applino', $crmStudent->applinano)->first();
                         $hasCmm = !empty($existingUpload?->pg1_cmm_file_path) || $request->hasFile('docs.pg1_cmm');
                         $hasPc = !empty($existingUpload?->pg1_pc_file_path) || $request->hasFile('docs.pg1_pc');
 
-                        if (($pg1DocType === 'CMM' || $pg1DocType === 'BOTH') && !$hasCmm) {
+                        if (!$isPhdFromUg && ($pg1DocType === 'CMM' || $pg1DocType === 'BOTH') && !$hasCmm) {
                             return redirect()->route('dashboards.index', ['step' => 3])
                                 ->withErrors(['pg1_required' => 'Please upload PG 1 Consolidated Marks Memo (CMM).']);
                         }
-                        if (($pg1DocType === 'PC_OD' || $pg1DocType === 'BOTH') && !$hasPc) {
+                        if (!$isPhdFromUg && ($pg1DocType === 'PC_OD' || $pg1DocType === 'BOTH') && !$hasPc) {
                             return redirect()->route('dashboards.index', ['step' => 3])
                                 ->withErrors(['pg1_required' => 'Please upload PG 1 Provisional Certificate / Original Degree (PC/OD).']);
                         }
                     }
+
 
                     $appliFolder = preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($crmStudent->applinano ?: 'APP'));
                     $destDir = public_path('uploads/documents/' . $appliFolder);
@@ -1293,18 +1389,34 @@ class DashboardsController extends Controller
                         if (!is_dir($destDir)) {
                             mkdir($destDir, 0755, true);
                         }
-                        foreach ($request->file('docs') as $docKey => $file) {
+                       
+                         foreach ($request->file('docs') as $docKey => $file) {
                             if (!$file || !in_array((string) $docKey, $allowedDocKeys, true)) {
                                 continue;
+                            }
+                            $ext = strtolower($file->getClientOriginalExtension() ?: '');
+                            if ($docKey === 'photo') {
+                                $allowedPhotoExts = ['png', 'jpg', 'jpeg', 'webp'];
+                                $mime = strtolower((string) $file->getMimeType());
+                                if (!in_array($ext, $allowedPhotoExts, true) || !str_starts_with($mime, 'image/')) {
+                                    return redirect()->route('dashboards.index', ['step' => 3])
+                                        ->withErrors(['photo' => 'Photo must be a valid image file (PNG, JPG, JPEG, WEBP.']);
+                                }
+                                if ($file->getSize() > 200 * 1024) {
+                                    return redirect()->route('dashboards.index', ['step' => 3])
+                                        ->withErrors(['photo' => 'Photo size must not exceed 200 KB.']);
+                                }
                             }
                             foreach (glob($destDir . DIRECTORY_SEPARATOR . $docKey . '_*') ?: [] as $oldFile) {
                                 @unlink($oldFile);
                             }
-                            $ext = strtolower($file->getClientOriginalExtension() ?: 'pdf');
+                            $ext = $ext ?: 'pdf';
                             $origName = $file->getClientOriginalName();
                             $base = preg_replace('/[^A-Za-z0-9_-]/', '_', pathinfo($origName, PATHINFO_FILENAME));
                             $base = trim((string) $base, '_') ?: $docKey;
                             $fileName = $docKey . '_' . substr($base, 0, 40) . '.' . $ext;
+
+
                             $file->move($destDir, $fileName);
 
                             $relativeFilePath = 'uploads/documents/' . $appliFolder . '/' . $fileName;
@@ -1571,6 +1683,7 @@ class DashboardsController extends Controller
                 ADD COLUMN IF NOT EXISTS tenth_school_state VARCHAR(100),
                 ADD COLUMN IF NOT EXISTS tenth_current_status VARCHAR(50),
                 ADD COLUMN IF NOT EXISTS pu2_board_of_study VARCHAR(255),
+                ADD COLUMN IF NOT EXISTS pu2_campus_location VARCHAR(255),
                 ADD COLUMN IF NOT EXISTS ug_college_state VARCHAR(100),
                 ADD COLUMN IF NOT EXISTS pg_college_state VARCHAR(100),
                 ADD COLUMN IF NOT EXISTS pg2_college_state VARCHAR(100),
@@ -1642,10 +1755,11 @@ class DashboardsController extends Controller
             'experience'    => 'Work Experience Letter / Certificate',
         ];
         $mimeMap = [
-            'pdf' => 'application/pdf',
+           'pdf' => 'application/pdf',
             'jpg' => 'image/jpeg',
             'jpeg' => 'image/jpeg',
             'png' => 'image/png',
+            'webp' => 'image/webp',
         ];
         $found = [];
 
@@ -1895,13 +2009,26 @@ class DashboardsController extends Controller
         $applino = (string) $request->input('applino', '');
 
         if (empty($applino)) {
-            $user = Auth::user();
+           
+        
+                   $user = Auth::user();
             $applino = $user?->usercode ?? (string) session('student_applino', '');
+        }
+
+        if (strtolower((string) session('degree_level', '')) === 'phd' || CouponService::isPhdStudent($applino)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Coupons are not applicable for Ph.D candidates.',
+            ]);
         }
 
         $res = CouponService::validateAndApplyPersonalCoupon($code, $applino);
         return response()->json($res);
     }
+
+
+
+
 
     /**
      * Remove applied personal coupon from student session.

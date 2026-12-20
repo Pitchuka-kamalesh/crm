@@ -123,52 +123,47 @@ class MenuService
                     if ($isTelecallerUser && (str_contains($ref, 'student') || str_contains($ref, 'lead') || str_contains($name, 'student') || str_contains($name, 'lead'))) {
                         continue;
                     }
-                    $filteredSubmenus[] = $subItem;
+                 
+                 
+                                        $filteredSubmenus[] = $subItem;
                 }
                 $grp['submenus'] = $filteredSubmenus;
 
-                // For telecaller (Role 4), keep ONLY Telecaller KPI
+                // Normalize only the KPI submenus actually assigned in master.menu_access_roles (do not inject ungranted KPIs)
                 $targetKpis = $isTelecallerUser
                     ? [
                         ['code' => 'KPII0005', 'name' => 'Telecaller KPI', 'ref' => 'kpi/telecallerkpi', 'id' => 128],
                       ]
+
+
+
+
                     : [
                         ['code' => 'KPII0002', 'name' => 'Student KPI', 'ref' => 'kpi/studentkpi', 'id' => 108],
                         ['code' => 'KPII0005', 'name' => 'Telecaller KPI', 'ref' => 'kpi/telecallerkpi', 'id' => 128],
-                        ['code' => 'KPII0006', 'name' => 'Leads KPI', 'ref' => 'kpi/leadskpi', 'id' => 129],
+                         ['code' => 'KPII0006', 'name' => 'Leads KPI', 'ref' => 'kpi/leadskpi', 'id' => 129],
                       ];
 
                 foreach ($targetKpis as $kpiTarget) {
-                    $found = false;
                     foreach ($grp['submenus'] as &$subItem) {
                         $ref = strtolower(trim($subItem['menu']->controller_ref ?? ''));
                         if ($ref === strtolower($kpiTarget['ref']) || str_contains($ref, strtolower(str_replace(' ', '', $kpiTarget['name'])))) {
                             $subItem['menu']->menu_name = $kpiTarget['name'];
                             $subItem['menu']->controller_ref = $kpiTarget['ref'];
-                            $found = true;
                             break;
                         }
                     }
                     unset($subItem);
-
-                    if (!$found) {
-                        $fakeMenu = (object)[
-                            'menu_id' => $kpiTarget['id'],
-                            'menu_code' => $kpiTarget['code'],
-                            'menu_name' => $kpiTarget['name'],
-                            'controller_ref' => $kpiTarget['ref'],
-                            'icon_name' => 'fa fa-chart-line',
-                            'parent_menu_id' => $grp['main']->menu_id,
-                        ];
-                        $grp['submenus'][] = [
-                            'menu' => $fakeMenu,
-                            'access' => null,
-                        ];
-                    }
                 }
             }
         }
         unset($grp);
+
+                      
+                 
+
+
+
 
         return $menuGroups;
     }
@@ -216,10 +211,16 @@ class MenuService
             'finance/paiddetails' => $safeRoute('finance.paiddetails', ['tab' => 'paiddetails']),
             'finance/payfee' => $safeRoute('dashboards.index', ['step' => 1]),
             'finance/index' => $safeRoute('finance.index'),
+
+            
             'exam/examslotdata', 'exam/index', 'examslotdata' => $safeRoute('exam.examslotdata'),
+            'exam/totaldetails', 'exam/TotalDetails', 'totaldetails' => $safeRoute('exam.totaldetails'),
+
+
             'kpi/studentkpi' => $safeRoute('kpi.studentkpi', ['tab' => 'studentkpi']),
             'kpi/telecallerkpi' => $safeRoute('kpi.telecallerkpi', ['tab' => 'telecallerkpi']),
             'kpi/leadskpi' => $safeRoute('kpi.leadskpi', ['tab' => 'leadskpi']),
+            'kpi/errors', 'kpi/errorlogs', 'kpi/errorkpi' => $safeRoute('kpi.errors', ['tab' => 'errorkpi']),
             'kpi/counsellerkpi' => $safeRoute('kpi.counsellerkpi', ['tab' => 'counsellerkpi']),
             'kpi/index' => $safeRoute('kpi.index', ['tab' => 'kpi']),
             'sms/index', 'sms' => $safeRoute('sms.index'),
@@ -254,7 +255,13 @@ class MenuService
             'leads/leads input', 'leads/leadsinput', 'leads/lead-input', 'leads/leads-input' => $currentTab === 'input' || request()->routeIs('leads.input') || str_contains($currentPath, 'leadsinput') || str_contains($currentPath, 'leads-input') || str_contains($currentPath, 'leads%20input') || str_contains($currentPath, 'leads input'),
             'finance/paiddetails' => request()->routeIs('finance.paiddetails') || str_contains($currentPath, 'paiddetails'),
             'finance/payfee' => str_contains($currentPath, 'payfee'),
+            
             'exam/examslotdata', 'exam/index' => request()->routeIs('exam.*') || str_contains($currentPath, 'exam'),
+            
+                       'exam/totaldetails', 'exam/TotalDetails', 'totaldetails' => request()->routeIs('exam.totaldetails*') || str_contains(strtolower($currentPath), 'totaldetails'),
+            'exam/Emp-slots', 'exam/emp-slots', 'emp-slots' => request()->routeIs('exam.empslots*') || str_contains(strtolower($currentPath), 'emp-slots'),
+            'exam/examslotdata', 'exam/index' => (request()->routeIs('exam.*') && !request()->routeIs('exam.totaldetails*') && !request()->routeIs('exam.empslots*')) || (str_contains($currentPath, 'exam') && !str_contains(strtolower($currentPath), 'totaldetails') && !str_contains(strtolower($currentPath), 'emp-slots')),
+
             'kpi/studentkpi' => request()->routeIs('kpi.studentkpi') || $currentTab === 'studentkpi' || str_contains($currentPath, 'studentkpi'),
             'kpi/telecallerkpi' => request()->routeIs('kpi.telecallerkpi') || $currentTab === 'telecallerkpi' || str_contains($currentPath, 'telecallerkpi'),
             'kpi/leadskpi' => request()->routeIs('kpi.leadskpi') || $currentTab === 'leadskpi' || str_contains($currentPath, 'leadskpi'),

@@ -349,7 +349,6 @@
 
                             <!-- 3. Slot 1 & Slot 2 Checkboxes -->
                             <div class="filter-item">
-                                <label class="filter-field-label">Slots</label>
                                 <div style="display: flex; align-items: center; gap: 0.45rem; height: 32px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 0.45rem;">
                                     <label style="display: flex; align-items: center; gap: 4px; font-size: 0.75rem; font-weight: 700; color: #1d4ed8; cursor: pointer; margin: 0;" title="11:00 AM - 1:00 PM">
                                         <input type="checkbox" id="chkSlot1" checked onchange="filterExamTable()" style="accent-color: #2563eb; width: 14px; height: 14px; cursor: pointer;">

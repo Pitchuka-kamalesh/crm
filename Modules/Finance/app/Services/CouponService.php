@@ -3,15 +3,98 @@
 namespace Modules\Finance\Services;
 
 use Modules\Finance\Models\Coupous as CouponInfo;
+use Modules\Finance\Models\CouponInfoPersonal;
 use Modules\Crm\Services\CrmIdService;
 use Illuminate\Support\Facades\Log;
 
 class CouponService
 {
     /**
-     * Default Admission Registration Fee (INR).
+     * Default Application Fee (INR).
      */
     public const DEFAULT_ADMISSION_FEE = 1200.00;
+
+    /**
+     * Check whether the candidate is a Ph.D applicant (coupons are not applicable for Ph.D).
+     */
+    public static function isPhdStudent(string $applino, $student = null): bool
+    {
+        $student = $student ?? ($applino !== '' ? CrmIdService::findStudentByAppliOrCrmId($applino) : null);
+        $appliUpper = strtoupper(trim($applino));
+        $crmIdUpper = strtoupper(trim((string) ($student?->crmid ?? '')));
+        $progLevel = strtoupper(str_replace('.', '', trim((string) ($student?->programlevel ?? ''))));
+        $progShort = strtoupper(str_replace('.', '', trim((string) ($student?->program?->program_short_name ?? ''))));
+        $progLong = strtoupper(str_replace('.', '', trim((string) ($student?->program?->program_long_name ?? ''))));
+
+        return str_starts_with($appliUpper, 'PHD')
+            || str_starts_with($crmIdUpper, 'PHD')
+            || str_contains($progLevel, 'PHD')
+            || str_contains($progLevel, 'DOCTOR')
+            || str_contains($progShort, 'PHD')
+            || str_contains($progLong, 'PHD')
+            || str_contains($progLong, 'DOCTOR');
+    }
+
+    /**
+     * Ensure finance.couponinfo_personal table schema and synchronize any personal coupons.
+     * Guarantees strict separation:
+     * - finance.couponinfo carries DEFAULT coupons only
+     * - finance.couponinfo_personal carries PERSONAL coupons only
+     */
+    public static function ensurePersonalCouponsSynced(): void
+    {
+        try {
+            // Check if any PERSONAL coupons still reside in finance.couponinfo
+            $personalInDefault = CouponInfo::personal()->get();
+
+            if ($personalInDefault->isNotEmpty()) {
+                foreach ($personalInDefault as $row) {
+                    $sno = $row->couponsno;
+                    $existsInPersonal = CouponInfoPersonal::where('couponsno', $sno)->exists();
+
+                    $applino = $row->applino ?? null;
+                    $crmid = $row->crmid ?? null;
+                    if (!$applino && preg_match('/App\s*#([A-Za-z0-9_-]+)/i', $row->couponname ?? '', $mApp)) {
+                        $applino = $mApp[1];
+                    }
+                    if (!$crmid && preg_match('/Personal Concession for\s+([A-Za-z0-9_-]+)/i', $row->couponname ?? '', $mCrm)) {
+                        $crmid = $mCrm[1];
+                    }
+
+                    if (!$existsInPersonal) {
+                        CouponInfoPersonal::create([
+                            'couponyear' => $row->couponyear ?? '2026-27',
+                            'campuscode' => $row->campuscode ?? 'VAD',
+                            'coupontype' => 'PERSONAL',
+                            'coupstartdate' => $row->coupstartdate ?? null,
+                            'couponname' => $row->couponname ?? '',
+                            'discountamount' => $row->discountamount ?? 500,
+                            'coupstdcount' => $row->coupstdcount ?? 1,
+                            'coupstatus' => $row->coupstatus ?? 'ACTIVE',
+                            'coupclosedate' => $row->coupclosedate ?? null,
+                            'log_userid' => $row->log_userid ?? 'SYSTEM',
+                            'log_ipaddress' => $row->log_ipaddress ?? '127.0.0.1',
+                            'log_timestamp' => $row->log_timestamp ?? now(),
+                            'discount' => $row->discount ?? 0.00,
+                            'couponsno' => $sno,
+                            'coupcount' => $row->coupcount ?? 1,
+                            'coupcurrcount' => $row->coupcurrcount ?? 0,
+                            'coucharcount' => $row->coucharcount ?? strlen($sno),
+                            'couponcodestart' => $row->couponcodestart ?? $sno,
+                            'currentcouponcode' => $row->currentcouponcode ?? $sno,
+                            'applino' => $applino,
+                            'crmid' => $crmid,
+                        ]);
+                    }
+                }
+
+                // Delete PERSONAL records from finance.couponinfo so couponinfo only carries DEFAULT
+                CouponInfo::personal()->delete();
+            }
+        } catch (\Throwable $e) {
+            Log::warning('[CouponService] ensurePersonalCouponsSynced warning: ' . $e->getMessage());
+        }
+    }
 
     /**
      * Get the currently active tiered default / early-bird coupon via Eloquent.
@@ -42,6 +125,204 @@ class CouponService
             Log::error('[CouponService] getActiveDefaultCoupon error: ' . $e->getMessage());
             return null;
         }
+    }
+
+    /**
+     * Get the currently active Counseller coupon from finance.couponinfo via Eloquent.
+     */
+    public static function getActiveCounsellerCoupon(): ?CouponInfo
+    {
+        try {
+            return CouponInfo::where('coupontype', 'COUNSELLER')
+                ->where('coupstatus', 'ACTIVE')
+                ->where(function ($q) {
+                    $q->whereNull('coupcount')
+                      ->orWhereNull('coupstdcount')
+                      ->orWhereColumn('coupcurrcount', '<', 'coupcount');
+                })
+                ->orderBy('id', 'desc')
+                ->first();
+        } catch (\Throwable $e) {
+            Log::error('[CouponService] getActiveCounsellerCoupon error: ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Get all currently active Counseller coupons available for selection.
+     */
+    public static function getAvailableCounsellerCoupons()
+    {
+        try {
+            return CouponInfo::where('coupontype', 'COUNSELLER')
+                ->where('coupstatus', 'ACTIVE')
+                ->where(function ($q) {
+                    $q->whereNull('coupcount')
+                      ->orWhereNull('coupstdcount')
+                      ->orWhereColumn('coupcurrcount', '<', 'coupcount');
+                })
+                ->orderBy('id', 'desc')
+                ->get();
+        } catch (\Throwable $e) {
+            Log::error('[CouponService] getAvailableCounsellerCoupons error: ' . $e->getMessage());
+            return collect();
+        }
+    }
+
+    /**
+     * Assign an active Counseller coupon from finance.couponinfo to a specific student
+     * in finance.couponinfo_personal with the Counseller ID recorded so it reflects on student Fee Payment.
+     */
+    public static function assignCounsellerCouponToStudent(
+        string $applino,
+        ?int $couponId = null,
+        string $counsellerId = 'SYSTEM',
+        string $ip = '127.0.0.1'
+    ): array {
+        self::ensurePersonalCouponsSynced();
+
+        $applino = trim($applino);
+        if (empty($applino) || $applino === '0' || $applino === '-') {
+            return [
+                'success' => false,
+                'message' => 'Candidate must complete Registration Form (Application # required) before applying a Counseller Coupon.',
+            ];
+        }
+
+        $student = CrmIdService::findStudentByAppliOrCrmId($applino);
+        if (self::isPhdStudent($applino, $student)) {
+            return [
+                'success' => false,
+                'message' => 'Coupons are not applicable for Ph.D candidates.',
+            ];
+        }
+
+        $master = $couponId
+            ? CouponInfo::where('id', $couponId)
+                ->where('coupontype', 'COUNSELLER')
+                ->where('coupstatus', 'ACTIVE')
+                ->first()
+            : self::getActiveCounsellerCoupon();
+
+        if (!$master) {
+            return [
+                'success' => false,
+                'message' => 'No active Counseller Coupon is currently available.',
+            ];
+        }
+
+        if ($master->coupcount && $master->coupstdcount && ($master->coupcurrcount ?? 0) >= $master->coupcount) {
+            return [
+                'success' => false,
+                'message' => "Counseller Coupon [{$master->couponsno}] quota has been exhausted.",
+            ];
+        }
+
+        if ($student) {
+            $applino = (string) $student->applinano;
+            $crmId = $student->crmid ?? CrmIdService::generateForStudent($student);
+            if (in_array(strtolower((string) ($student->stage4 ?? '')), ['paid', 'completed'], true)) {
+                return [
+                    'success' => false,
+                    'message' => 'Fee payment is already completed for this candidate.',
+                ];
+            }
+        } else {
+            $crmId = CrmIdService::getOrGenerateByAppli($applino);
+        }
+
+        $baseFee = self::DEFAULT_ADMISSION_FEE;
+        $defCoupon = self::getActiveDefaultCoupon();
+        $defAmount = $defCoupon ? (float) $defCoupon->discountamount : 0.00;
+        $maxAllowed = max(0, $baseFee - $defAmount);
+        $discountAmount = min((float) $master->discountamount, $maxAllowed);
+
+        $couponCode = strtoupper(trim((string) ($master->couponsno ?: ('CNS' . $master->id))));
+        $counsellerId = trim($counsellerId) ?: 'SYSTEM';
+
+        $existing = CouponInfoPersonal::where('applino', $applino)->first();
+        if ($existing && strtoupper((string) $existing->coupstatus) === 'USED') {
+            return [
+                'success' => false,
+                'message' => 'A concession coupon has already been redeemed by this candidate.',
+            ];
+        }
+
+        $payload = [
+            'couponyear'        => $master->couponyear ?? '2027-28',
+            'campuscode'        => $master->campuscode ?? 'VAD',
+            'coupontype'        => 'COUNSELLER',
+            'coupstartdate'     => $master->coupstartdate ?? date('Y-m-d'),
+            'couponname'        => trim((string) $master->couponname) . " (Counseller ID: {$counsellerId})",
+            'discountamount'    => number_format($discountAmount, 2, '.', ''),
+            'discount'          => $discountAmount,
+            'coupstdcount'      => 1,
+            'coupcount'         => 1,
+            'coupcurrcount'     => 0,
+            'coucharcount'      => strlen($couponCode),
+            'couponcodestart'   => $couponCode,
+            'currentcouponcode' => $couponCode,
+            'couponsno'         => $couponCode,
+            'coupstatus'        => 'ACTIVE',
+            'coupclosedate'     => $master->coupclosedate,
+            'applino'           => $applino,
+            'crmid'             => $crmId,
+            'counseller_id'     => $counsellerId,
+            'source_coupon_id'  => $master->id,
+            'log_userid'        => $counsellerId,
+            'log_ipaddress'     => $ip,
+            'log_timestamp'     => now(),
+        ];
+
+        if ($existing) {
+            $existing->update($payload);
+        } else {
+            $newId = (CouponInfoPersonal::max('id') ?? 0) + 1;
+            CouponInfoPersonal::create(array_merge(['id' => $newId], $payload));
+        }
+
+        $breakdown = self::calculateFeeBreakdown($applino, $baseFee);
+
+        return [
+            'success'      => true,
+            'code'         => $couponCode,
+            'discount'     => $discountAmount,
+            'counseller_id'=> $counsellerId,
+            'crmid'        => $crmId,
+            'breakdown'    => $breakdown,
+            'message'      => "Counseller coupon [{$couponCode}] (-₹" . number_format($discountAmount, 0) . ") applied by Counseller ID: {$counsellerId}!",
+        ];
+    }
+
+    /**
+     * Remove an active Counseller coupon assignment from an unpaid student.
+     */
+    public static function removeCounsellerCouponFromStudent(string $applino): array
+    {
+        self::ensurePersonalCouponsSynced();
+
+        $applino = trim($applino);
+        if (empty($applino) || $applino === '0' || $applino === '-') {
+            return ['success' => false, 'message' => 'Invalid application number.'];
+        }
+
+        $existing = CouponInfoPersonal::where('applino', $applino)
+            ->where('coupontype', 'COUNSELLER')
+            ->where('coupstatus', 'ACTIVE')
+            ->first();
+
+        if (!$existing) {
+            return ['success' => false, 'message' => 'No active Counseller coupon found to remove for this candidate.'];
+        }
+
+        $existing->delete();
+        $breakdown = self::calculateFeeBreakdown($applino, self::DEFAULT_ADMISSION_FEE);
+
+        return [
+            'success'   => true,
+            'breakdown' => $breakdown,
+            'message'   => 'Counseller coupon removed from candidate.',
+        ];
     }
 
     /**
@@ -83,14 +364,16 @@ class CouponService
     }
 
     /**
-     * Get personal coupon for a student based on application number via Eloquent.
+     * Get personal coupon for a student based on application number via Eloquent (finance.couponinfo_personal).
      * Looks up personal coupon by application number or formatted coupon code (e.g. 27000005P1).
      */
-    public static function getPersonalCouponForStudent(string $applino): ?CouponInfo
+    public static function getPersonalCouponForStudent(string $applino): ?CouponInfoPersonal
     {
         if (empty($applino)) {
             return null;
         }
+
+        self::ensurePersonalCouponsSynced();
 
         $applino = trim($applino);
         $formattedCode = self::formatPersonalCouponCode($applino);
@@ -100,9 +383,9 @@ class CouponService
         $eightDigits = (str_starts_with($clean, '20') && strlen($clean) === 10) ? substr($clean, 2) : $last8;
 
         try {
-            return CouponInfo::where('coupontype', 'PERSONAL')
-                ->where(function ($q) use ($formattedCode, $clean, $last7, $last8, $eightDigits, $applino) {
-                    $q->where('couponsno', $formattedCode)
+            return CouponInfoPersonal::where(function ($q) use ($formattedCode, $clean, $last7, $last8, $eightDigits, $applino) {
+                    $q->where('applino', $applino)
+                      ->orWhere('couponsno', $formattedCode)
                       ->orWhere('couponsno', $eightDigits . 'P1')
                       ->orWhere('couponsno', $eightDigits)
                       ->orWhere('couponsno', $last8)
@@ -120,15 +403,24 @@ class CouponService
     }
 
     /**
-     * Generate a personal coupon for an applicant by the CRM Incharge via Eloquent.
+     * Generate a personal coupon for an applicant by the CRM Incharge via Eloquent into finance.couponinfo_personal.
      * Enforces that the personal discount cross-checks the student's remaining amount
      * after applying the default early-bird coupon on the ₹1,200 admission fee.
      * Application number: e.g. 2027000005 -> formatted coupon: 27000005P1.
      */
     public static function generatePersonalCoupon(string $applino, float $discountAmount, string $userId = 'SYSTEM', string $ip = '127.0.0.1'): array
     {
+        self::ensurePersonalCouponsSynced();
+
         $applino = trim($applino);
         $student = CrmIdService::findStudentByAppliOrCrmId($applino);
+        if (self::isPhdStudent($applino, $student)) {
+            return [
+                'success' => false,
+                'message' => 'Coupons are not applicable for Ph.D candidates.',
+            ];
+        }
+
         if ($student) {
             $applino = $student->applinano;
             $crmId = $student->crmid ?? CrmIdService::generateForStudent($student);
@@ -145,18 +437,20 @@ class CouponService
         // Cross-check student remaining amount after active default coupon
         $baseFee = self::DEFAULT_ADMISSION_FEE;
         $defCoupon = self::getActiveDefaultCoupon();
-        $defAmount = $defCoupon ? (float) $defCoupon->discountamount : 500.00;
-        $maxAllowedPersonal = max(0, $baseFee - $defAmount); // e.g. 1200 - 500 = 700
+        $defAmount = $defCoupon ? (float) $defCoupon->discountamount : 0.00;
+        $maxAllowedPersonal = max(0, $baseFee - $defAmount);
 
         // Cap discount amount to remaining balance so fee cannot go negative
         if ($discountAmount > $maxAllowedPersonal) {
             $discountAmount = $maxAllowedPersonal;
         }
 
-        // Check if personal coupon already exists for this candidate via Eloquent
-        $existing = CouponInfo::where('coupontype', 'PERSONAL')
-            ->where(function ($q) use ($couponCode, $clean, $last7, $last8, $eightDigits) {
-                $q->where('couponsno', $couponCode)
+        // Check if personal coupon already exists for this candidate in finance.couponinfo_personal
+        $existing = CouponInfoPersonal::where(function ($q) use ($couponCode, $applino, $clean, $last7, $last8, $eightDigits) {
+                if (!empty($applino)) {
+                    $q->where('applino', $applino);
+                }
+                $q->orWhere('couponsno', $couponCode)
                   ->orWhere('couponsno', $eightDigits . 'P1')
                   ->orWhere('couponsno', $eightDigits)
                   ->orWhere('couponsno', $last8)
@@ -175,6 +469,8 @@ class CouponService
                 'currentcouponcode' => $couponCode,
                 'discountamount' => $discountAmount,
                 'coupstatus' => 'ACTIVE',
+                'applino' => $applino,
+                'crmid' => $crmId,
                 'log_userid' => $userId,
                 'log_ipaddress' => $ip,
                 'log_timestamp' => now(),
@@ -185,14 +481,14 @@ class CouponService
                 'code' => $couponCode,
                 'discount' => $discountAmount,
                 'crmid' => $crmId,
-                'message' => "Personal coupon [{$couponCode}] updated to ₹" . number_format($discountAmount) . " for {$crmId} (App #{$applino})!",
+                'message' => "Personal coupon [{$couponCode}] updated to ₹" . number_format($discountAmount) . " for {$crmId} (App #{$applino}) in finance.couponinfo_personal!",
             ];
         }
 
-        // Insert new personal coupon with code = e.g. 261106333P1 via Eloquent
-        $newId = (CouponInfo::max('id') ?? 0) + 1;
+        // Insert new personal coupon into finance.couponinfo_personal via Eloquent
+        $newId = (CouponInfoPersonal::max('id') ?? 0) + 1;
 
-        CouponInfo::create([
+        CouponInfoPersonal::create([
             'id' => $newId,
             'couponsno' => $couponCode,
             'couponyear' => '2026-27',
@@ -208,6 +504,8 @@ class CouponService
             'couponcodestart' => $couponCode,
             'currentcouponcode' => $couponCode,
             'coupstatus' => 'ACTIVE',
+            'applino' => $applino,
+            'crmid' => $crmId,
             'log_userid' => $userId,
             'log_ipaddress' => $ip,
             'log_timestamp' => now(),
@@ -218,7 +516,7 @@ class CouponService
             'code' => $couponCode,
             'discount' => $discountAmount,
             'crmid' => $crmId,
-            'message' => "Personal coupon [{$couponCode}] generated successfully for {$crmId} (App #{$applino}) with ₹" . number_format($discountAmount) . " concession (Remaining after ₹" . number_format($defAmount) . " default tier)!",
+            'message' => "Personal coupon [{$couponCode}] generated successfully for {$crmId} (App #{$applino}) with ₹" . number_format($discountAmount) . " concession (Remaining after ₹" . number_format($defAmount) . " default tier) in finance.couponinfo_personal!",
         ];
     }
 
@@ -231,11 +529,13 @@ class CouponService
     }
 
     /**
-     * Validate and apply a personal coupon entered by the candidate on Stage 1 via Eloquent.
+     * Validate and apply a personal coupon entered by the candidate on Stage 1 via Eloquent (finance.couponinfo_personal).
      * Enforces all checks: existence, status, application number match, and remaining balance cap.
      */
     public static function validateAndApplyPersonalCoupon(string $code, string $applino = ''): array
     {
+        self::ensurePersonalCouponsSynced();
+
         $code = strtoupper(trim($code));
         $applino = trim($applino);
 
@@ -250,10 +550,16 @@ class CouponService
             ];
         }
 
-        // Look up coupon in finance.couponinfo via Eloquent
+        if (!empty($applino) && self::isPhdStudent($applino)) {
+            return [
+                'success' => false,
+                'message' => 'Coupons are not applicable for Ph.D candidates.',
+            ];
+        }
+
+        // Look up coupon in finance.couponinfo_personal via Eloquent
         $formattedCode = self::formatPersonalCouponCode($code);
-        $coupon = CouponInfo::where('coupontype', 'PERSONAL')
-            ->where(function ($q) use ($code, $formattedCode) {
+        $coupon = CouponInfoPersonal::where(function ($q) use ($code, $formattedCode) {
                 $q->where('couponsno', $code)
                   ->orWhere('couponsno', $formattedCode);
             })
@@ -262,7 +568,7 @@ class CouponService
         if (!$coupon) {
             return [
                 'success' => false,
-                'message' => "Personal coupon [{$code}] not found in database. Please verify the code or contact admissions.",
+                'message' => "Personal coupon [{$code}] not found in finance.couponinfo_personal. Please verify the code or contact admissions.",
             ];
         }
 
@@ -300,7 +606,7 @@ class CouponService
         // Cross-check student remaining amount after active default coupon
         $baseFee = self::DEFAULT_ADMISSION_FEE;
         $defCoupon = self::getActiveDefaultCoupon();
-        $defAmount = $defCoupon ? (float) $defCoupon->discountamount : 500.00;
+        $defAmount = $defCoupon ? (float) $defCoupon->discountamount : 0.00;
         $remainingAmount = max(0, $baseFee - $defAmount);
 
         // Cap personal discount to remaining balance
@@ -320,8 +626,9 @@ class CouponService
             'code' => $coupon->couponsno,
             'discount' => $personalDiscount,
             'def_discount' => $defAmount,
-            'def_coupon' => $defCoupon?->couponsno ?? '27EARLYB100',
-            'def_coupon_code' => $defCoupon?->couponsno ?? '27EARLYB100',
+            'def_coupon' => $defCoupon?->couponsno ?? '',
+            'def_coupon_code' => $defCoupon?->couponsno ?? '',
+            'def_coupon_name' => $defCoupon?->couponname ?? '',
             'per_coupon_code' => $coupon->couponsno,
             'per_discount' => $personalDiscount,
             'total_discount' => $totalDiscount,
@@ -341,7 +648,7 @@ class CouponService
 
         $baseFee = self::DEFAULT_ADMISSION_FEE;
         $defCoupon = self::getActiveDefaultCoupon();
-        $defAmount = $defCoupon ? (float) $defCoupon->discountamount : 500.00;
+        $defAmount = $defCoupon ? (float) $defCoupon->discountamount : 0.00;
         $netPayable = max(0, $baseFee - $defAmount);
 
         return [
@@ -356,25 +663,55 @@ class CouponService
      */
     public static function calculateFeeBreakdown(string $applino, float $baseFee = self::DEFAULT_ADMISSION_FEE): array
     {
+        if (!empty($applino) && self::isPhdStudent($applino)) {
+            return [
+                'base_fee' => $baseFee,
+                'def_coupon' => '',
+                'def_coupon_code' => '',
+                'def_coupon_name' => '',
+                'def_discount' => 0.00,
+                'per_coupon' => '',
+                'per_coupon_code' => '',
+                'per_discount' => 0.00,
+                'per_coupon_type' => null,
+                'per_coupon_name' => '',
+                'counseller_id' => null,
+                'total_discount' => 0.00,
+                'net_payable' => $baseFee,
+                'def_coupon_obj' => null,
+                'per_coupon_obj' => null,
+                'is_phd' => true,
+            ];
+        }
+
         $defCoupon = self::getActiveDefaultCoupon();
-        $defCode = $defCoupon?->couponsno ?? '27EARLYB100';
-        $defAmount = $defCoupon ? (float) $defCoupon->discountamount : 500.00;
+        $defCode = (string) ($defCoupon?->couponsno ?? '');
+        $defName = (string) ($defCoupon?->couponname ?? '');
+        $defAmount = $defCoupon ? (float) $defCoupon->discountamount : 0.00;
 
         $perCoupon = null;
         $perCode = '';
         $perAmount = 0.00;
+        $perCouponType = null;
+        $perCouponName = '';
+        $counsellerId = null;
 
-        // Check if candidate already has an allocated personal coupon
+        // Check if candidate already has an allocated personal or counseller coupon
         if (!empty($applino)) {
             $candidatePer = self::getPersonalCouponForStudent($applino);
             if ($candidatePer && $candidatePer->coupstatus === 'ACTIVE') {
                 $perCoupon = $candidatePer;
                 $perCode = $perCoupon->couponsno ?? '';
                 $perAmount = (float) ($perCoupon->discountamount ?? 0.00);
+                $perCouponType = strtoupper(trim((string) ($perCoupon->coupontype ?? 'PERSONAL')));
+                $perCouponName = (string) ($perCoupon->couponname ?? '');
+                $counsellerId = $perCouponType === 'COUNSELLER'
+                    ? ($perCoupon->counseller_id ?: $perCoupon->log_userid)
+                    : null;
             }
         }
 
-        // Cap personal discount to remaining balance after default coupon
+        // Cap personal/counseller discount to remaining balance after default coupon
         $maxPersonalDiscount = max(0, $baseFee - $defAmount);
         if ($perAmount > $maxPersonalDiscount) {
             $perAmount = $maxPersonalDiscount;
@@ -387,14 +724,19 @@ class CouponService
             'base_fee' => $baseFee,
             'def_coupon' => $defCode,
             'def_coupon_code' => $defCode,
+            'def_coupon_name' => $defName,
             'def_discount' => $defAmount,
             'per_coupon' => $perCode,
             'per_coupon_code' => $perCode,
             'per_discount' => $perAmount,
+            'per_coupon_type' => $perCouponType,
+            'per_coupon_name' => $perCouponName,
+            'counseller_id' => $counsellerId,
             'total_discount' => $totalDiscount,
             'net_payable' => $netPayable,
             'def_coupon_obj' => $defCoupon,
             'per_coupon_obj' => $perCoupon,
+            'is_phd' => false,
         ];
     }
 
@@ -409,8 +751,8 @@ class CouponService
 
         $breakdown = self::calculateFeeBreakdown((string)($applino ?? ''), self::DEFAULT_ADMISSION_FEE);
 
-        // Check if an applied coupon exists in session and not explicitly removed
-        if (session()->has('applied_coupon_code') && !session('applied_coupon_removed')) {
+        // Check if an applied coupon exists in session and not explicitly removed (skip for Ph.D)
+        if (empty($breakdown['is_phd']) && session()->has('applied_coupon_code') && !session('applied_coupon_removed')) {
             $sessionCode = (string) session('applied_coupon_code');
             $sessionDiscount = (float) session('applied_coupon_discount', 0.0);
             $breakdown['per_coupon'] = $sessionCode;
@@ -428,13 +770,13 @@ class CouponService
      */
     public static function recordCouponRedemption(string $applino, ?string $perCode = null, ?string $defCode = null): void
     {
-        self::recordCouponUsage($defCode, $perCode);
+        self::recordCouponUsage($defCode, $perCode, $applino);
     }
 
     /**
      * Record coupon usage upon successful fee payment via Eloquent.
      */
-    public static function recordCouponUsage(?string $defCode, ?string $perCode): void
+    public static function recordCouponUsage(?string $defCode, ?string $perCode, ?string $applino = null): void
     {
         if ($defCode) {
             $def = CouponInfo::where('couponsno', $defCode)
@@ -445,7 +787,7 @@ class CouponService
                 ->first();
 
             if ($def) {
-                $newCount = $def->coupcurrcount + 1;
+                $newCount = ($def->coupcurrcount ?? 0) + 1;
                 $newStatus = ($def->coupcount && $newCount >= $def->coupcount) ? 'COMPLETED' : 'ACTIVE';
 
                 $def->update([
@@ -457,13 +799,34 @@ class CouponService
         }
 
         if ($perCode) {
-            CouponInfo::where('couponsno', $perCode)
-                ->where('coupontype', 'PERSONAL')
-                ->update([
-                    'coupcurrcount' => 1,
-                    'coupstatus' => 'USED',
-                    'log_timestamp' => now(),
-                ]);
+            $personalQuery = CouponInfoPersonal::where('couponsno', $perCode)
+                ->when(!empty($applino), fn($q) => $q->where('applino', $applino));
+
+            $redeemedRow = (clone $personalQuery)->first();
+            $personalQuery->update([
+                'coupcurrcount' => 1,
+                'coupstatus' => 'USED',
+                'log_timestamp' => now(),
+            ]);
+
+            if ($redeemedRow && strtoupper(trim((string) ($redeemedRow->coupontype ?? ''))) === 'COUNSELLER') {
+                $masterCounseller = !empty($redeemedRow->source_coupon_id)
+                    ? CouponInfo::find($redeemedRow->source_coupon_id)
+                    : CouponInfo::where('couponsno', $perCode)
+                        ->where('coupontype', 'COUNSELLER')
+                        ->orderBy('id', 'desc')
+                        ->first();
+
+                if ($masterCounseller) {
+                    $newCount = ($masterCounseller->coupcurrcount ?? 0) + 1;
+                    $newStatus = ($masterCounseller->coupcount && $newCount >= $masterCounseller->coupcount) ? 'COMPLETED' : 'ACTIVE';
+                    $masterCounseller->update([
+                        'coupcurrcount' => $newCount,
+                        'coupstatus'    => $newStatus,
+                        'log_timestamp' => now(),
+                    ]);
+                }
+            }
         }
     }
 }

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Student Admission Onboarding Portal | VFSTR Vignan University</title>
+    <title>V-SAT 2027 Portal | VFSTR Vignan University</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/png" href="/images/vignan-shield-clean.png">
 
@@ -2183,7 +2183,7 @@
                 <div class="brand-title-wrap">
                     <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:nowrap;">
                         <span class="brand-name-main">VIGNAN'S</span>
-                        <span class="brand-tag">Student Portal</span>
+                        <span class="brand-tag">V-SAT 2027 Portal</span>
                     </div>
                     <span class="brand-accred-sub">DEEMED TO BE UNIVERSITY &bull; NAAC A+</span>
                 </div>
@@ -2232,7 +2232,7 @@
                     </h1>
                     <span class="welcome-pill">
                         <span class="welcome-dot"></span>
-                        <span>Academic Year {{ \Modules\Crm\Models\CrmStudentRegistration::getAcademicYearInfo()['academic_year_short'] }}</span>
+                         <span> For any admission-related queries, please contact: Office: +91 863 2344700 | Mobile: 7799 427 427</span>
                     </span>
                 </div>
                 <p class="welcome-subtitle">
@@ -2432,38 +2432,9 @@
                                             <input type="radio" name="category" value="ST" {{ ($personalInfo?->caste_category === 'ST') ? 'checked' : '' }} required>
                                             <span>ST</span>
                                         </label>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Row 3: Referee By -->
-                            @php
-                                $savedRefs = array_map('trim', explode(',', $personalInfo?->referedby ?? 'via advertisement'));
-                            @endphp
-                            <div style="margin-top: 1rem;">
-                                <div class="mockup-field-group">
-                                    <label class="mockup-label">Referee By:</label>
-                                    <div class="mockup-radio-grid" style="margin-top: 0.35rem;">
-                                        <label class="mockup-radio-label">
-                                            <input type="checkbox" name="referee_by[]" value="via advertisement" {{ in_array('via advertisement', $savedRefs) ? 'checked' : '' }}>
-                                            <span>via advertisement</span>
-                                        </label>
-                                        <label class="mockup-radio-label">
-                                            <input type="checkbox" name="referee_by[]" value="via @google search(by own)" {{ (in_array('via @google search(by own)', $savedRefs) || in_array('via @by own', $savedRefs)) ? 'checked' : '' }}>
-                                            <span>via @google search(by own)</span>
-                                        </label>
-                                        <label class="mockup-radio-label">
-                                            <input type="checkbox" name="referee_by[]" value="via Emp vtstr" {{ in_array('via Emp vtstr', $savedRefs) ? 'checked' : '' }} onchange="toggleEmpCode()">
-                                            <span>via Emp vtstr</span>
-                                        </label>
-                                        <label class="mockup-radio-label">
-                                            <input type="checkbox" name="referee_by[]" value="via Conseller / Telecaller" {{ in_array('via Conseller / Telecaller', $savedRefs) ? 'checked' : '' }} onchange="toggleEmpCode()">
-                                            <span>via Conseller / Telecaller</span>
-                                        </label>
-                                    </div>
-                                    <div id="ref-empcode-wrap" style="display: {{ (in_array('via Emp vtstr', $savedRefs) || in_array('via Conseller / Telecaller', $savedRefs)) ? 'block' : 'none' }}; margin-top: 0.45rem;">
-                                        <input type="text" name="referee_empcode" class="mockup-input" value="{{ $personalInfo?->referedempcode }}" placeholder="Enter Employee / Counselor Code (optional)">
-                                    </div>
+                                    
+                                    
+                                                                        </div>
                                 </div>
                             </div>
 
@@ -2471,14 +2442,22 @@
                             <div class="mockup-subbox" style="margin-top: 1.25rem;">
                                 <h4 class="mockup-subbox-title">Address</h4>
                                 <div class="mockup-field-row-3">
+
+
+
+
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Country: <span style="color:#ef4444;">*</span></label>
                                         <select name="country" id="geo-country-select" class="mockup-select" onchange="onCountryChange(this.value)" required>
                                             @foreach($countries as $c)
-                                                @php
+                                               
+                                            
+                                            @php
                                                     $targetCountry = $personalInfo?->country ?: ($defaultCountry ?? 'India');
                                                     $isCountrySel = ($targetCountry == $c->country_name || $targetCountry == $c->country_id);
                                                 @endphp
+
+                                                
                                                 <option value="{{ $c->country_id }}" data-name="{{ $c->country_name }}" {{ $isCountrySel ? 'selected' : '' }}>
                                                     {{ $c->country_name }}
                                                 </option>
@@ -2498,6 +2477,8 @@
                                                     {{ $s->state_name }}
                                                 </option>
                                             @endforeach
+
+
                                         </select>
                                     </div>
                                     <div class="mockup-field-group">
@@ -2545,27 +2526,20 @@
                                         <span class="btn-label-mobile">Save &amp; Proceed to Stage 2 &rarr;</span>
                                     </button>
                                 @endif
-                            </div>
+                           
+                           
+                                                    </div>
                         </form>
 
                         <script>
-                            function toggleEmpCode() {
-                                const wrap = document.getElementById('ref-empcode-wrap');
-                                const emp = document.querySelector('input[value="via Emp vtstr"]')?.checked;
-                                const cou = document.querySelector('input[value="via Conseller / Telecaller"]')?.checked;
-                                if (wrap) wrap.style.display = (emp || cou) ? 'block' : 'none';
-                            }
-
                             const allStatesData = @json($states);
                             const allDistrictsData = @json($districts);
 
                             function onCountryChange(countryId) {
-                                const stateSelect = document.getElementById('geo-state-select');
-                                if (!stateSelect) return;
-                                const currentSelectedState = stateSelect.value;
-                                stateSelect.innerHTML = '<option value="">-- Select State --</option>';
-                                allStatesData.forEach(function(s) {
-                                    if (!countryId || s.country_id == countryId) {
+
+
+
+
                                         const opt = document.createElement('option');
                                         opt.value = s.state_id;
                                         opt.textContent = s.state_name;
@@ -2599,6 +2573,18 @@
                                     distSelect.options[1].selected = true;
                                 }
                             }
+
+                            window.addEventListener('DOMContentLoaded', function() {
+                                const cSelect = document.getElementById('geo-country-select');
+                                const sSelect = document.getElementById('geo-state-select');
+                                const dSelect = document.getElementById('geo-district-select');
+                                if (cSelect && (!cSelect.value || cSelect.value === '')) {
+                                    cSelect.value = '1';
+                                }
+                                if (cSelect && sSelect && (!sSelect.value || sSelect.value === '')) {
+                                    onCountryChange(cSelect.value);
+                                }
+                            });
 
                             function togglePg1DocFields(val) {
                                 const cmm = document.getElementById('pg1_cmm_container');
@@ -2685,11 +2671,11 @@
                                 <!-- Row 1: College Name / Institute Name & Board (2 Columns) -->
                                 <div class="mockup-field-row-2">
                                     <div class="mockup-field-group">
-                                        <label class="mockup-label">College Name / Institute Name:</label>
+                                        <label class="mockup-label">School Name / Institute Name:</label>
                                         <input type="text" name="school_co_name" id="tenth_school_name" class="mockup-input" value="{{ $academicDetails?->tenth_school_name }}" placeholder="School / Institute Name">
                                     </div>
                                     <div class="mockup-field-group">
-                                        <label class="mockup-label">Board:</label>
+                                        <label class="mockup-label">10th Class Board:</label>
                                         <input type="text" name="boad_of_study" id="tenth_study_board" class="mockup-input" value="{{ $academicDetails?->tenth_study_board }}" placeholder="Board (e.g. BSEAP, CBSE, ICSE)">
                                     </div>
                                 </div>
@@ -2697,14 +2683,14 @@
                                 <!-- Row 2: City, State, District (3 Columns) -->
                                 <div class="mockup-field-row-3" style="margin-top: 0.85rem;">
                                     <div class="mockup-field-group">
-                                        <label class="mockup-label">City:</label>
+                                        <label class="mockup-label">School City:</label>
                                         <input type="text" name="tenth_school_city" id="tenth_school_city" class="mockup-input" value="{{ $academicDetails?->tenth_school_city }}" placeholder="Enter City">
                                     </div>
                                     <div class="mockup-field-group">
-                                        <label class="mockup-label">State:</label>
+                                        <label class="mockup-label">School State:</label>
                                         <select name="tenth_school_state" id="geo-tenth-state-select" class="mockup-select" onchange="onTenthStateChange(this.value)">
                                             <option value="">-- Select State --</option>
-                                            @foreach($states as $s)
+                                            @foreach(($academicStates ?? $states) as $s)
                                                 @php
                                                     $curState = $academicDetails?->tenth_school_state ?: ($personalInfo?->state ?: ($defaultState ?? 'Andhra Pradesh'));
                                                     $isStateSel = ($curState == $s->state_name || $curState == $s->state_id);
@@ -2716,7 +2702,7 @@
                                         </select>
                                     </div>
                                     <div class="mockup-field-group">
-                                        <label class="mockup-label">District:</label>
+                                        <label class="mockup-label">School District:</label>
                                         <select name="tenth_school_district" id="geo-tenth-district-select" class="mockup-select">
                                             <option value="">-- Select District --</option>
                                             @foreach($districts as $d)
@@ -2736,7 +2722,7 @@
                                 <div class="mockup-field-row-3" style="margin-top: 0.85rem; align-items: start;">
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Year:</label>
-                                        <input type="number" name="passing_year" id="tenth_passed_year" class="mockup-input" value="{{ $academicDetails?->tenth_passed_year }}" placeholder="Passing Year (e.g. 2024)" min="2000" max="2030">
+                                        <input type="number" name="passing_year" id="tenth_passed_year" class="mockup-input" value="{{ $academicDetails?->tenth_passed_year }}" placeholder="Passing Year (e.g. 2024)" min="1925" max="2030">
                                     </div>
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Hall Ticket number:</label>
@@ -2782,29 +2768,47 @@
                                 <input type="hidden" name="course_choice" value="{{ $academicDetails?->pu2_study_board ?? '' }}">
                                 <input type="hidden" name="undertaking_60_pct" id="undertaking_60_pct_input" value="{{ $academicDetails?->undertaking_60_pct ?? '' }}">
 
-                                <!-- Row 1: College Name / Institute Name & Board (2 Columns) -->
-                                <div class="mockup-field-row-2">
-                                    <div class="mockup-field-group">
-                                        <label class="mockup-label">College Name / Institute Name: <span class="req-inter" style="color:#ef4444;">*</span></label>
-                                        <input type="text" name="inter_college" id="inter_college" class="mockup-input" value="{{ $academicDetails?->pu2_college_name }}" placeholder="Enter College / Institute Name">
+                            <!-- Row 1: College Name / Institute Name, Board & Intermediate Group (3 Columns) -->
+                                    <div class="mockup-field-row-3">
+                                        <div class="mockup-field-group">
+                                            <label class="mockup-label">College Name / Institute Name: <span class="req-inter" style="color:#ef4444;">*</span></label>
+                                            <input type="text" name="inter_college" id="inter_college" class="mockup-input" value="{{ $academicDetails?->pu2_college_name }}" placeholder="Enter College / Institute Name">
+                                        </div>
+                                        <div class="mockup-field-group">
+                                            <label class="mockup-label">Inter College Board: <span class="req-inter" style="color:#ef4444;">*</span></label>
+                                            <input type="text" name="inter_board_of_study" id="inter_board_of_study" class="mockup-input" value="{{ $academicDetails?->pu2_study_board ?? $academicDetails?->pu2_board_of_study }}" placeholder="Enter Board (e.g. BIEAP, CBSE, TSBIE)">
+                                        </div>
+                                        <div class="mockup-field-group">
+                                            <label class="mockup-label">Group / Stream: <span class="req-inter" style="color:#ef4444;">*</span></label>
+                                            <select name="inter_group" id="inter_group" class="mockup-select">
+                                                <option value="">-- Select Group --</option>
+                                                @php
+                                                    $curGroup = strtoupper(trim($academicDetails?->pu2_group ?? ''));
+                                                @endphp
+                                                <option value="MPC" {{ $curGroup === 'MPC' ? 'selected' : '' }}>MPC</option>
+                                                <option value="BIPC" {{ $curGroup === 'BIPC' ? 'selected' : '' }}>BIPC</option>
+                                                <option value="MBIPC" {{ $curGroup === 'MBIPC' ? 'selected' : '' }}>MBIPC</option>
+                                            </select>
+                                        </div>
                                     </div>
-                                    <div class="mockup-field-group">
-                                        <label class="mockup-label">Board: <span class="req-inter" style="color:#ef4444;">*</span></label>
-                                        <input type="text" name="inter_board_of_study" id="inter_board_of_study" class="mockup-input" value="{{ $academicDetails?->pu2_study_board ?? $academicDetails?->pu2_board_of_study }}" placeholder="Enter Board (e.g. BIEAP, CBSE, TSBIE)">
-                                    </div>
-                                </div>
 
-                                <!-- Row 2: City, State, District (3 Columns) -->
-                                <div class="mockup-field-row-3" style="margin-top: 0.85rem;">
+
+
+                                <!-- Row 2: Campus Location, Campus City, Campus State, Campus District (4 Columns) -->
+                                <div class="mockup-field-row-4" style="margin-top: 0.85rem;">
                                     <div class="mockup-field-group">
-                                        <label class="mockup-label">City: <span class="req-inter" style="color:#ef4444;">*</span></label>
-                                        <input type="text" name="city" id="inter_city" class="mockup-input" value="{{ $academicDetails?->city ?? $academicDetails?->pu2_college_city }}" placeholder="Enter College City">
+                                        <label class="mockup-label">College Location: <span style="font-size: 0.72rem; color: #64748b; font-weight: 500;">(Ex:Ramanbhavan,1-town)</span></label>
+                                        <input type="text" name="inter_campus_location" id="inter_campus_location" class="mockup-input" value="{{ $academicDetails?->pu2_campus_location }}" placeholder="Enter Campus Location">
                                     </div>
                                     <div class="mockup-field-group">
-                                        <label class="mockup-label">State: <span class="req-inter" style="color:#ef4444;">*</span></label>
+                                        <label class="mockup-label">College City: <span class="req-inter" style="color:#ef4444;">*</span></label>
+                                        <input type="text" name="city" id="inter_city" class="mockup-input" value="{{ $academicDetails?->city ?? $academicDetails?->pu2_college_city }}" placeholder="Enter Campus City">
+                                    </div>
+                                    <div class="mockup-field-group">
+                                        <label class="mockup-label">College State: <span class="req-inter" style="color:#ef4444;">*</span></label>
                                         <select name="jr_state" id="geo-inter-state-select" class="mockup-select" onchange="onInterStateChange(this.value)">
                                             <option value="">-- Select State --</option>
-                                            @foreach($states as $s)
+                                            @foreach(($academicStates ?? $states) as $s)
                                                 @php
                                                     $curState = $academicDetails?->pu2_college_state ?: ($personalInfo?->state ?: ($defaultState ?? 'Andhra Pradesh'));
                                                     $isStateSel = ($curState == $s->state_name || $curState == $s->state_id);
@@ -2816,7 +2820,7 @@
                                         </select>
                                     </div>
                                     <div class="mockup-field-group">
-                                        <label class="mockup-label">District: <span class="req-inter" style="color:#ef4444;">*</span></label>
+                                        <label class="mockup-label">College District: <span class="req-inter" style="color:#ef4444;">*</span></label>
                                         <select name="jr_district" id="geo-inter-district-select" class="mockup-select">
                                             <option value="">-- Select District --</option>
                                             @foreach($districts as $d)
@@ -2836,7 +2840,7 @@
                                 <div class="mockup-field-row-3" style="margin-top: 0.85rem; align-items: start;">
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Year: <span class="req-inter" style="color:#ef4444;">*</span></label>
-                                        <input type="number" name="inter_year" id="inter_year" class="mockup-input" value="{{ $academicDetails?->pu2_passed_year }}" placeholder="e.g. 2026" min="2000" max="2030">
+                                        <input type="number" name="inter_year" id="inter_year" class="mockup-input" value="{{ $academicDetails?->pu2_passed_year }}" placeholder="e.g. 2026" min="1925" max="2030">
                                     </div>
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Hall Ticket number:</label>
@@ -2888,6 +2892,31 @@
                                         <label class="mockup-label">Percentage (%): <span class="req-inter" style="color:#ef4444;">*</span> <span id="span-pu2-cutoff" style="font-size:0.75rem; font-weight:700; color:#dc2626; {{ in_array($degreeLevel ?? '', ['mtech', 'phd']) ? 'display:none;' : '' }}">(&ge; 60%)</span></label>
                                         <input type="number" step="0.01" name="pu2_percentage" id="pu2_percentage" class="mockup-input" value="{{ $academicDetails?->pu2_percentage }}" placeholder="e.g. 96.20" readonly style="background-color: #f1f5f9; cursor: not-allowed; color: #0f172a; font-weight: 700;">
                                         <div id="pu2_pct_warning" style="display: none; font-size: 0.72rem; color: #dc2626; font-weight: 700; margin-top: 3px;">⚠️ 12th percentage must be at least 60% to proceed.</div>
+                                                                        </div>
+                                </div>
+                            </div>
+
+                            <!-- ================= Ph.D. ENTRY QUALIFICATION RADIO (Ph.D. ONLY) ================= -->
+                            @php
+                                $savedPhdEntry = $academicDetails?->phd_entry_type === 'ug' ? 'ug' : 'pg';
+                            @endphp
+                            <div class="mockup-subbox" id="sec-phd-entry-mode" style="display: {{ ($degreeLevel ?? '') === 'phd' ? 'block' : 'none' }}; margin-top: 1rem; border-color: #c4b5fd; background: #f5f3ff;">
+                                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
+                                    <div>
+                                        <h4 class="mockup-subbox-title" style="color: #5b21b6; margin: 0;">
+                                            Ph.D. Admission Entry Route <span style="color:#ef4444;">*</span>
+                                        </h4>
+                                        <div style="font-size: 0.78rem; color: #64748b; margin-top: 2px;">Select whether you are applying for Ph.D. after B.Tech / UG or after PG.</div>
+                                    </div>
+                                    <div style="display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap;">
+                                        <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.86rem; font-weight: 700; color: #1e293b; cursor: pointer;">
+                                            <input type="radio" name="phd_entry_type" id="phd_entry_pg" value="pg" {{ $savedPhdEntry === 'pg' ? 'checked' : '' }} onchange="onPhdEntryTypeChange()" style="width: 16px; height: 16px; accent-color: #6b21a8;">
+                                            <span>Ph.D. from PG</span>
+                                        </label>
+                                        <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.86rem; font-weight: 700; color: #1e293b; cursor: pointer;">
+                                            <input type="radio" name="phd_entry_type" id="phd_entry_ug" value="ug" {{ $savedPhdEntry === 'ug' ? 'checked' : '' }} onchange="onPhdEntryTypeChange()" style="width: 16px; height: 16px; accent-color: #6b21a8;">
+                                            <span>Ph.D. from B.Tech / UG</span>
+                                        </label>
                                     </div>
                                 </div>
                             </div>
@@ -2896,6 +2925,7 @@
                             <div class="mockup-subbox" id="sec-ug-details" style="display: {{ in_array($degreeLevel ?? '', ['mtech', 'phd']) ? 'block' : 'none' }}; margin-top: 1rem; border-color: #93c5fd; background: #f0f7ff;">
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.5rem;">
                                     <h4 class="mockup-subbox-title" style="color: #1e3a8a;">Undergraduate (UG / B.Tech / Degree) Details</h4>
+
                                 </div>
 
                                 <!-- Row 1: College Name / Institute Name & Board (2 Columns) -->
@@ -2920,7 +2950,7 @@
                                         <label class="mockup-label">State: <span class="req-ug" style="color:#ef4444;">*</span></label>
                                         <select name="ug_college_state" id="geo-ug-state-select" class="mockup-select" onchange="onUgStateChange(this.value)">
                                             <option value="">-- Select State --</option>
-                                            @foreach($states as $s)
+                                            @foreach(($academicStates ?? $states) as $s)
                                                 @php
                                                     $curState = $academicDetails?->ug_college_state ?: ($personalInfo?->state ?: ($defaultState ?? 'Andhra Pradesh'));
                                                     $isStateSel = ($curState == $s->state_name || $curState == $s->state_id);
@@ -2952,7 +2982,7 @@
                                 <div class="mockup-field-row-3" style="margin-top: 0.85rem; align-items: start;">
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Year: <span class="req-ug" style="color:#ef4444;">*</span></label>
-                                        <input type="number" name="ug_passed_year" id="ug_passed_year" class="mockup-input" value="{{ $academicDetails?->ug_passed_year }}" placeholder="Passing Year (e.g. 2024)" min="2000" max="2030">
+                                        <input type="number" name="ug_passed_year" id="ug_passed_year" class="mockup-input" value="{{ $academicDetails?->ug_passed_year }}" placeholder="Passing Year (e.g. 2024)" min="1925" max="2030">
                                     </div>
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Registration number: <span class="req-ug" style="color:#ef4444;">*</span></label>
@@ -2991,15 +3021,17 @@
                                 </div>
                             </div>
 
-                            <!-- ================= SUBBOX 4: POSTGRADUATE 1 (PHD ONLY) ================= -->
+                                                     <!-- ================= SUBBOX 4: POSTGRADUATE 1 (PHD ONLY) ================= -->
                             <div class="mockup-subbox" id="sec-pg-details" style="display: {{ ($degreeLevel ?? '') === 'phd' ? 'block' : 'none' }}; margin-top: 1rem; border-color: #d8b4fe; background: #faf5ff;">
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.5rem;">
                                     <h4 class="mockup-subbox-title" style="color: #6b21a8;">
-                                        Postgraduate 1 (PG1) Details <span style="color:#ef4444;">*</span>
+                                        Postgraduate 1 (PG1) Details <span class="req-pg" style="color:#ef4444;">*</span>
+                                        <span id="pg1-optional-badge" style="display: none; font-size: 0.75rem; font-weight: 600; color: #64748b; margin-left: 0.4rem;">(Optional for Ph.D. from B.Tech / UG)</span>
                                     </h4>
                                 </div>
 
                                 <!-- Row 1: College Name / Institute Name & Board (2 Columns) -->
+
                                 <div class="mockup-field-row-2">
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">College Name / Institute Name: <span class="req-pg" style="color:#ef4444;">*</span></label>
@@ -3021,7 +3053,7 @@
                                         <label class="mockup-label">State: <span class="req-pg" style="color:#ef4444;">*</span></label>
                                         <select name="pg_college_state" id="geo-pg-state-select" class="mockup-select" onchange="onPgStateChange(this.value)">
                                             <option value="">-- Select State --</option>
-                                            @foreach($states as $s)
+                                            @foreach(($academicStates ?? $states) as $s)
                                                 @php
                                                     $curState = $academicDetails?->pg_college_state ?: ($personalInfo?->state ?: ($defaultState ?? 'Andhra Pradesh'));
                                                     $isStateSel = ($curState == $s->state_name || $curState == $s->state_id);
@@ -3053,7 +3085,7 @@
                                 <div class="mockup-field-row-4" style="margin-top: 0.85rem; align-items: start;">
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Year: <span class="req-pg" style="color:#ef4444;">*</span></label>
-                                        <input type="number" name="pg_passed_year" id="pg_passed_year" class="mockup-input" value="{{ $academicDetails?->pg_passed_year }}" placeholder="Passing Year (e.g. 2024)" min="2000" max="2030">
+                                        <input type="number" name="pg_passed_year" id="pg_passed_year" class="mockup-input" value="{{ $academicDetails?->pg_passed_year }}" placeholder="Passing Year (e.g. 2024)" min="1925" max="2030">
                                     </div>
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Registration number: <span class="req-pg" style="color:#ef4444;">*</span></label>
@@ -3159,7 +3191,7 @@
                                         <label class="mockup-label">State:</label>
                                         <select name="pg2_college_state" id="geo-pg2-state-select" class="mockup-select" onchange="onPg2StateChange(this.value)">
                                             <option value="">-- Select State --</option>
-                                            @foreach($states as $s)
+                                            @foreach(($academicStates ?? $states) as $s)
                                                 @php
                                                     $curState = $academicDetails?->pg2_college_state ?: ($personalInfo?->state ?: ($defaultState ?? 'Andhra Pradesh'));
                                                     $isStateSel = ($curState == $s->state_name || $curState == $s->state_id);
@@ -3191,7 +3223,7 @@
                                 <div class="mockup-field-row-4" style="margin-top: 0.85rem; align-items: start;">
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Year:</label>
-                                        <input type="number" name="pg2_passed_year" id="pg2_passed_year" class="mockup-input" value="{{ $academicDetails?->pg2_passed_year }}" placeholder="Passing Year (e.g. 2026)" min="2000" max="2030">
+                                        <input type="number" name="pg2_passed_year" id="pg2_passed_year" class="mockup-input" value="{{ $academicDetails?->pg2_passed_year }}" placeholder="Passing Year (e.g. 2026)" min="1925" max="2030">
                                     </div>
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Registration number:</label>
@@ -3427,18 +3459,40 @@
                                                 el.setCustomValidity('');
                                             }
                                         }
-                                    }
+                                                                   }
                                 });
+                            }
+
+                            function onPhdEntryTypeChange() {
+                                const level = document.getElementById('degree_level_input')?.value || '';
+                                const isPhdLevel = level === 'phd';
+                                const entryUg = document.getElementById('phd_entry_ug')?.checked;
+                                const pgOptional = isPhdLevel && entryUg;
+
+                                document.querySelectorAll('.req-pg').forEach(function(el) {
+                                    el.style.display = pgOptional ? 'none' : '';
+                                });
+                                const optBadge = document.getElementById('pg1-optional-badge');
+                                if (optBadge) {
+                                    optBadge.style.display = pgOptional ? 'inline' : 'none';
+                                }
+                                if (isPhdLevel) {
+                                    setFieldsRequired(pg1Fields, !entryUg);
+                                }
                             }
 
                             function setDegreeLevel(level) {
                                 const hiddenInput = document.getElementById('degree_level_input');
                                 if (hiddenInput) hiddenInput.value = level;
 
+                                const phdEntrySec = document.getElementById('sec-phd-entry-mode');
+                                if (phdEntrySec) phdEntrySec.style.display = (level === 'phd') ? 'block' : 'none';
+
                                 const ugSec = document.getElementById('sec-ug-details');
                                 const pgSec = document.getElementById('sec-pg-details');
                                 const pg2Sec = document.getElementById('sec-pg2-details');
                                 const firstYearRadioWrapper = document.getElementById('radio-wrapper-first-year');
+
                                 const firstYearRadio = document.getElementById('radio-subset-first-year');
                                 const secondYearRadio = document.getElementById('radio-subset-second-year');
                                 const optUgFinalYear = document.getElementById('opt-ug-final-year');
@@ -3480,15 +3534,16 @@
                                     if (optUgFinalYear) optUgFinalYear.style.display = 'none';
                                     const ugStatusSel = document.getElementById('ug_current_status');
                                     if (ugStatusSel && ugStatusSel.value === 'Final Year') ugStatusSel.value = 'Completed';
-                                    if (spanCutoff) spanCutoff.style.display = 'none';
+                                                                    if (spanCutoff) spanCutoff.style.display = 'none';
 
                                     setFieldsRequired(interFields, false);
                                     setFieldsRequired(ugFields, true);
-                                    setFieldsRequired(pg1Fields, true);
+                                    onPhdEntryTypeChange();
                                 } else {
                                     // UG (btech): 10th, Intermediate (1st year / 2nd year option). UG, PG1, PG2 hidden.
                                     if (ugSec) ugSec.style.display = 'none';
                                     if (pgSec) pgSec.style.display = 'none';
+
                                     if (pg2Sec) pg2Sec.style.display = 'none';
                                     if (firstYearRadioWrapper) firstYearRadioWrapper.style.removeProperty('display');
                                     if (firstYearRadio) {
@@ -3742,11 +3797,11 @@
                                 let fields = [];
                                 if (isUg || isPg) {
                                     fields = fields.concat(interFields);
-                                }
+                              }
                                 if (isPg || isPhd) {
                                     fields = fields.concat(ugFields);
                                 }
-                                if (isPhd) {
+                                if (isPhd && !document.getElementById('phd_entry_ug')?.checked) {
                                     fields = fields.concat(pg1Fields);
                                 }
                                 return fields;
@@ -3839,6 +3894,18 @@
                                 }
                                 return true;
                             }
+
+                            window.addEventListener('DOMContentLoaded', function() {
+                                const cSelect = document.getElementById('geo-country-select');
+                                const sSelect = document.getElementById('geo-state-select');
+                                const dSelect = document.getElementById('geo-district-select');
+                                if (cSelect && (!cSelect.value || cSelect.value === '')) {
+                                    cSelect.value = '1';
+                                }
+                                if (cSelect && sSelect && (!sSelect.value || sSelect.value === '')) {
+                                    onCountryChange(cSelect.value);
+                                }
+                            });
 
                             function togglePg1DocFields(val) {
                                 const cmm = document.getElementById('pg1_cmm_container');
@@ -4003,7 +4070,7 @@
                                 'icon' => '📜',
                                 'title' => '10th SSC Marks Memo',
                                 'sub' => 'Class X original certificate or DigiLocker attested copy',
-                                'levels' => 'btech mtech phd',
+                                'levels' => 'mtech phd',
                                 'is_common' => false,
                                 'is_required' => false,
                             ],
@@ -4011,7 +4078,7 @@
                                 'icon' => '📑',
                                 'title' => '12th Intermediate / Diploma Memo',
                                 'sub' => 'Short memo or internet copy with principal attestation',
-                                'levels' => 'btech mtech phd',
+                                'levels' => 'mtech phd',
                                 'is_common' => false,
                                 'is_required' => false,
                             ],
@@ -4077,7 +4144,7 @@
                                 'icon' => '💼',
                                 'title' => 'Work Experience Letter / Certificate',
                                 'sub' => 'Service certificate or work experience letter (Optional)',
-                                'levels' => 'btech mtech phd',
+                                'levels' => 'phd',
                                 'is_common' => false,
                                 'is_required' => false,
                             ],
@@ -4101,7 +4168,7 @@
                                 'icon' => '🏛️',
                                 'title' => 'Transfer Certificate (TC)',
                                 'sub' => 'Original TC from last attended Junior College / School',
-                                'levels' => 'btech mtech phd',
+                                'levels' => 'mtech phd',
                                 'is_common' => true,
                                 'is_required' => false,
                             ],
@@ -4109,7 +4176,7 @@
                                 'icon' => '📋',
                                 'title' => 'Study & Conduct Certificate',
                                 'sub' => 'Bonafide certificate covering Class VI to Qualifying Exam',
-                                'levels' => 'btech mtech phd',
+                                'levels' => 'mtech phd',
                                 'is_common' => true,
                                 'is_required' => false,
                             ],
@@ -4141,11 +4208,11 @@
                                             $isLevelMatch = false;
                                         }
                                     }
-                                @endphp
+                                 @endphp
                                 <div class="kyc-doc-card doc-stream-item"
                                      data-doc-key="{{ $docKey }}"
                                      data-levels="{{ $docMeta['levels'] }}"
-                                     data-required="{{ $docMeta['is_required'] ? '1' : '0' }}"
+                                     data-required="{{ ($docMeta['is_required'] && !(in_array($docKey, ['pg1_cmm', 'pg1_pc'], true) && ($academicDetails?->phd_entry_type ?? 'pg') === 'ug')) ? '1' : '0' }}"
                                      id="doc-card-{{ $docKey }}"
                                      style="{{ $isLevelMatch ? 'display: flex;' : 'display: none;' }} flex-direction: column; justify-content: space-between; min-height: 155px;">
                                     <div class="kyc-doc-top">
@@ -4171,28 +4238,42 @@
                                     <div>
                                         <h4 class="kyc-doc-title">
                                             {{ $docMeta['title'] }}
-                                            @if($docMeta['is_required'] || !empty($docMeta['is_pg1_group']))
+                                           
+                                                                                      @if($docMeta['is_required'] || !empty($docMeta['is_pg1_group']))
                                                 <span style="color: #dc2626;" title="Mandatory field">*</span>
                                             @endif
                                         </h4>
-                                        <p class="kyc-doc-sub">{{ $docMeta['sub'] }}</p>
+                                        <p class="kyc-doc-sub">
+                                            {{ $docMeta['sub'] }}
+                                            @if($docKey === 'photo')
+                                                <span style="display:block; color:#1d4ed8; font-weight:700; margin-top:2px;">Allowed: PNG, JPG, JPEG, WEBP; Max 200 KB</span>
+                                            @endif
+                                        </p>
                                     </div>
                                     @if($docFile)
                                         <div style="font-size:0.8rem; color:#059669; font-weight:700; display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.4rem; background: #ecfdf5; padding: 0.4rem 0.6rem; border-radius: 6px; border: 1px solid #a7f3d0;">
                                             <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📄 {{ $docFile['filename'] }}</span>
+ 
+              
+
                                             <a href="{{ $docFile['url'] }}" target="_blank" style="color:#1d4ed8; text-decoration:underline; flex-shrink:0;">View / Download</a>
                                         </div>
                                     @endif
                                     @if(!$isPaid)
-                                        <div id="file-feedback-{{ $docKey }}" style="display: none; font-size: 0.74rem; font-weight: 700; color: #15803d; margin-bottom: 0.35rem;"></div>
+                                        
+                                    
+                                                                           <div id="file-feedback-{{ $docKey }}" style="display: none; font-size: 0.74rem; font-weight: 700; color: #15803d; margin-bottom: 0.35rem;"></div>
                                         <input type="file"
                                                name="docs[{{ $docKey }}]"
                                                id="file-input-{{ $docKey }}"
-                                               accept=".pdf,.jpg,.jpeg,.png"
+                                               accept="{{ $docKey === 'photo' ? '.png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif' : '.pdf,.jpg,.jpeg,.png' }}"
                                                class="field-input doc-file-input"
                                                style="padding:0.4rem; font-size:0.75rem;"
                                                onchange="handleDocFileChange(this, '{{ $docKey }}')">
                                     @elseif(!$docFile)
+
+
+
                                         <div style="font-size: 0.76rem; color: #94a3b8; font-style: italic; margin-top: 0.25rem;">
                                             No document uploaded
                                         </div>
@@ -4265,24 +4346,32 @@
                                 return;
                             }
 
-                            const file = input.files[0];
-                            const allowed = ['pdf', 'jpg', 'jpeg', 'png'];
+                           
+                           const file = input.files[0];
+                            const isPhoto = key === 'photo';
+                            const allowed = isPhoto ? ['png', 'jpg', 'jpeg', 'webp'] : ['pdf', 'jpg', 'jpeg', 'png'];
                             const ext = file.name.split('.').pop().toLowerCase();
-                            const maxSize = 5 * 1024 * 1024; // 5MB
+                            const maxSize = isPhoto ? (200 * 1024) : (5 * 1024 * 1024); // 200KB for photo, 5MB for other docs
 
                             if (!allowed.includes(ext)) {
-                                alert('Invalid file format. Please upload a PDF, JPG, JPEG, or PNG file.');
+                                alert(isPhoto
+                                    ? 'Invalid photo format. Please upload a PNG, JPG, JPEG, WEBP image.'
+                                    : 'Invalid file format. Please upload a PDF, JPG, JPEG, or PNG file.');
                                 input.value = '';
                                 if (feedback) feedback.style.display = 'none';
                                 return;
                             }
 
                             if (file.size > maxSize) {
-                                alert('File size exceeds the 5MB limit. Please upload a smaller file.');
+                                alert(isPhoto
+                                    ? 'Photo size exceeds the 200 KB limit. Please upload an image under 200 KB.'
+                                    : 'File size exceeds the 5MB limit. Please upload a smaller file.');
                                 input.value = '';
                                 if (feedback) feedback.style.display = 'none';
                                 return;
                             }
+
+
 
                             if (feedback) {
                                 feedback.style.display = 'block';
@@ -4307,7 +4396,7 @@
                                         const pg1DocType = '{{ $academicDetails?->pg1_doc_type ?? "BOTH" }}';
                                         const hasCmm = Boolean({{ !empty($uploadedDocs['pg1_cmm']) ? 'true' : 'false' }}) || (document.getElementById('file-input-pg1_cmm')?.files?.length > 0);
                                         const hasPc = Boolean({{ !empty($uploadedDocs['pg1_pc']) ? 'true' : 'false' }}) || (document.getElementById('file-input-pg1_pc')?.files?.length > 0);
-
+                                        
                                         if ((pg1DocType === 'CMM' || pg1DocType === 'BOTH') && !hasCmm) {
                                             e.preventDefault();
                                             const cmmCard = document.getElementById('doc-card-pg1_cmm');
@@ -4374,10 +4463,10 @@
                                     <img src="/images/vignan-logo.png" alt="Vignan Logo" style="height: 38px; width: auto; object-fit: contain;">
                                 </div>
                                 <h3 style="font-size: 1.18rem; font-weight: 800; color: #0f172a; margin-bottom: 0.3rem;">
-                                    Admission Registration Fee Paid &amp; Verified
+                                    Application Fee Paid &amp; Verified
                                 </h3>
                                 <p style="font-size: 0.82rem; color: #475569; margin-bottom: 1.25rem; line-height: 1.45;">
-                                    Your provisional seat confirmation is successfully recorded in the university admissions ledger. You may now download your accounts-verified fee receipt below and proceed to @if(($degreeLevel ?? '') === 'phd') application form preview & download. @else exam slot booking. @endif
+                                    Your Application confirmation is successfully recorded in the university admissions ledger. You may now download your accounts-verified fee receipt below and proceed to @if(($degreeLevel ?? '') === 'phd') application form preview & download. @else exam slot booking. @endif
                                 </p>
                                 <div style="display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
                                     <a href="{{ route('payu.payu_receipt') }}" target="_blank" style="display: inline-flex; align-items: center; gap: 0.5rem; background: #0f172a; color: #ffffff; padding: 0.6rem 1.35rem; border-radius: 8px; font-size: 0.84rem; font-weight: 700; text-decoration: none; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);">
@@ -4393,9 +4482,19 @@
                             @php
                                 $studentAppliNo = $crmStudent?->applinano ?? $user?->usercode ?? (string) session('student_applino', '');
                                 $feeBreakdown = \App\Services\CouponService::calculateFeeBreakdown($studentAppliNo, \App\Services\CouponService::DEFAULT_ADMISSION_FEE);
+                                $isPhdFee = ($degreeLevel ?? '') === 'phd' || !empty($feeBreakdown['is_phd']);
+                                if ($isPhdFee) {
+                                    $feeBreakdown['def_coupon'] = '';
+                                    $feeBreakdown['def_coupon_name'] = '';
+                                    $feeBreakdown['def_discount'] = 0.00;
+                                    $feeBreakdown['per_coupon'] = '';
+                                    $feeBreakdown['per_discount'] = 0.00;
+                                    $feeBreakdown['total_discount'] = 0.00;
+                                    $feeBreakdown['net_payable'] = $feeBreakdown['base_fee'];
+                                }
                             @endphp
                             <div style="margin-bottom: 0.65rem; text-align: left;">
-                                <h4 style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin: 0;">Admission Registration Fee Payment</h4>
+                                <h4 style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin: 0;">Application Fee Payment</h4>
                                 <p style="font-size: 0.76rem; color: #64748b; margin: 0.1rem 0 0 0;">Pay securely to lock your provisional registration and instantly receive your verified admission receipt.</p>
                             </div>
 
@@ -4404,30 +4503,42 @@
                                 <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #475569; margin-bottom: 0.3rem;">
                                     <span>Base Admission Fee:</span>
                                     <strong style="color: #0f172a;">₹ {{ number_format($feeBreakdown['base_fee'], 2) }}</strong>
-                                </div>
+                                                                </div>
 
                                 @if($feeBreakdown['def_discount'] > 0)
                                     <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: #059669; margin-bottom: 0.25rem;">
-                                        <span>Early Bird Concession ({{ $feeBreakdown['def_coupon'] }}):</span>
+                                        <span>{{ !empty($feeBreakdown['def_coupon_name']) ? $feeBreakdown['def_coupon_name'] : 'Default Concession' }}@if(!empty($feeBreakdown['def_coupon'])) ({{ $feeBreakdown['def_coupon'] }})@endif:</span>
                                         <strong style="color: #059669;">- ₹ {{ number_format($feeBreakdown['def_discount'], 2) }}</strong>
                                     </div>
                                 @endif
 
                                 @if($feeBreakdown['per_discount'] > 0)
-                                    <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: #059669; margin-bottom: 0.25rem;">
-                                        <span>Personal Concession ({{ $feeBreakdown['per_coupon'] }}):</span>
-                                        <strong style="color: #059669;">- ₹ {{ number_format($feeBreakdown['per_discount'], 2) }}</strong>
+                                    @php
+                                        $isCounsellerPer = strtoupper(trim((string) ($feeBreakdown['per_coupon_type'] ?? ''))) === 'COUNSELLER';
+                                        $cnsId = $feeBreakdown['counseller_id'] ?? null;
+                                    @endphp
+                                    <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: {{ $isCounsellerPer ? '#4338ca' : '#059669' }}; margin-bottom: 0.25rem; gap: 0.5rem;">
+                                        <span>
+                                            @if($isCounsellerPer)
+                                                Counseller Concession ({{ $feeBreakdown['per_coupon'] }}@if(!empty($cnsId)) • Counseller ID: <strong>{{ $cnsId }}</strong>@endif):
+                                            @else
+                                                Personal Concession ({{ $feeBreakdown['per_coupon'] }}):
+                                            @endif
+                                        </span>
+                                        <strong style="color: {{ $isCounsellerPer ? '#4338ca' : '#059669' }}; white-space: nowrap;">- ₹ {{ number_format($feeBreakdown['per_discount'], 2) }}</strong>
                                     </div>
                                 @endif
 
-                                <div style="display: flex; justify-content: space-between; font-size: 0.76rem; color: #047857; margin-bottom: 0.3rem; background: #ecfdf5; padding: 3px 6px; border-radius: 6px;">
-                                    <span style="font-weight: 600;">Total Concession Deducted:</span>
-                                    <strong style="color: #047857;">- ₹ <span id="dispTotalConcessionVal">{{ number_format($feeBreakdown['total_discount'], 2) }}</span></strong>
-                                </div>
+                                @if(!empty($isPhdFee))
+                                    <div style="font-size: 0.75rem; color: #9a3412; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 6px; padding: 0.35rem 0.6rem; margin-bottom: 0.3rem; font-weight: 600;">
+                                        Coupons are not applicable for Ph.D candidates.
+                                    </div>
+                                @endif
 
                                 <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: #64748b; margin-bottom: 0.25rem;">
                                     <span>Payment Mode:</span>
                                     <span style="font-weight: 600; color: #059669;">{{ $feeBreakdown['net_payable'] <= 0 ? 'Coupon 100% Concession' : 'Online Admission Settlement' }}</span>
+
                                 </div>
                                 <div style="display: flex; justify-content: space-between; font-size: 0.82rem; color: #64748b; padding-top: 0.35rem; border-top: 1px dashed #cbd5e1; align-items: center;">
                                     <span style="font-weight: 700; font-size: 0.86rem; color: #0f172a;">Total Payable:</span>
@@ -4703,17 +4814,29 @@
                 @php
                     $appStudent = $applicationData ?? \App\Http\Controllers\ApplicationController::buildStudentApplicationData((string) ($appNo ?: ($user?->usercode ?? '0')));
                     $student = $appStudent;
-                    $formLogo = asset('images/vignan-logo.png');
+                    $formLogo = asset('images/vignan-banner-logo.jpg');
                     $paid = strtolower($appStudent->payment_status ?? '') === 'completed';
                     $dobFormatted = !empty($appStudent->dob) ? \Carbon\Carbon::parse($appStudent->dob)->format('d M Y') : 'N/A';
                     $formDocs = [
                         'marksheet10'   => '10th Marksheet',
                         'marksheet12'   => '12th Marksheet',
+                        'btech'         => 'B.Tech / UG Degree Memo',
+                        'mtech'         => 'M.Tech / PG Memo',
+                        'pg1_cmm'       => 'PG 1 CMM Memo',
+                        'pg1_pc'        => 'PG 1 PC / OD',
+                        'pg2_cmm'       => 'PG 2 CMM Memo',
+                        'pg2_pc'        => 'PG 2 PC / OD',
+                        'experience'    => 'Work Experience',
                         'aadhaar'       => 'Aadhaar Card',
                         'photo'         => 'Photo',
                         'tc'            => 'Transfer Cert.',
                         'study_conduct' => 'Study & Conduct',
                     ];
+                    foreach ($uploadedDocs as $uK => $uVal) {
+                        if (!isset($formDocs[$uK])) {
+                            $formDocs[$uK] = $uVal['title'] ?? ucwords(str_replace('_', ' ', $uK));
+                        }
+                    }
                     $formUploaded = (array) ($appStudent->documents ?? []);
                     $progUpper = strtoupper(trim((string)($appStudent->program ?? '')));
                     $levelUpper = strtoupper(trim((string)($appStudent->degree_level ?? '')));
@@ -4933,7 +5056,7 @@
                                 <div class="grid">
                                     <label class="f full"><span class="req">{{ $isPhd ? 'Name of the specialization in Ph.D. programme' : 'Programme & Specialization / Branch' }}</span><input type="text" name="spec" value="{{ $student->branch !== '-' ? $student->branch : ($student->program !== '-' ? $student->program : '-') }}" readonly></label>
                                     <label class="f"><span>VSAT ID</span><input type="text" name="vsat" value="{{ $student->student_id ?: '-' }}" readonly></label>
-                                    <label class="f"><span>{{ $isPhd ? 'Research area' : 'Allotted Program' }}</span><input type="text" name="area" value="{{ $student->program !== '-' ? $student->program : ($student->branch !== '-' ? $student->branch : '-') }}" readonly></label>
+                                    <label class="f"><span>{{ $isPhd ? 'Research area' : 'Applied Program' }}</span><input type="text" name="area" value="{{ $student->program !== '-' ? $student->program : ($student->branch !== '-' ? $student->branch : '-') }}" readonly></label>
                                     <div class="f full">
                                         <span class="lbl req">Campus preference</span>
                                         <div class="opts">
@@ -5047,7 +5170,7 @@
                                         <div class="tw">
                                             <table>
                                                 <thead>
-                                                    <tr><th>Admission status</th><th>Fee payment status</th><th>Allotted programme &amp; branch</th><th>Campus &amp; quota</th></tr>
+                                                    <tr><th>Admission status</th><th>Fee payment status</th><th>Applied programme &amp; branch</th><th>Campus &amp; quota</th></tr>
                                                 </thead>
                                                 <tbody>
                                                     <tr>
@@ -5125,8 +5248,8 @@
                             <table style="width: 100%; border-collapse: collapse; background: #0F2A4A; border-bottom: 4px solid #1E7BD8;">
                             <tr>
                                 <td style="padding: 18px 24px; vertical-align: top; width: 50%;">
-                                    <div style="background: #ffffff; border-radius: 8px; padding: 6px 10px; display: inline-block;">
-                                        <img src="{{ $formLogo }}" alt="Vignan's Logo" style="height: 42px; display: block;">
+                                    <div style="background: #ffffff; border-radius: 8px; padding: 6px 12px; display: inline-block;">
+                                        <img src="{{ $formLogo }}" alt="Vignan's Logo" style="height: 56px; max-width: 220px; object-fit: contain; display: block;">
                                     </div>
                                     <div style="color: #A9BCD6; font-size: 9px; padding-top: 8px;">
                                         Application date: {{ $appStudent->applied_at ?? now()->format('d/m/Y') }} &nbsp;|&nbsp; admissions.vignan.ac.in
@@ -5145,19 +5268,20 @@
                         <div style="padding: 0 24px 20px 24px;">
 
                             <!-- Profile Strip -->
-                            <table style="width: 100%; border-collapse: collapse; background: #ffffff; border: 1px solid #E3E8EF; border-radius: 10px; margin-top: -14px; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
-                                <tr>
-                                    <td style="padding: 10px 14px; width: 68px; vertical-align: middle;">
-                                        @if(!empty($appStudent->photo_path))
-                                            <div style="width: 58px; height: 72px; border: 1px solid #cbd5e1; border-radius: 4px; overflow: hidden; background: #ffffff;">
-                                                <img src="{{ $appStudent->photo_path }}" alt="Photo" style="width: 58px; height: 72px; object-fit: cover; display: block;">
-                                            </div>
-                                        @else
-                                            <div style="width: 58px; height: 72px; border: 1px dashed #6B778A; background: #F4F7FB; text-align: center; font-size: 7.5px; color: #6B778A; line-height: 1.4; padding-top: 20px; font-weight: 700; border-radius: 4px;">
-                                                AFFIX<br>PASSPORT<br>PHOTO
-                                            </div>
-                                        @endif
-                                    </td>
+                            <div style="background: #ffffff; border: 1px solid #E3E8EF; border-radius: 10px; margin-top: -14px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,0.04); position: relative; z-index: 2;">
+                                <table style="width: 100%; border-collapse: collapse; border: none; background: transparent;">
+                                    <tr>
+                                        <td style="padding: 10px 14px; width: 68px; vertical-align: middle;">
+                                            @if(!empty($appStudent->photo_path))
+                                                <div style="width: 58px; height: 72px; border: 1px solid #cbd5e1; border-radius: 4px; overflow: hidden; background: #ffffff;">
+                                                    <img src="{{ $appStudent->photo_path }}" alt="Photo" style="width: 58px; height: 72px; object-fit: cover; display: block;">
+                                                </div>
+                                            @else
+                                                <div style="width: 58px; height: 72px; border: 1.5px solid #cbd5e1; background: #F8FAFC; text-align: center; font-size: 7.5px; color: #64748b; line-height: 1.4; padding-top: 20px; font-weight: 700; border-radius: 6px;">
+                                                    AFFIX<br>PASSPORT<br>PHOTO
+                                                </div>
+                                            @endif
+                                        </td>
                                     <td style="padding: 10px 14px; vertical-align: middle;">
                                         <div style="font-size: 17px; font-weight: 800; color: #0F2A4A; line-height: 1.2;">{{ $appStudent->name }}</div>
                                         <div style="color: #6B778A; font-size: 11px; line-height: 1.6; margin-top: 3px;">
@@ -5169,17 +5293,16 @@
                                         <span style="display: inline-block; font-size: 8.5px; font-weight: 800; padding: 4px 10px; border-radius: 10px; margin-bottom: 4px; color: #12875B; background: #E2F5EC; border: 1px solid #a7f3d0;">
                                             PAYMENT {{ strtoupper($appStudent->payment_status ?? 'COMPLETED') }}
                                         </span><br>
-                                        <span style="display: inline-block; font-size: 8.5px; font-weight: 800; padding: 4px 10px; border-radius: 10px; color: #B25E09; background: #FDF0DC; border: 1px solid #fde68a;">
-                                            PROVISIONAL SEAT ALLOTMENT
-                                        </span>
+                                        
                                     </td>
                                 </tr>
                             </table>
+                            </div>
 
                             <!-- Allotment & Examination Schedule Bar -->
                             <div style="background: #ffffff; border: 1px solid #E3E8EF; border-radius: 10px; padding: 10px 14px; margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
                                 <div>
-                                    <div style="font-size: 9px; font-weight: 700; color: #6B778A; text-transform: uppercase;">Allotted Program</div>
+                                    <div style="font-size: 9px; font-weight: 700; color: #6B778A; text-transform: uppercase;">Applied Program</div>
                                     <div style="font-size: 11.5px; font-weight: 800; color: #0F2A4A; margin-top: 2px;">
                                         {{ $appStudent->program ?: ($programName ?: 'B.Tech - Bachelor of Technology') }}
                                     </div>
@@ -5188,19 +5311,19 @@
                                     @endif
                                 </div>
                                 <div>
-                                    <div style="font-size: 9px; font-weight: 700; color: #6B778A; text-transform: uppercase;">Allotted Campus</div>
+                                    <div style="font-size: 9px; font-weight: 700; color: #6B778A; text-transform: uppercase;">Applied Campus</div>
                                     <div style="font-size: 11.5px; font-weight: 800; color: #0F2A4A; margin-top: 2px;">
                                         {{ $appStudent->campus ?: ($campusName ?: 'Vignan Main Campus (Vadlamudi)') }}
                                     </div>
-                                    <div style="font-size: 10px; color: #12875B; font-weight: 700;">Provisional Allotment Confirmed</div>
+                                    
                                 </div>
                                 @if(($degreeLevel ?? '') !== 'phd')
                                 <div>
                                     <div style="font-size: 9px; font-weight: 700; color: #6B778A; text-transform: uppercase;">Booked Entrance Exam Slot</div>
                                     <div style="font-size: 11.5px; font-weight: 800; color: #0F2A4A; margin-top: 2px;">
-                                        📅 {{ $appStudent->exam_date ?: 'Stage 5 Scheduled' }}
+                                         {{ $appStudent->exam_date ?: 'Stage 5 Scheduled' }}
                                     </div>
-                                    <div style="font-size: 10px; color: #B25E09; font-weight: 700;">⏰ {{ $appStudent->exam_slot ?: 'Session Assigned' }}</div>
+                                    <div style="font-size: 10px; color: #B25E09; font-weight: 700;"> {{ $appStudent->exam_slot ?: 'Session Assigned' }}</div>
                                 </div>
                                 @else
                                 <div>
@@ -5262,15 +5385,18 @@
                                 </h4>
                                 <table style="width: 100%; border-collapse: collapse; font-size: 10.5px;">
                                     <thead>
-                                        <tr style="background: #F8FAFC; border-bottom: 2px solid #E2E8F0; text-align: left; color: #475569; font-weight: 800;">
-                                            <th style="padding: 6px 8px; width: 18%;">Standard / Level</th>
-                                            <th style="padding: 6px 8px; width: 28%;">School / College Name</th>
-                                            <th style="padding: 6px 8px; width: 20%;">Board / University</th>
-                                            <th style="padding: 6px 8px; width: 10%; text-align: center;">Year</th>
-                                            <th style="padding: 6px 8px; width: 12%;">Roll / Hall Ticket</th>
-                                            <th style="padding: 6px 8px; width: 12%; text-align: right;">Percentage</th>
+                                       <tr style="background: #F8FAFC; border-bottom: 2px solid #E2E8F0; text-align: left; color: #475569; font-weight: 800;">
+                                        <th style="padding: 6px 8px; width: 17%;">Standard / Level</th>
+                                        <th style="padding: 6px 8px; width: 26%;">School / College Name</th>
+                                        <th style="padding: 6px 8px; width: 18%;">Board / University</th>
+                                        <th style="padding: 6px 8px; width: 13%; text-align: center; font-weight: 800; color: #0F2A4A;">Group / Stream</th>
+                                        <th style="padding: 6px 8px; width: 8%; text-align: center;">Year</th>
+                                        <th style="padding: 6px 8px; width: 10%;">Roll / Hall Ticket</th>
+                                        <th style="padding: 6px 8px; width: 8%; text-align: right;">Percentage</th>
                                         </tr>
                                     </thead>
+
+
                                     <tbody>
                                         <!-- 10th Standard -->
                                         <tr style="border-bottom: 1px solid #E3E8EF;">
@@ -5295,6 +5421,7 @@
                                                 {{ (!empty($appStudent->academic->ssc_percentage) && $appStudent->academic->ssc_percentage !== 'N/A' && $appStudent->academic->ssc_percentage !== '-') ? $appStudent->academic->ssc_percentage : '-' }}
                                             </td>
                                         </tr>
+
                                         <!-- 12th / Intermediate -->
                                         <tr style="{{ (!empty($appStudent->academic->ug_college) && $appStudent->academic->ug_college !== '-' || ($appStudent->degree_level ?? '') === 'mtech' || ($appStudent->degree_level ?? '') === 'phd') ? 'border-bottom: 1px solid #E3E8EF;' : '' }}">
                                             <td style="padding: 6px 8px; font-weight: 800; color: #0F2A4A;">
@@ -5308,6 +5435,11 @@
                                             <td style="padding: 6px 8px; color: #475569;">
                                                 {{ (!empty($appStudent->academic->inter_board) && $appStudent->academic->inter_board !== '-') ? $appStudent->academic->inter_board : '-' }}
                                             </td>
+
+                                                <td style="padding: 6px 8px; text-align: center; font-weight: 800; color: #0F2A4A;">
+                                                    {{ (!empty($appStudent->academic->inter_group) && $appStudent->academic->inter_group !== '-') ? $appStudent->academic->inter_group : '-' }}
+                                                </td>
+
                                             <td style="padding: 6px 8px; text-align: center; font-weight: 700; color: #0F2A4A;">
                                                 {{ (!empty($appStudent->academic->inter_year) && $appStudent->academic->inter_year !== '-') ? $appStudent->academic->inter_year : '-' }}
                                             </td>
@@ -5407,7 +5539,7 @@
                                         <!-- 4. PAYMENT INFORMATION -->
                                         <div style="background: #ffffff; border: 1px solid #E3E8EF; border-radius: 10px; padding: 12px 14px; height: 100%; box-sizing: border-box;">
                                             <h4 style="margin: 0 0 8px; padding: 0 0 6px 8px; font-size: 11.5px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; color: #0F2A4A; border-left: 4px solid #1E7BD8; border-bottom: 1px solid #E3E8EF;">
-                                                4. Admission Registration Fee
+                                                4. Application Fee
                                             </h4>
                                             <table style="width: 100%; border-collapse: collapse; font-size: 10.5px;">
                                                 <tr><td style="width: 38%; color: #6B778A; padding: 4px 0;">Paid Amount</td><td style="font-weight: 800; border-bottom: 1px solid #E3E8EF; padding: 4px 0; color: #15803d; font-size: 12px;">INR {{ number_format((float) $appStudent->payment_amount) }}</td></tr>
@@ -5474,8 +5606,8 @@
                             <div style="background: #FFF8EA; border: 1px solid #F2DDB0; border-left: 4px solid #B25E09; border-radius: 10px; padding: 9px 14px; margin-top: 10px; font-size: 9.5px; line-height: 1.5; color: #1B2430;">
                                 <strong style="color: #B25E09; letter-spacing: 0.4px;">INSTRUCTIONS &amp; DECLARATION</strong>
                                 <ul style="margin: 3px 0 0; padding-left: 14px;">
-                                    <li>This is a provisional seat allotment. Original certificates must be presented at the time of campus verification.</li>
-                                    <li>Tuition fee, merit scholarships, and entrance test criteria are governed by university admissions norms.</li>
+                                   <li>This is a submitted application form for your admission to Vignan University.</li>
+                                    <li>For more details, phone: +91 863 2344700, 7799 427 427, Website: https://vignan.ac.in/admissions. For all information, discussions, and clarifications, please contact the Admissions Office at Vignan University.</li>
                                     <li>I hereby declare that all entries made in this application are authentic and true to the best of my knowledge.</li>
                                 </ul>
                             </div>
@@ -5496,8 +5628,8 @@
                             </table>
 
                             <!-- For Office Use Only -->
-                            <div style="border: 1px dashed #6B778A; background: #ffffff; border-radius: 8px; padding: 7px 12px; margin-top: 14px; font-size: 9.5px; color: #6B778A;">
-                                <strong style="font-size: 8.5px; letter-spacing: 0.4px; display: block; margin-bottom: 6px;">FOR OFFICE USE ONLY &bull; UNIVERSITY ADMISSIONS DIRECTORATE</strong>
+                            <div style="border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 7px 12px; margin-top: 14px; font-size: 9.5px; color: #64748b;">
+                                <strong style="font-size: 8.5px; letter-spacing: 0.4px; display: block; margin-bottom: 6px; color: #0f172a;">FOR OFFICE USE ONLY &bull; UNIVERSITY ADMISSIONS DIRECTORATE</strong>
                                 <table style="width: 100%; border-collapse: collapse;">
                                     <tr>
                                         <td style="width: 33.33%;">Application No.: <strong>{{ $appStudent->id }}</strong></td>
@@ -5519,21 +5651,108 @@
 
                     <!-- ================= ATTACHED APPLICATION DOCUMENTS & UPLOADED CERTIFICATES ================= -->
                     @php
-                        $standardSlots = [
-                            'marksheet10'   => ['title' => '10th Standard Marksheet / SSC Certificate', 'required' => true, 'desc' => 'Proof of date of birth and secondary academic marks'],
-                            'marksheet12'   => ['title' => '12th Standard / Intermediate Marksheet', 'required' => true, 'desc' => 'Proof of qualifying intermediate (10+2) marks memo'],
-                            'aadhaar'       => ['title' => 'Aadhaar Card / Government Identity Proof', 'required' => true, 'desc' => 'Official government photo identification certificate'],
-                            'photo'         => ['title' => 'Candidate Passport Photograph', 'required' => true, 'desc' => 'Recent color passport size photograph with plain background'],
-                            'tc'            => ['title' => 'Transfer Certificate (T.C.)', 'required' => false, 'desc' => 'Transfer certificate issued by previous junior college / school'],
-                            'study_conduct' => ['title' => 'Study & Conduct Certificate', 'required' => false, 'desc' => 'Bonafide / conduct certificate from last attended institution'],
-                            'btech'         => ['title' => 'Undergraduate (UG) Degree Certificate', 'required' => false, 'desc' => 'Bachelor degree marks memo or provisional certificate'],
+                        $degLevel = strtolower($appStudent->degree_level ?? ($degreeLevel ?? 'btech'));
+                        $stage3SlotsConfig = [
+                            'marksheet10' => [
+                                'title' => '10th SSC Marks Memo',
+                                'levels' => ['mtech', 'phd'],
+                                'required' => false,
+                                'desc' => 'Class X secondary academic certificate',
+                            ],
+                            'marksheet12' => [
+                                'title' => '12th Intermediate / Diploma Memo',
+                                'levels' => ['mtech', 'phd'],
+                                'required' => false,
+                                'desc' => 'Class XII / Intermediate (10+2) marks memo',
+                            ],
+                            'btech' => [
+                                'title' => 'B.Tech / UG Degree Memo',
+                                'levels' => ['mtech', 'phd'],
+                                'required' => false,
+                                'desc' => 'Undergraduate degree marks memo or provisional certificate',
+                            ],
+                            'mtech' => [
+                                'title' => 'M.Tech / PG Memo',
+                                'levels' => ['mtech'],
+                                'required' => false,
+                                'desc' => 'Postgraduate marks memo or degree certificate',
+                            ],
+                            'pg1_cmm' => [
+                                'title' => 'PG 1 Consolidated Marks Memo (CMM)',
+                                'levels' => ['phd'],
+                                'required' => false,
+                                'desc' => 'Consolidated Marks Memo for PG 1',
+                            ],
+                            'pg1_pc' => [
+                                'title' => 'PG 1 Provisional Certificate / Original Degree (PC/OD)',
+                                'levels' => ['phd'],
+                                'required' => false,
+                                'desc' => 'Provisional Certificate / Original Degree for PG 1',
+                            ],
+                            'pg2_cmm' => [
+                                'title' => 'PG 2 Consolidated Marks Memo (CMM)',
+                                'levels' => ['phd'],
+                                'required' => false,
+                                'desc' => 'Consolidated Marks Memo for PG 2',
+                            ],
+                            'pg2_pc' => [
+                                'title' => 'PG 2 Provisional Certificate / Original Degree (PC/OD)',
+                                'levels' => ['phd'],
+                                'required' => false,
+                                'desc' => 'Provisional Certificate / Original Degree for PG 2',
+                            ],
+                            'experience' => [
+                                'title' => 'Work Experience Letter / Certificate',
+                                'levels' => ['phd'],
+                                'required' => false,
+                                'desc' => 'Service certificate or work experience letter',
+                            ],
+                            'aadhaar' => [
+                                'title' => 'Candidate Aadhaar Card',
+                                'levels' => ['btech', 'mtech', 'phd'],
+                                'required' => false,
+                                'desc' => 'Government identity and native address proof',
+                            ],
+                            'photo' => [
+                                'title' => 'Passport Size Photograph',
+                                'levels' => ['btech', 'mtech', 'phd'],
+                                'required' => false,
+                                'desc' => 'Color passport photograph with white background',
+                            ],
+                            'tc' => [
+                                'title' => 'Transfer Certificate (TC)',
+                                'levels' => ['mtech', 'phd'],
+                                'required' => false,
+                                'desc' => 'Transfer certificate issued by last attended institution',
+                            ],
+                            'study_conduct' => [
+                                'title' => 'Study & Conduct Certificate',
+                                'levels' => ['mtech', 'phd'],
+                                'required' => false,
+                                'desc' => 'Bonafide and study conduct certificate',
+                            ],
                         ];
+
+                        $standardSlots = [];
+                        foreach ($stage3SlotsConfig as $sKey => $sDef) {
+                            if (in_array($degLevel, $sDef['levels'])) {
+                                // For experience, only show if uploaded or if PhD
+                                if ($sKey === 'experience' && empty($uploadedDocs['experience']) && $degLevel !== 'phd') {
+                                    continue;
+                                }
+                                $standardSlots[$sKey] = [
+                                    'title' => $sDef['title'],
+                                    'required' => $sDef['required'],
+                                    'desc' => $sDef['desc'],
+                                ];
+                            }
+                        }
 
                         // Merge any extra files found on disk / database
                         foreach ($uploadedDocs as $uK => $uVal) {
                             if (!isset($standardSlots[$uK])) {
                                 $standardSlots[$uK] = [
-                                    'title' => $uVal['title'] ?? ('Uploaded Document: ' . $uVal['filename']),
+                                    'title' => $uVal['title'] ?? ('Uploaded Document: ' . ($uVal['filename'] ?? $uK)),
                                     'required' => false,
                                     'desc' => 'Candidate uploaded document attachment',
                                 ];
@@ -5765,21 +5984,30 @@
                     <div class="section-box stage7-banner-box" style="background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%); border: 1.5px solid #93c5fd; border-radius: 12px; padding: 1.25rem;">
                         <div class="stage7-banner-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.25rem;">
                             <div style="display:flex; align-items:center; gap:0.75rem;">
-                                <div style="width:44px; height:44px; border-radius:10px; background:#2563eb; color:#fff; display:flex; align-items:center; justify-content:center; font-size:1.35rem; flex-shrink:0;">
-                                    🏆
-                                </div>
+                                
                                 <div>
-                                    <h4 style="margin:0; font-size:1rem; font-weight:800; color:#1e3a8a;">V-SAT 2026 National Entrance Examination</h4>
+                                     <h4 style="margin:0; font-size:1rem; font-weight:800; color:#1e3a8a;">V-SAT University Entrance Examination</h4>
                                     <span style="font-size:0.8rem; color:#475569;">Application No: <strong>#{{ $appNo }}</strong> &bull; Candidate: <strong>{{ $displayName }}</strong></span>
                                 </div>
                             </div>
-                            <span class="meta-badge {{ $isStage7Done ? 'meta-badge-success' : 'meta-badge-info' }}" style="font-size:0.85rem; padding:0.4rem 0.85rem;">
-                                {{ $crmStudent?->std_status ?: 'Provisional Admission Registered' }}
-                            </span>
+                            <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                                @if($isPhd)
+                                    <a href="{{ asset('syllabus/phd-syllabus.pdf') }}" target="_blank" style="display:inline-flex; align-items:center; gap:0.35rem; background:#ffffff; color:#1e3a8a; border:1.5px solid #93c5fd; text-decoration:none; font-size:0.8rem; font-weight:700; padding:0.38rem 0.78rem; border-radius:999px;">
+                                        <span>📄 View Syllabus</span>
+                                    </a>
+                                    <a href="{{ asset('syllabus/phd-syllabus.pdf') }}" download="PhD_Syllabus.pdf" style="display:inline-flex; align-items:center; gap:0.35rem; background:#1e3a8a; color:#ffffff; border:1.5px solid #1e3a8a; text-decoration:none; font-size:0.8rem; font-weight:700; padding:0.38rem 0.78rem; border-radius:999px;">
+                                        <span>📥 Download Syllabus</span>
+                                    </a>
+                                @endif
+                                <span class="meta-badge {{ $isStage7Done ? 'meta-badge-success' : 'meta-badge-info' }}" style="font-size:0.85rem; padding:0.4rem 0.85rem;">
+                                    {{ $crmStudent?->std_status ?: 'Provisional Admission Registered' }}
+                                </span>
+                            </div>
                         </div>
 
                         <!-- Dynamic Metrics Grid from Database -->
                         <div class="form-grid-3">
+
                             <div class="stage7-metric-card" style="background:#fff; border-radius:10px; padding:0.9rem; border:1px solid #e2e8f0; text-align:center;">
                                 <div style="font-size:0.75rem; font-weight:700; color:#64748b; text-transform:uppercase;">Registered Program</div>
                                 <div style="font-size:1.15rem; font-weight:800; color:#2563eb; margin-top:0.25rem;">
@@ -5826,11 +6054,18 @@
 
                         <!-- University Notice regarding V-SAT merit rankings -->
                         <div class="stage7-notice-box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #16a34a; border-radius: 8px; padding: 0.9rem 1.1rem; margin-top: 1rem; font-size: 0.84rem; color: #334155; line-height: 1.55;">
-                            <strong style="color: #14532d; font-weight: 800; display: block; margin-bottom: 0.3rem;">University Examination &amp; Counseling Notice:</strong>
-                            <p style="margin: 0;">
-                                Candidate details for Application <strong>#{{ $appNo }}</strong> have been verified and confirmed across all onboarding stages in accordance with university admissions policy. Official V-SAT entrance scores, rank percentiles, and merit scholarship category allocations are generated and published following examination slot completion.
-                            </p>
+                            <strong style="color: #14532d; font-weight: 800; display: block; margin-bottom: 0.3rem;">Information:</strong><p style="margin: 0;">
+                           Candidate details for Application <strong>#{{ $appNo }}</strong> have been verified and confirmed across all onboarding stages in accordance with university admissions policy. Official V-SAT entrance scores, rank percentiles, and merit scholarship category allocations are generated and published following examination slot completion.
+                           </p>
                         </div>
+
+                          <div class="stage7-notice-box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #16a34a; border-radius: 8px; padding: 0.9rem 1.1rem; margin-top: 1rem; font-size: 0.84rem; color: #334155; line-height: 1.55;">
+                            <strong style="color: #14532d; font-weight: 800; display: block; margin-bottom: 0.3rem;">V-SAT/Exams Results &amp; Section:</strong><p style="margin: 0;">
+
+                         Official V-SAT entrance scores, rank percentiles, and other related information will be generated and published only after the results have been processed and officially released.
+                           </p>
+                        </div>
+
                     </div>
 
                     <div class="step-footer-actions">
@@ -5860,7 +6095,7 @@
                 &copy; 2026 VFSTR &bull; Vignan's Foundation for Science, Technology &amp; Research (Deemed to be University). All rights reserved.
             </div>
             <div>
-                Student Admission Portal &bull; <a href="https://vignan.ac.in" target="_blank">Official University Site</a>
+                V-SAT 2027 Portal &bull; <a href="https://vignan.ac.in" target="_blank">Official University Site</a>
             </div>
         </div>
     </footer>
@@ -6520,7 +6755,7 @@
                         <div class="terms-card-row row-green">
                             <div class="terms-badge-pill badge-green">2</div>
                             <div class="terms-row-content">
-                                I agree to abide by all the academic rules, codes of conduct, fee regulations, and attendance policies of VFSTR Vignan University for the academic year {{ \Modules\Crm\Models\CrmStudentRegistration::getAcademicYearInfo()['academic_year_short'] }}.
+                                I agree to abide by all the academic rules, codes of conduct, fee regulations, and attendance policies of VFSTR Vignan University.
                             </div>
                         </div>
 

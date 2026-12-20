@@ -39,8 +39,10 @@ class StudentAcademicDetail extends Model
 
         // 12th / PUC / Diploma
         'pu2_college_name',
+        'pu2_campus_location',
         'pu2_study_board',
         'pu2_board_of_study',
+        'pu2_group',
         'pu2_college_city',
         'pu2_college_state',
         'pu2_college_district',
@@ -66,14 +68,16 @@ class StudentAcademicDetail extends Model
         'ug_marks',
         'ug_marks_conducted',
         'ug_marks_earned',
-        'ug_percentage',
+           'ug_percentage',
         'ug_current_status',
 
         // PG
+        'phd_entry_type',
         'pg_college_name',
         'pg_university_board',
         'pg_college_city',
         'pg_college_state',
+
         'pg_college_district',
         'pg_roll_no',
         'pg_passed_year',

@@ -397,22 +397,36 @@
                 </thead>
                 <tbody>
                     <tr>
-                        <td>Admission Registration Fee (Stage 1)</td>
-                        <td class="right">₹ {{ number_format($baseFee, 2) }}</td>
+                        <td>Application Fee (Stage 1)</td>
+                        
+                                               <td class="right">₹ {{ number_format($baseFee, 2) }}</td>
                     </tr>
                     @if($defDiscount > 0)
                         <tr class="discount-row">
-                            <td>Default Early Bird Concession ({{ $payDetail?->defcoupon ?: '27EARLYB100' }})</td>
+                            <td>{{ $defCouponName ?? 'Default Concession' }}@if(!empty($payDetail?->defcoupon)) ({{ $payDetail->defcoupon }})@endif</td>
                             <td class="right">- ₹ {{ number_format($defDiscount, 2) }}</td>
                         </tr>
                     @endif
                     @if($perDiscount > 0)
+                        @php
+                            $rPerType = strtoupper(trim((string) ($perCouponType ?? $payDetail?->percoupon_type ?? '')));
+                            $rCounsellerId = $counsellerId ?? $payDetail?->counseller_id ?? null;
+                        @endphp
                         <tr class="discount-row">
-                            <td>Personal Coupon Concession ({{ $payDetail?->percoupon ?: '' }})</td>
+                            <td>
+                                @if($rPerType === 'COUNSELLER')
+                                    Counseller Coupon Concession ({{ $payDetail?->percoupon ?: '' }}@if(!empty($rCounsellerId)) • Counseller ID: {{ $rCounsellerId }}@endif)
+                                @else
+                                    Personal Coupon Concession ({{ $payDetail?->percoupon ?: '' }})
+                                @endif
+                            </td>
                             <td class="right">- ₹ {{ number_format($perDiscount, 2) }}</td>
                         </tr>
                     @endif
                     <tr class="total-row">
+
+
+
                         <td>Total Net Amount Paid</td>
                         <td class="right">₹ {{ number_format($paidAmount, 2) }}</td>
                     </tr>

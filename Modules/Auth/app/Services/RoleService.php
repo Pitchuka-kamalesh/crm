@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\Log;
 
 class RoleService
 {
+    public const PHD_INCHARGE_ROLE_ID = 7;
+   
+
     public static function defaultStaffRoleId(): int
     {
         return 5;
@@ -57,12 +60,19 @@ class RoleService
     {
         return $roleId === 1 || $roleId === 5;
     }
+    
+    public static function isPhdIncharge(int|string|null $roleId): bool
+    {
+        return (int) $roleId === self::PHD_INCHARGE_ROLE_ID;
+    }
+
 
     public static function getRoleBadgeLabel(?int $roleId): string
     {
         return match ((int)$roleId) {
             3 => 'DEAN',
             2 => 'INCHARGE',
+            7 => 'PHD INCHARGE',
             4 => 'TELE CALLER',
             1 => 'EMPLOYEE',
             default => 'STAFF',
