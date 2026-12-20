@@ -218,7 +218,7 @@ class TelecallerKpiController extends Controller
                 ->leftJoin('master.employees as e', 'e.emp_code', '=', 'bl.empcode')
                 ->where('bl.empcode', $userEmpCode)
                 ->select(
-                    DB::raw("COALESCE(NULLIF(bl.applino, ''), '0') as applino"),
+                    DB::raw("COALESCE(NULLIF(CAST(bl.applino AS TEXT), ''), '0') as applino"),
                     DB::raw('CAST(bl.phoneno AS TEXT) as phoneno'),
                     'bl.empcode',
                     'bl.allocated_at as assigndatetime',
