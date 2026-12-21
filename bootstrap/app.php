@@ -36,6 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // It ensures that even if the route is hit through the web group, CSRF is ignored.
         $middleware->validateCsrfTokens(except: [
             'payu/response',
+            'webhooks/*', 
         ]);
 
     })

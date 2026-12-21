@@ -6027,6 +6027,83 @@
     document.addEventListener('DOMContentLoaded', function() {
         initAllottedDualScroll();
     });
+
+    window.initiateTelephonyCall = async function(btn, phone, leadId) {
+        if (!phone || !btn || btn.disabled) return;
+        const originalHtml = btn.innerHTML;
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+        const showUrlTemplate = '{{ route("calls.show", ["call" => "__CALL_ID__"]) }}';
+
+        btn.disabled = true;
+        btn.innerHTML = '⏳ Calling...';
+
+        try {
+            const res = await fetch('{{ route("calls.initiate") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                },
+                body: JSON.stringify({ phone: phone, lead_id: leadId || null })
+            });
+
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                alert(data.message || 'Could not place call.');
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+                return;
+            }
+
+            const callId = data.id;
+            btn.innerHTML = '📡 Initiated';
+
+            let polls = 0;
+            const maxPolls = 60;
+            const pollTimer = setInterval(async function() {
+                polls++;
+                try {
+                    const statusRes = await fetch(showUrlTemplate.replace('__CALL_ID__', callId), {
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (!statusRes.ok) {
+                        if (polls >= maxPolls) {
+                            clearInterval(pollTimer);
+                            btn.disabled = false;
+                            btn.innerHTML = originalHtml;
+                        }
+                        return;
+                    }
+                    const callData = await statusRes.json();
+                    const st = (callData.status || '').toLowerCase();
+                    if (st === 'ringing') {
+                        btn.innerHTML = '🔔 Ringing...';
+                    } else if (st === 'answered') {
+                        btn.innerHTML = '🟢 In Call';
+                    } else if (['completed', 'no_answer', 'busy', 'failed'].includes(st)) {
+                        clearInterval(pollTimer);
+                        btn.innerHTML = st === 'completed' ? '✅ Done' : ('⚠️ ' + st.replace('_', ' '));
+                        setTimeout(function() {
+                            btn.disabled = false;
+                            btn.innerHTML = originalHtml;
+                        }, 2500);
+                        return;
+                    }
+                } catch (err) {}
+
+                if (polls >= maxPolls) {
+                    clearInterval(pollTimer);
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                }
+            }, 2500);
+        } catch (err) {
+            alert('Network error placing call.');
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+        }
+    };
 </script>
 </body>
 </html>

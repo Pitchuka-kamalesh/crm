@@ -411,9 +411,23 @@
                     @endphp
                     <tr id="student-row-{{ $leadKey }}" class="register-track-row" data-student="{{ json_encode($studentPayload) }}">
                         <!-- 1. Phone Number (Fixed sticky left column during horizontal scroll) -->
+                        @php
+                            $maskedPhone = strlen($leadPhone) > 4 ? str_repeat('*', 4) . substr($leadPhone, 4) : str_repeat('*', strlen($leadPhone));
+                        @endphp
                         <td class="sticky-phone-col" style="white-space: nowrap;">
-                            <div style="font-weight: 700; color: #0f172a; font-family: 'JetBrains Mono', monospace; font-size: 0.88rem; white-space: nowrap;">
-                                {{ $leadPhone }}
+                            <div style="display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;">
+                                <span style="font-weight: 700; color: #0f172a; font-family: 'JetBrains Mono', monospace; font-size: 0.88rem;">
+                                    {{ $maskedPhone }}
+                                </span>
+                                @if(!empty($leadPhone))
+                                    <button type="button"
+                                            onclick="initiateTelephonyCall(this, '{{ e($leadPhone) }}', {{ (int)($lead->id ?? 0) ?: 'null' }})"
+                                            class="tele-btn-call"
+                                            title="Call candidate"
+                                            style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; font-size: 0.74rem; font-weight: 700; border-radius: 6px; border: 1px solid #16a34a; background: #16a34a; color: #ffffff; cursor: pointer;">
+                                        📞 Call
+                                    </button>
+                                @endif
                             </div>
                         </td>
 

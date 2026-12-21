@@ -4,6 +4,9 @@ namespace Modules\Crm\Providers;
 
 use Nwidart\Modules\Support\ModuleServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Gate;
+use Modules\Crm\Models\CallLog;
+use Modules\Crm\Policies\CallPolicy;
 
 class CrmServiceProvider extends ModuleServiceProvider
 {
@@ -33,6 +36,15 @@ class CrmServiceProvider extends ModuleServiceProvider
         EventServiceProvider::class,
         RouteServiceProvider::class,
     ];
+
+    /**
+     * Boot module services and policies.
+     */
+    public function boot(): void
+    {
+        parent::boot();
+        Gate::policy(CallLog::class, CallPolicy::class);
+    }
 
     /**
      * Define module schedules.

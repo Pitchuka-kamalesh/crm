@@ -961,7 +961,7 @@ class DashboardsController extends Controller
                     'tenth_school_city' => ['nullable', 'string', 'max:100'],
                     'tenth_school_state' => ['nullable', 'string', 'max:100'],
                     'tenth_school_district' => ['nullable', 'string', 'max:100'],
-                    'passing_year' => ['nullable', 'integer', 'min:2000', 'max:2030'],
+                    'passing_year' => ['nullable', 'integer', 'min:1925', 'max:2030'],
                     'roll_no' => ['nullable', 'string', 'max:50'],
                     'tenth_marks_type' => ['nullable', 'string'],
                     'tenth_current_status' => ['nullable', 'string'],
@@ -978,7 +978,7 @@ class DashboardsController extends Controller
                     $validationRules['jr_state'] = ['required', 'string', 'max:100'];
                     $validationRules['jr_district'] = ['required', 'string', 'max:100'];
                     $validationRules['subset_choice'] = ['required', 'string'];
-                    $validationRules['inter_year'] = ['required', 'integer', 'min:2000', 'max:2030'];
+                    $validationRules['inter_year'] = ['required', 'integer', 'min:1925', 'max:2030'];
                     $validationRules['pu2_marks_type'] = ['required', 'string'];
                     $validationRules['pu2_marks_conducted'] = ['required', 'numeric', 'min:1'];
                     $validationRules['pu2_marks_earned'] = ['required', 'numeric', 'min:0'];
@@ -990,7 +990,7 @@ class DashboardsController extends Controller
                     $validationRules['jr_state'] = ['nullable', 'string', 'max:100'];
                     $validationRules['jr_district'] = ['nullable', 'string', 'max:100'];
                     $validationRules['subset_choice'] = ['nullable', 'string'];
-                    $validationRules['inter_year'] = ['nullable', 'integer', 'min:2000', 'max:2030'];
+                    $validationRules['inter_year'] = ['nullable', 'integer', 'min:1925', 'max:2030'];
                     $validationRules['pu2_marks_type'] = ['nullable', 'string'];
                     $validationRules['pu2_marks_conducted'] = ['nullable', 'numeric'];
                                        $validationRules['pu2_marks_earned'] = ['nullable', 'numeric'];

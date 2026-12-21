@@ -2,6 +2,8 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Crm\Http\Controllers\CrmController;
+use Modules\Crm\Http\Controllers\CallController;
+use Modules\Crm\Http\Controllers\CallWebhookController;
 use Modules\Crm\Http\Controllers\StudentKpiController;
 use Modules\Crm\Http\Controllers\TelecallerKpiController;
 use Modules\Crm\Http\Controllers\LeadsKpiController;
@@ -61,3 +63,22 @@ Route::middleware(['auth', 'role:4,6'])->group(function () {
     Route::post('/exam/Emp-slots/save', [ExamSlotsController::class, 'saveSlot'])->name('exam.empslots.save');
     Route::post('/exam/Emp-slots/send-sms', [ExamSlotsController::class, 'sendTomorrowSms'])->name('exam.empslots.sendSms');
 });
+
+Route::middleware(['auth', 'role:1,2,3,4,7'])->group(function () {
+    Route::post('/crm/calls/initiate', [CallController::class, 'initiate'])->name('calls.initiate');
+    Route::get('/crm/calls/{call}', [CallController::class, 'show'])->name('calls.show');
+    Route::get('/crm/calls/{call}/recording', [CallController::class, 'recording'])->name('calls.recording');
+});
+
+// Telephony Provider Webhook (stateless, CSRF-exempt)
+Route::post('/webhooks/call-status', CallWebhookController::class)
+    ->withoutMiddleware('web')
+    ->name('webhooks.call-status');
+
+Route::get('/webhooks/pbx-pending', [CallWebhookController::class, 'pending'])
+    ->withoutMiddleware('web')
+    ->name('webhooks.pbx-pending');
+
+Route::post('/webhooks/call-recording', [CallWebhookController::class, 'recording'])
+    ->withoutMiddleware('web')
+    ->name('webhooks.call-recording');

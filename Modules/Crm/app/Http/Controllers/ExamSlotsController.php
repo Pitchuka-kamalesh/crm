@@ -3,7 +3,7 @@
 namespace Modules\Crm\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Models\ExamSchedule;
+use Modules\Finance\Models\ExamSchedule;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

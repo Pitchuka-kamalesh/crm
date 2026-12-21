@@ -62,5 +62,31 @@ return [
         'salt' => env('PAYU_SALT', 'oUwlPbUgo653mTYzLfv2flsuCRdYqfkv'),
         'env_prod' => (int) env('PAYU_ENV_PROD', 0),
     ],
+ 'telephony' => [
+        'base_url' => env('TELEPHONY_API_URL'),
+        'api_key' => env('TELEPHONY_API_KEY'),
+        'webhook_secret' => env('TELEPHONY_WEBHOOK_SECRET'),
+        'click_to_call' => env('TELEPHONY_CLICK_TO_CALL_PATH', 'click-to-call'),
+    ],
+
+    'asterisk' => [
+        'host' => env('ASTERISK_HOST'),
+        'driver' => env('ASTERISK_DRIVER', 'ari'), // 'ari' or 'ami'
+        'context' => env('ASTERISK_CONTEXT', 'crm-outbound'),
+        'endpoint_prefix' => env('ASTERISK_ENDPOINT_PREFIX', 'PJSIP'),
+        'trunk' => env('ASTERISK_TRUNK'),
+        'agent_dial_prefix' => env('ASTERISK_AGENT_DIAL_PREFIX', '0'), // prefix to reach an agent's mobile via the Matrix trunk
+        'ami' => [
+            'host' => env('ASTERISK_AMI_HOST'),
+            'port' => (int) env('ASTERISK_AMI_PORT', 5038),
+            'username' => env('ASTERISK_AMI_USERNAME'),
+            'secret' => env('ASTERISK_AMI_SECRET'),
+        ],
+        'ari' => [
+            'url' => env('ASTERISK_ARI_URL'),
+            'username' => env('ASTERISK_ARI_USERNAME'),
+            'password' => env('ASTERISK_ARI_PASSWORD'),
+        ],
+    ],
 
 ];

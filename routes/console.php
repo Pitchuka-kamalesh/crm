@@ -83,6 +83,17 @@ Artisan::command('exam:send-tomorrow-slot-sms {--date= : Target exam date YYYY-M
 })->purpose('Send tomorrow exam slot reminder SMS (DLT 1777179610498632681) to scheduled students');
 
 Schedule::command('exam:send-tomorrow-slot-sms')
-    ->dailyAt('17:01')
+    ->dailyAt('16:18')
     ->timezone('Asia/Kolkata')
     ->withoutOverlapping();
+
+
+    Schedule::call(function () {
+    \Modules\Crm\Models\CallLog::where('status', 'initiated')
+        ->where('created_at', '<', now()->subMinutes(2))
+        ->update(['status' => 'failed', 'error' => 'Agent did not answer', 'updated_at' => now()]);
+
+    \Modules\Crm\Models\CallLog::whereIn('status', ['ringing', 'answered'])
+        ->where('updated_at', '<', now()->subHours(2))
+        ->update(['status' => 'completed', 'updated_at' => now()]);
+})->name('calls:close-stale')->everyMinute()->withoutOverlapping();
