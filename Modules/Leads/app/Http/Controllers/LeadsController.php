@@ -1941,6 +1941,18 @@ class LeadsController extends Controller
 
         $date = now()->toDateString();
 
+        $rawPerCounsellor = $request->input('per_counsellor_count', 100);
+        if (is_string($rawPerCounsellor)) {
+            $rawPerCounsellor = trim($rawPerCounsellor);
+        }
+        if ($rawPerCounsellor === '' || $rawPerCounsellor === null || !ctype_digit((string) $rawPerCounsellor) || (int) $rawPerCounsellor < 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please enter a valid number of leads (minimum 1) per counsellor.',
+            ], 422);
+        }
+        $requestedPerCounsellor = (int) $rawPerCounsellor;
+
         $presentCodes = array_map(
             fn ($c) => trim((string) $c),
             (array) $request->input('present_codes', [])
@@ -1961,6 +1973,41 @@ class LeadsController extends Controller
             ->whereDate('attendance_date', $date)
             ->get()
             ->keyBy('emp_code');
+
+        // Determine newly marked present counsellors (not yet locked today)
+        $newlyPresentCodes = [];
+        foreach ($counsellors as $c) {
+            $empCode = trim((string) $c->emp_code);
+            if ($existingRows->has($empCode)) {
+                continue;
+            }
+            if (in_array($empCode, $presentCodes, true)) {
+                $newlyPresentCodes[] = $empCode;
+            }
+        }
+
+        // Compute fair-split targets: if available unallocated bulk leads < (present * requested),
+        // split available leads evenly across present counsellors (e.g. 620 / 6 => 104, 104, 103, 103, 103, 103).
+        $newlyPresentCount = count($newlyPresentCodes);
+        $unallocatedAvailable = BulkLead::unallocated()->count();
+        $totalRequested = $newlyPresentCount * $requestedPerCounsellor;
+        $wasSplitEvenly = false;
+        $perCounsellorTargets = [];
+
+        if ($newlyPresentCount > 0) {
+            if ($unallocatedAvailable >= $totalRequested) {
+                foreach ($newlyPresentCodes as $code) {
+                    $perCounsellorTargets[$code] = $requestedPerCounsellor;
+                }
+            } else {
+                $wasSplitEvenly = true;
+                $base = intdiv($unallocatedAvailable, $newlyPresentCount);
+                $remainder = $unallocatedAvailable % $newlyPresentCount;
+                foreach ($newlyPresentCodes as $idx => $code) {
+                    $perCounsellorTargets[$code] = $base + ($idx < $remainder ? 1 : 0);
+                }
+            }
+        }
 
         $userCode = Auth::user()?->usercode ?? 'SYSTEM';
         $ip = $request->ip() ?: '127.0.0.1';
@@ -1992,13 +2039,14 @@ class LeadsController extends Controller
             }
 
             $allocatedNow = 0;
-            if ($isPresent) {
+            $targetCount = $isPresent ? (int) ($perCounsellorTargets[$empCode] ?? 0) : 0;
+            if ($isPresent && $targetCount > 0) {
                 $allocRes = TelecallerService::allocateLeads([
                     'empcode' => $empCode,
                     'allot_mode' => 'custom',
-                    'allot_count' => 100,
+                    'allot_count' => $targetCount,
                     'stage_name' => 'Stage 1: Calling & Verification',
-                    'stage_remark' => "Auto-allocated 100 bulk leads on attendance ({$date})",
+                    'stage_remark' => "Auto-allocated {$targetCount} bulk leads on attendance ({$date})",
                     'log_userid' => $userCode,
                     'log_ipaddress' => $ip,
                 ], true);
@@ -2037,15 +2085,20 @@ class LeadsController extends Controller
         }
 
         $remainingUnallocated = BulkLead::unallocated()->count();
+        $summaryMessage = $wasSplitEvenly && $newlyPresentCount > 0
+            ? "Attendance marked for {$markedNowCount} counsellor(s) on {$date}: {$totalAllocatedNow} bulk leads split evenly across {$newlyPresentCount} present counsellor(s) (requested {$requestedPerCounsellor}/each, available {$unallocatedAvailable})."
+            : "Attendance marked for {$markedNowCount} counsellor(s) on {$date}: {$totalAllocatedNow} bulk leads allocated ({$requestedPerCounsellor} per present counsellor).";
 
         return response()->json([
             'success' => true,
             'date' => $date,
             'present_count' => $presentCount,
+            'requested_per_counsellor' => $requestedPerCounsellor,
+            'was_split_evenly' => $wasSplitEvenly,
             'total_allocated_now' => $totalAllocatedNow,
             'unallocated_remaining' => $remainingUnallocated,
             'details' => $details,
-            'message' => "Attendance marked for {$markedNowCount} counsellor(s) on {$date}: {$totalAllocatedNow} bulk leads allocated (100 per present counsellor).",
+            'message' => $summaryMessage,
         ]);
     }
 }

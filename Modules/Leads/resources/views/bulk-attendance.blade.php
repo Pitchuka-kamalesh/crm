@@ -193,9 +193,20 @@
                     <span class="att-kpi-lbl">Unallocated Bulk Leads</span>
                     <span class="att-kpi-val" id="kpiUnallocatedBulk" style="color: #2563eb;">{{ number_format($unallocatedBulkCount) }}</span>
                 </div>
+                @php
+                    $allMarkedToday = $counsellors->isNotEmpty() && $counsellors->every(fn ($c) => $todayAttendance->has(trim((string) $c->emp_code)));
+                @endphp
                 <div class="att-kpi-card">
                     <span class="att-kpi-lbl">Auto-Alloc / Present</span>
-                    <span class="att-kpi-val" style="color: #7f1d1d;">100</span>
+                    <input type="text"
+                           id="bulkAllocPerCounsellorInput"
+                           inputmode="numeric"
+                           pattern="[0-9]*"
+                           value="100"
+                           maxlength="6"
+                           {{ $allMarkedToday ? 'disabled' : '' }}
+                           oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateAllocButtonText();"
+                           style="width: 96px; margin-top: 2px; font-size: 1.2rem; font-weight: 800; color: #7f1d1d; border: 1.5px solid #cbd5e1; border-radius: 7px; padding: 0.2rem 0.45rem; text-align: center; background: {{ $allMarkedToday ? '#f1f5f9' : '#ffffff' }};">
                 </div>
             </div>
 
@@ -209,9 +220,6 @@
                         </span>
                     </div>
 
-                    @php
-                        $allMarkedToday = $counsellors->isNotEmpty() && $counsellors->every(fn ($c) => $todayAttendance->has(trim((string) $c->emp_code)));
-                    @endphp
                     <div style="display: flex; align-items: center; gap: 0.55rem;">
                         <button type="button" onclick="toggleAllAttendance(true)" {{ $allMarkedToday ? 'disabled' : '' }} style="height: 34px; padding: 0 0.75rem; border: 1px solid #cbd5e1; background: #ffffff; border-radius: 7px; font-size: 0.78rem; font-weight: 700; cursor: {{ $allMarkedToday ? 'not-allowed' : 'pointer' }}; opacity: {{ $allMarkedToday ? '0.6' : '1' }};">
                             Tick All
@@ -285,9 +293,32 @@
         updatePresentCount();
     }
 
+    function updateAllocButtonText() {
+        const btn = document.getElementById('btnSaveBulkAttendance');
+        const input = document.getElementById('bulkAllocPerCounsellorInput');
+        if (!btn || !input || btn.disabled) return;
+        const val = parseInt(input.value, 10);
+        const displayVal = (!isNaN(val) && val > 0) ? val : 0;
+        btn.textContent = `Mark Attendance & Allocate ${displayVal} Bulk Leads`;
+    }
+
     async function saveBulkAttendance() {
         const btn = document.getElementById('btnSaveBulkAttendance');
         const banner = document.getElementById('attAlertBanner');
+        const allocInput = document.getElementById('bulkAllocPerCounsellorInput');
+        const rawVal = allocInput ? allocInput.value.replace(/[^0-9]/g, '') : '100';
+        const perCounsellorCount = parseInt(rawVal, 10);
+
+        if (isNaN(perCounsellorCount) || perCounsellorCount < 1) {
+            banner.style.display = 'block';
+            banner.style.background = '#fef2f2';
+            banner.style.color = '#b91c1c';
+            banner.style.borderBottom = '1px solid #fecaca';
+            banner.textContent = 'Please enter a valid number of leads (minimum 1) per counsellor.';
+            if (allocInput) allocInput.focus();
+            return;
+        }
+
         const presentCodes = Array.from(document.querySelectorAll('.bulk-att-checkbox:checked')).map(cb => cb.value);
 
         btn.disabled = true;
@@ -304,6 +335,7 @@
                 },
                 body: JSON.stringify({
                     present_codes: presentCodes,
+                    per_counsellor_count: perCounsellorCount,
                 }),
             });
             const data = await res.json();
