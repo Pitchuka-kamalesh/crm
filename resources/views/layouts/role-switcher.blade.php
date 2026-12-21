@@ -30,13 +30,16 @@
         ]);
     }
 
-    $roleIcons = [
+       $roleIcons = [
         3 => '🏛️',
         2 => '👔',
         4 => '🎧',
+        8 => '📞',
         1 => '💼',
         5 => '🎓',
     ];
+
+    
     $isStudent = ($currentUser && ($currentUser->user_type == 1 || (int)$currentUser->role_id === 5 || (int)$activeRoleId === 5));
 @endphp
 

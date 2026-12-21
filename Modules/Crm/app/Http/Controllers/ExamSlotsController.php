@@ -232,9 +232,14 @@ class ExamSlotsController extends Controller
             'slot' => ['required', 'in:Slot 1,Slot 2'],
             'ph1' => ['nullable', 'regex:/^\d{10}$/'],
             'ph2' => ['nullable', 'regex:/^\d{10}$/'],
-            'ph3' => ['nullable', 'regex:/^\d{10}$/'],
+            
+          'ph3' => ['nullable', 'regex:/^\d{10}$/'],
             'ph4' => ['nullable', 'regex:/^\d{10}$/'],
+            'examcode' => ['nullable', 'string', 'max:255'],
+            'resumecode' => ['nullable', 'string', 'max:255'],
         ], [
+
+
             'ph1.regex' => 'Phone Number 1 must be a valid 10-digit number.',
             'ph2.regex' => 'Phone Number 2 must be a valid 10-digit number.',
             'ph3.regex' => 'Phone Number 3 must be a valid 10-digit number.',
@@ -291,10 +296,17 @@ class ExamSlotsController extends Controller
                 'ph2' => trim((string) ($validated['ph2'] ?? '')) ?: null,
                 'ph3' => trim((string) ($validated['ph3'] ?? '')) ?: null,
                 'ph4' => trim((string) ($validated['ph4'] ?? '')) ?: null,
-                'd1' => $d1,
+                            'd1' => $d1,
                 'd2' => $d2,
+                'examcode' => trim((string) ($validated['examcode'] ?? '')) ?: null,
+                'resumecode' => trim((string) ($validated['resumecode'] ?? '')) ?: null,
+                'loguserid' => Auth::id() ? (string) Auth::id() : null,
+                'logdatetime' => Carbon::now(),
+                'ipaddress' => $request->ip(),
             ]
         );
+
+
 
         return response()->json([
             'success' => true,
@@ -310,7 +322,232 @@ class ExamSlotsController extends Controller
                 'ph4' => $record->ph4 ?? '',
                 'd1' => $record->d1 ?? '',
                 'd2' => $record->d2 ?? '',
+
+                               'logdatetime' => $record->logdatetime?->format('Y-m-d H:i:s'),
+                'ipaddress' => $record->ipaddress,
             ],
         ]);
+    }
+
+    public function sendTomorrowSms(Request $request): JsonResponse
+    {
+        $res = self::dispatchExamSlotReminderSms(
+            targetDate: null,
+            dryRun: false,
+            force: (bool) $request->boolean('force')
+        );
+
+        return response()->json([
+            'success' => $res['failed'] === 0,
+            'message' => $res['message'],
+            'target_date' => $res['target_date'],
+            'sent' => $res['sent'],
+            'skipped' => $res['skipped'],
+            'failed' => $res['failed'],
+        ]);
+    }
+
+    public static function dispatchExamSlotReminderSms(?string $targetDate = null, bool $dryRun = false, bool $force = false): array
+    {
+        $tz = 'Asia/Kolkata';
+        $isTomorrowDefault = ($targetDate === null || trim($targetDate) === '');
+        $resolvedDate = $isTomorrowDefault
+            ? Carbon::tomorrow($tz)->format('Y-m-d')
+            : Carbon::parse($targetDate, $tz)->format('Y-m-d');
+
+        $logs = [];
+        $previews = [];
+        $sent = 0;
+        $skipped = 0;
+        $failed = 0;
+
+        if ($isTomorrowDefault) {
+            $viewRows = DB::table('crm.vw_tomorrow_exam_slot_sms')->get();
+        } else {
+            $baseHt = (int) (DB::table('master.exam_sms_logs')
+                ->whereRaw("hall_ticket_no ~ '^[0-9]+$'")
+                ->selectRaw('COALESCE(MAX(hall_ticket_no::bigint), 200000) as max_ht')
+                ->value('max_ht') ?? 200000);
+
+            $slotRows = EmpExamSlot::whereDate('date', $resolvedDate)->get()->keyBy('slot');
+            $schedules = ExamSchedule::with('student')
+                ->whereDate('examdate', $resolvedDate)
+                ->orderBy('applino')
+                ->get();
+
+            $viewRows = collect();
+            foreach ($schedules as $idx => $schedule) {
+                $slotUpper = strtoupper((string) $schedule->exam_slot);
+                $slotKey = (str_contains($slotUpper, 'SLOT 1') || str_contains($slotUpper, 'S1') || str_contains($slotUpper, '11'))
+                    ? 'Slot 1'
+                    : ((str_contains($slotUpper, 'SLOT 2') || str_contains($slotUpper, 'S2') || str_contains($slotUpper, '2:00') || str_contains($slotUpper, '2 PM'))
+                        ? 'Slot 2'
+                        : trim((string) $schedule->exam_slot));
+
+                $slotInfo = $slotRows->get($slotKey);
+                $contactPhones = $slotInfo ? implode(', ', array_filter([
+                    trim((string) ($slotInfo->ph1 ?? '')),
+                    trim((string) ($slotInfo->ph2 ?? '')),
+                    trim((string) ($slotInfo->ph3 ?? '')),
+                    trim((string) ($slotInfo->ph4 ?? '')),
+                ], fn ($p) => $p !== '')) : '';
+
+                $viewRows->push((object) [
+                    'applino' => $schedule->applino,
+                    'crmid' => trim((string) ($schedule->crmid ?: ($schedule->student?->crmid ?? ''))),
+                    'hall_ticket_no' => (string) ($baseHt + $idx + 1),
+                    'student_name' => trim((string) ($schedule->student?->name ?? '')) ?: 'Student',
+                    'student_phone' => trim((string) ($schedule->phoneno ?: ($schedule->student?->phoneno ?? ''))),
+                    'examdate' => $resolvedDate,
+                    'exam_slot' => $slotKey,
+                    'ph1' => trim((string) ($slotInfo->ph1 ?? '')),
+                    'ph2' => trim((string) ($slotInfo->ph2 ?? '')),
+                    'ph3' => trim((string) ($slotInfo->ph3 ?? '')),
+                    'ph4' => trim((string) ($slotInfo->ph4 ?? '')),
+                    'contact_phones' => $contactPhones,
+                    'examcode' => trim((string) ($slotInfo->examcode ?? '')),
+                    'resumecode' => trim((string) ($slotInfo->resumecode ?? '')),
+                    'valid_for' => trim((string) ($slotInfo->d1 ?? ''))
+                        ?: (Carbon::parse($resolvedDate)->format('d-m-Y') . ($slotKey === 'Slot 1' ? ' between 11AM and 1 PM' : ' between 2:00PM and 4:00 PM')),
+                ]);
+            }
+        }
+
+        if ($viewRows->isEmpty()) {
+            $msg = "No student exam schedules found for {$resolvedDate}.";
+            $logs[] = ['level' => 'comment', 'text' => $msg];
+            return [
+                'target_date' => $resolvedDate,
+                'sent' => 0,
+                'skipped' => 0,
+                'failed' => 0,
+                'logs' => $logs,
+                'previews' => $previews,
+                'message' => $msg,
+            ];
+        }
+
+        $smsService = app(\Modules\Sms\Services\SmsService::class);
+        $templateId = config('services.jiocx_sms.template_exam_slot');
+
+        foreach ($viewRows as $row) {
+            $applino = trim((string) ($row->applino ?? ''));
+            $slotKey = trim((string) ($row->exam_slot ?? ''));
+            $topPhones = implode(', ', array_filter([
+                trim((string) ($row->ph1 ?? '')),
+                trim((string) ($row->ph2 ?? '')),
+            ], fn ($p) => $p !== ''));
+            $bottomPhones = implode(', ', array_filter([
+                trim((string) ($row->ph3 ?? '')),
+                trim((string) ($row->ph4 ?? '')),
+            ], fn ($p) => $p !== ''));
+            $contactPhones = $topPhones !== '' ? $topPhones : $bottomPhones;
+            $branchPhones = $bottomPhones !== '' ? $bottomPhones : $contactPhones;
+            $examCode = trim((string) ($row->examcode ?? ''));
+            $resumeCode = trim((string) ($row->resumecode ?? ''));
+            $validFor = trim((string) ($row->valid_for ?? ''));
+            $studentPhone = trim((string) ($row->student_phone ?? ''));
+            $studentName = trim((string) ($row->student_name ?? '')) ?: 'Student';
+            $hallTicketNo = trim((string) ($row->hall_ticket_no ?? ''));
+
+            if ($contactPhones === '' || $examCode === '' || $resumeCode === '') {
+                $logs[] = ['level' => 'warn', 'text' => "Skipping applino {$applino} ({$slotKey}): missing contact phone(s), examcode, or resumecode in crm.emp_exam_slots."];
+                $skipped++;
+                continue;
+            }
+
+            if ($studentPhone === '') {
+                $logs[] = ['level' => 'warn', 'text' => "Skipping applino {$applino}: student phone number is empty."];
+                $skipped++;
+                continue;
+            }
+
+            $cleanPhone = substr(preg_replace('/[^0-9]/', '', $studentPhone), -10);
+            if (!$force && $cleanPhone !== '') {
+                $alreadySent = DB::table('master.exam_sms_logs')
+                    ->where('smstophone', $cleanPhone)
+                    ->whereDate('examdate', $resolvedDate)
+                    ->where('status', 'SUBMITTED')
+                    ->exists();
+                if ($alreadySent) {
+                    $logs[] = ['level' => 'comment', 'text' => "Already sent to {$cleanPhone} for {$resolvedDate} (applino {$applino}); skipping."];
+                    $skipped++;
+                    continue;
+                }
+            }
+
+            $smsText = $smsService->buildExamSlotReminderBody(
+                studentName: $studentName,
+                hallTicketNo: $hallTicketNo,
+                examCode: $examCode,
+                resumeCode: $resumeCode,
+                contactPhones: $contactPhones,
+                validFor: $validFor,
+                branchContactPhones: $branchPhones,
+            );
+
+            if ($dryRun) {
+                $previews[] = "---- DRY RUN TO {$cleanPhone} ({$slotKey} | HT: {$hallTicketNo}) ----\n{$smsText}\n";
+                $sent++;
+                continue;
+            }
+
+            $res = $smsService->sendExamSlotReminderSms(
+                phone: $studentPhone,
+                studentName: $studentName,
+                hallTicketNo: $hallTicketNo,
+                examCode: $examCode,
+                resumeCode: $resumeCode,
+                contactPhones: $contactPhones,
+                validFor: $validFor,
+                registerNo: $applino,
+                branchContactPhones: $branchPhones,
+            );
+
+            try {
+                DB::table('master.exam_sms_logs')->insert([
+                    'applino' => $applino,
+                    'crmid' => $row->crmid ?? null,
+                    'hall_ticket_no' => $hallTicketNo,
+                    'student_name' => $studentName,
+                    'smstophone' => $cleanPhone,
+                    'examdate' => $resolvedDate,
+                    'exam_slot' => $slotKey,
+                    'examcode' => $examCode,
+                    'resumecode' => $resumeCode,
+                    'contact_phones' => $contactPhones . ($branchPhones !== $contactPhones ? " | {$branchPhones}" : ''),
+                    'valid_for' => $validFor,
+                    'popup_hint' => 'settings)',
+                    'dlt_template_id' => $templateId,
+                    'smstext' => $smsText,
+                    'status' => (string) ($res['status'] ?? 'UNKNOWN'),
+                    'jiotraceid' => (string) ($res['trace_id'] ?? ''),
+                    'response_payload' => json_encode($res['data'] ?? []),
+                    'ipaddr' => request()?->ip() ?? '127.0.0.1',
+                    'sent_at' => Carbon::now($tz),
+                ]);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Failed inserting into master.exam_sms_logs: ' . $e->getMessage());
+            }
+
+            if (!empty($res['success'])) {
+                $logs[] = ['level' => 'info', 'text' => "Sent {$slotKey} SMS to {$cleanPhone} (applino {$applino}, HT {$hallTicketNo})."];
+                $sent++;
+            } else {
+                $logs[] = ['level' => 'error', 'text' => "Failed {$slotKey} SMS to {$cleanPhone} (applino {$applino}): " . json_encode($res['data'] ?? $res['status'])];
+                $failed++;
+            }
+        }
+
+        $summary = "Exam SMS ({$resolvedDate}): Sent {$sent}, Skipped {$skipped}, Failed {$failed}.";
+        return [
+            'target_date' => $resolvedDate,
+            'sent' => $sent,
+            'skipped' => $skipped,
+            'failed' => $failed,
+            'logs' => $logs,
+            'previews' => $previews,
+            'message' => $summary,
+        ];
     }
 }

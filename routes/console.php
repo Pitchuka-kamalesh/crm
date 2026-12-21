@@ -62,3 +62,35 @@ Schedule::command('leads:auto-allocate --count=100 --wait-minutes=120')
     // Lock expires after 10 min (default is 24 h, so one crashed run blocked a whole day).
     ->withoutOverlapping(10)
     ->appendOutputTo(storage_path('logs/leads-auto-allocate.log'));
+
+    Artisan::command('exam:send-tomorrow-slot-sms {--date= : Target exam date YYYY-MM-DD (defaults to tomorrow)} {--dry-run : Preview SMS messages without sending} {--force : Re-send even if already sent today}', function () {
+    $dateOpt = trim((string) $this->option('date'));
+    $dryRun = (bool) $this->option('dry-run');
+    $force = (bool) $this->option('force');
+
+    $this->info('Checking exam slot SMS reminders' . ($dateOpt !== '' ? " for {$dateOpt}" : ' for tomorrow') . ($dryRun ? ' [DRY RUN]' : '') . '...');
+
+    $res = \Modules\Crm\Http\Controllers\ExamSlotsController::dispatchExamSlotReminderSms(
+        targetDate: $dateOpt !== '' ? $dateOpt : null,
+        dryRun: $dryRun,
+        force: $force,
+    );
+
+    foreach ($res['logs'] as $log) {
+        $level = $log['level'];
+        $this->{$level}($log['text']);
+    }
+    foreach ($res['previews'] as $preview) {
+        $this->line($preview);
+    }
+
+    $this->info($res['message']);
+    return 0;
+})->purpose('Send tomorrow exam slot reminder SMS to scheduled students');
+
+Schedule::command('exam:send-tomorrow-slot-sms')
+    ->dailyAt('17:01')
+    ->timezone('Asia/Kolkata')
+    ->withoutOverlapping();
+
+    

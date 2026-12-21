@@ -55,7 +55,16 @@ Route::middleware(['auth', 'role:2,3,6'])->group(function () {
     
 });
 
+// VSAT Upload Data (/exam/vsat-uploaddata)
+Route::middleware(['auth', 'role:2,3,4,6'])->group(function () {
+    Route::get('/exam/vsat-uploaddata', [ExamController::class, 'vsatUploadData'])->name('exam.vsatuploaddata');
+    Route::get('/exam/vsat-uploaddata/export', [ExamController::class, 'exportVsatUploadData'])->name('exam.vsatuploaddata.export');
+});
+
 // TotalDetails Directory & Comprehensive Excel Export (menu: EXAM00004)
+
+
+
 Route::middleware(['auth', 'role:1,2,3,4,6,7'])->group(function () {
     Route::get('/exam/TotalDetails', [ExamController::class, 'totalDetails'])->name('exam.totaldetails');
     Route::get('/exam/totaldetails', [ExamController::class, 'totalDetails']);

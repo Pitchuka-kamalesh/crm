@@ -405,12 +405,16 @@
                 <div class="calendar-toolbar">
                     <h2 class="calendar-title">{{ $currentMonth->format('F Y') }}</h2>
 
-                    <div class="calendar-nav">
+                    
+                      <div class="calendar-nav">
+                        <button type="button" id="btnSendTomorrowSms" onclick="sendTomorrowSlotSms()" class="cal-btn" style="background: #7f1d1d; color: #ffffff; border-color: #7f1d1d;" title="Send Exam Slot Reminder SMS to all students scheduled for tomorrow">
+                            &#128233; Send Tomorrow SMS
+                        </button>
                         <a href="{{ route('exam.empslots', ['month' => $prevMonth]) }}" class="cal-btn">&larr; Prev</a>
-                        
-                        
                         <a href="{{ route('exam.empslots', ['month' => now()->format('Y-m')]) }}" class="cal-btn cal-btn-primary">Today</a>
                         <a href="{{ route('exam.empslots', ['month' => $nextMonth]) }}" class="cal-btn">Next &rarr;</a>
+
+
 
                         <form method="GET" action="{{ route('exam.empslots') }}" style="display: inline-flex; align-items: center; gap: 0.35rem; margin-left: 0.25rem;">
                             <input type="month" name="month" value="{{ $currentMonth->format('Y-m') }}" class="cal-month-input" onchange="this.form.submit()">
@@ -530,8 +534,20 @@
                 &#128274; Filled &amp; Locked
             </div>
 
+                     <div class="slot-input-group">
+                <label class="slot-input-label" for="slotExamCode">Exam Code</label>
+                <input type="text" id="slotExamCode" class="slot-input" maxlength="255" placeholder="Enter Exam Code">
+            </div>
+            <div class="slot-input-group" style="margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid #e2e8f0;">
+                <label class="slot-input-label" for="slotResumeCode">Resume Code</label>
+                <input type="text" id="slotResumeCode" class="slot-input" maxlength="255" placeholder="Enter Resume Code">
+            </div>
+
             <div class="slot-input-group">
                 <label class="slot-input-label" for="slotPh1">Phone Number 1</label>
+
+
+               
                 <input type="tel" id="slotPh1" class="slot-input" maxlength="10" inputmode="numeric" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)" placeholder="Enter 10-digit Phone 1">
             </div>
             <div class="slot-input-group">
@@ -735,12 +751,43 @@
                 statusEl.style.color = '#dc2626';
                 statusEl.textContent = data.message || 'Failed to save.';
             }
-        } catch (err) {
+             } catch (err) {
             statusEl.style.color = '#dc2626';
             statusEl.textContent = 'Network error while saving.';
         } finally {
             btn.disabled = false;
             btn.textContent = 'Save';
+        }
+    }
+
+    async function sendTomorrowSlotSms() {
+        const btn = document.getElementById('btnSendTomorrowSms');
+        if (!btn) return;
+        if (!confirm("Send Exam Slot Reminder SMS to all students scheduled for tomorrow's exam?")) {
+            return;
+        }
+
+        const originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.textContent = 'Sending SMS...';
+
+        try {
+            const res = await fetch('{{ route("exam.empslots.sendSms") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                },
+                body: JSON.stringify({}),
+            });
+            const data = await res.json();
+            alert(data.message || (res.ok ? 'Completed.' : 'Failed to send SMS.'));
+        } catch (err) {
+            alert('Network error while sending tomorrow exam SMS.');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
         }
     }
 </script>

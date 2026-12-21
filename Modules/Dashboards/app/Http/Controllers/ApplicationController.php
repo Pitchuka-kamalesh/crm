@@ -354,9 +354,15 @@ class ApplicationController extends Controller
             'father_name' => $parentName ?: '-',
             'parent_phone' => $parentPhone ?: '-',
             'father_phone' => $parentPhone ?: '-',
-            'mother_name' => $motherName ?: '-',
+            
+            
+                   'mother_name' => $motherName ?: '-',
             'refer_by' => $refer_by?:'-',
+            'emp_code' => trim((string) ($crmStudent?->empcode ?? '')),
+            'counsellor_code' => trim((string) ($personalInfo?->referedempcode ?? '')),
             'email' => filter_var((string) ($crmStudent?->emailid ?? ''), FILTER_VALIDATE_EMAIL)
+
+
                 ? $crmStudent->emailid
                 : ($user?->personalmail ?: ($user?->email ?: '-')),
             'phone' => $phone ?: '-',

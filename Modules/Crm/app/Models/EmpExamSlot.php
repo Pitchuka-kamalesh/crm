@@ -10,15 +10,8 @@ class EmpExamSlot extends Model
     protected $primaryKey = 'sno';
     public $timestamps = false;
 
-    protected $fillable = [
-        'date',
-        'slot',
-        'ph1',
-        'ph2',
-        'ph3',
-        'ph4',
-        'ph5',
-        'd1',
-        'd2',
+     protected $fillable = [
+        'date', 'slot', 'ph1', 'ph2', 'ph3', 'ph4', 'ph5', 'd1', 'd2',
+        'examcode', 'resumecode', 'loguserid', 'logdatetime', 'ipaddress',
     ];
 }

@@ -456,18 +456,29 @@
                                                      <tr>
                                 <th class="text-left ld-sticky-sno">S.No</th>
                                 <th class="text-left ld-sticky-name">Counsellor Name</th>
+                               
+                            
                                 <th class="text-left">Emp Code</th>
+                                <th>Leads <br> Allocated</th>
+                                @foreach([
+                                    ['Registration', 'details'],
+                                    ['Personal', 'details'],
+                                    ['Acadamic', 'details'],
+                                    ['Documention', 'details'],
+                                    ['Fee', 'details'],
+                                    ['Exam Slot', 'details'],
+                                ] as [$stageTop, $stageBottom])
+                                    <th>
+                                        <div>{{ $stageTop }} <br> {{ $stageBottom }}</div>
+                                        <div style="font-size: 0.72rem; margin-top: 2px; font-weight: 600; letter-spacing: 0.05em;">&#9989; | &#9203;</div>
+                                    </th>
+                                @endforeach
+                                <th>Coupons <br>Used</th>
                                 <th class="text-left">Allocated Time</th>
-                                <th>Leads Allocated</th>
-                                <th>Registration</th>
-                                <th>Pers</th>
-                                <th>Acad</th>
-
-                                <th>Docs</th>
-                                <th>Fee</th>
-                                <th>Exam Slot</th>
-                                <th>Coupons Used</th>
                             </tr>
+
+
+
                         </thead>
                         
                         
@@ -488,16 +499,17 @@
                                 <tr>
                                     <td class="ld-sticky-sno">{{ $index + 1 }}</td>
                                     <td class="ld-sticky-name" style="font-weight: 700; color: #0f172a;">{{ $row['full_name'] }}</td>
-                                    <td>
+                                   
+                                                           <td>
                                         <button type="button" class="ld-drill-btn"
                                             onclick="openDrilldown('{{ e($row['emp_code']) }}', '{{ e($row['full_name']) }}', 'allocated', 'All Allocated Leads', 'completed')">
                                             <span class="ld-emp-badge">{{ $row['emp_code'] }}</span>
                                         </button>
                                     </td>
-                                    <td style="font-family: 'JetBrains Mono', monospace; color: #334155; font-size: 0.78rem;">
-                                        {{ $row['latest_allocated_at'] ?? '-' }}
-                                    </td>
                                     <td class="num">
+
+
+
                                         <button type="button" class="ld-drill-btn"
                                             onclick="openDrilldown('{{ e($row['emp_code']) }}', '{{ e($row['full_name']) }}', 'allocated', 'Leads Allocated', 'completed')">
                                             <span class="ld-pill {{ $pill($row['leads_allocated'], 'ld-pill-alloc') }}">{{ number_format($row['leads_allocated']) }}</span>
@@ -518,13 +530,21 @@
                                             </div>
                                         </td>
                                     @endforeach
+                                 
+
                                     <td class="num">
                                         <button type="button" class="ld-drill-btn"
                                             onclick="openDrilldown('{{ e($row['emp_code']) }}', '{{ e($row['full_name']) }}', 'coupons_used', 'Coupons Used', 'completed')">
                                             <span class="ld-pill {{ $pill($row['coupons_used'], 'ld-pill-coupon') }}">{{ number_format($row['coupons_used']) }}</span>
                                         </button>
                                     </td>
+                                    <td style="font-family: 'JetBrains Mono', monospace; color: #334155; font-size: 0.78rem;">
+                                        {{ $row['latest_allocated_at'] ?? '-' }}
+                                    </td>
                                 </tr>
+
+
+
                             @empty
                                 <tr>
                                     <td colspan="12" style="text-align: center; padding: 2rem; color: #64748b; font-weight: 600;">
@@ -541,10 +561,11 @@
 
                         </tbody>
                         @if(!empty($counsellors))
-                                                      <tfoot>
-                                <tr>
+                                 <tfoot>
+                               
+                               
+                                                              <tr>
                                     <td colspan="2" class="ld-sticky-total">TOTAL ({{ number_format($totals['counsellors']) }} Counsellors)</td>
-                                    <td></td>
                                     <td></td>
                                     <td>{{ number_format($totals['leads_allocated']) }}</td>
                                     <td>{{ number_format($totals['registration']) }} | {{ number_format($totals['registration_contacted'] ?? 0) }}</td>
@@ -554,7 +575,11 @@
                                     <td>{{ number_format($totals['fee']) }} | {{ number_format($totals['fee_contacted'] ?? 0) }}</td>
                                     <td>{{ number_format($totals['exam_slot']) }} | {{ number_format($totals['exam_slot_contacted'] ?? 0) }}</td>
                                     <td>{{ number_format($totals['coupons_used']) }}</td>
+                                    <td></td>
                                 </tr>
+                   
+
+
                             </tfoot>
                         @endif
 

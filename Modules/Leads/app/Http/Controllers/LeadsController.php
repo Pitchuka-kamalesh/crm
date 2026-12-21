@@ -1808,4 +1808,178 @@ class LeadsController extends Controller
     }
 
     public function destroy($id) { return response()->json(['success' => true]); }
-}
+
+
+        public function saveBulkAttendance(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $this->ensureBulkAttendanceTable();
+        BulkLead::ensureTableExists();
+
+        $date = now()->toDateString();
+
+        $rawPerCounsellor = $request->input('per_counsellor_count', 100);
+        if (is_string($rawPerCounsellor)) {
+            $rawPerCounsellor = trim($rawPerCounsellor);
+        }
+        if ($rawPerCounsellor === '' || $rawPerCounsellor === null || !ctype_digit((string) $rawPerCounsellor) || (int) $rawPerCounsellor < 1 || (int) $rawPerCounsellor > 1000) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please enter a valid number of leads (1 to 1000) per counsellor.',
+            ], 422);
+        }
+        $requestedPerCounsellor = (int) $rawPerCounsellor;
+
+        $presentCodes = array_map(
+            fn ($c) => trim((string) $c),
+            (array) $request->input('present_codes', [])
+        );
+
+        $counsellors = TelecallerService::getTelecallers(true)
+            ->sortBy('emp_code', SORT_NATURAL)
+            ->values();
+
+        if ($counsellors->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No active Bulk Counsellors (Role 8) found.',
+            ], 422);
+        }
+
+        $existingRows = DB::table('crm.bulk_counsellor_attendance')
+            ->whereDate('attendance_date', $date)
+            ->get()
+            ->keyBy('emp_code');
+
+        // Determine newly marked present counsellors (not yet locked today)
+        $newlyPresentCodes = [];
+        foreach ($counsellors as $c) {
+            $empCode = trim((string) $c->emp_code);
+            if ($existingRows->has($empCode)) {
+                continue;
+            }
+            if (in_array($empCode, $presentCodes, true)) {
+                $newlyPresentCodes[] = $empCode;
+            }
+        }
+
+        // Compute fair-split targets: if available unallocated bulk leads < (present * requested),
+        // split available leads evenly across present counsellors (e.g. 620 / 6 => 104, 104, 103, 103, 103, 103).
+        $newlyPresentCount = count($newlyPresentCodes);
+        $unallocatedAvailable = BulkLead::unallocated()->count();
+        $totalRequested = $newlyPresentCount * $requestedPerCounsellor;
+        $wasSplitEvenly = false;
+        $perCounsellorTargets = [];
+
+        if ($newlyPresentCount > 0) {
+            if ($unallocatedAvailable >= $totalRequested) {
+                foreach ($newlyPresentCodes as $code) {
+                    $perCounsellorTargets[$code] = $requestedPerCounsellor;
+                }
+            } else {
+                $wasSplitEvenly = true;
+                $base = intdiv($unallocatedAvailable, $newlyPresentCount);
+                $remainder = $unallocatedAvailable % $newlyPresentCount;
+                foreach ($newlyPresentCodes as $idx => $code) {
+                    $perCounsellorTargets[$code] = $base + ($idx < $remainder ? 1 : 0);
+                }
+            }
+        }
+
+        $userCode = Auth::user()?->usercode ?? 'SYSTEM';
+        $ip = $request->ip() ?: '127.0.0.1';
+        $now = now();
+
+        $presentCount = 0;
+        $totalAllocatedNow = 0;
+        $markedNowCount = 0;
+        $skippedLockedCount = 0;
+        $details = [];
+
+        foreach ($counsellors as $c) {
+            $empCode = trim((string) $c->emp_code);
+            $empName = trim((string) ($c->full_name ?? $empCode));
+
+            // DEO can only mark a person once per day
+            if ($existingRows->has($empCode)) {
+                $existing = $existingRows->get($empCode);
+                if (!empty($existing->is_present)) {
+                    $presentCount++;
+                }
+                $skippedLockedCount++;
+                continue;
+            }
+
+            $isPresent = in_array($empCode, $presentCodes, true);
+            if ($isPresent) {
+                $presentCount++;
+            }
+
+            $allocatedNow = 0;
+            $targetCount = $isPresent ? (int) ($perCounsellorTargets[$empCode] ?? 0) : 0;
+            if ($isPresent && $targetCount > 0) {
+                $allocRes = TelecallerService::allocateLeads([
+                    'empcode' => $empCode,
+                    'allot_mode' => 'custom',
+                    'allot_count' => $targetCount,
+                    'stage_name' => 'Stage 1: Calling & Verification',
+                    'stage_remark' => "Auto-allocated {$targetCount} bulk leads on attendance ({$date})",
+                    'log_userid' => $userCode,
+                    'log_ipaddress' => $ip,
+                ], true);
+
+                if (!empty($allocRes['success'])) {
+                    $allocatedNow = (int) ($allocRes['count'] ?? 0);
+                    $totalAllocatedNow += $allocatedNow;
+                }
+            }
+
+            DB::table('crm.bulk_counsellor_attendance')->insert([
+                'attendance_date' => $date,
+                'emp_code' => $empCode,
+                'emp_name' => $empName,
+                'is_present' => $isPresent,
+                'leads_allocated_count' => $allocatedNow,
+                'marked_by' => $userCode,
+                'marked_ip' => $ip,
+                'marked_at' => $now,
+            ]);
+            $markedNowCount++;
+
+            $details[] = [
+                'emp_code' => $empCode,
+                'is_present' => $isPresent,
+                'allocated_now' => $allocatedNow,
+                'leads_allocated_count' => $allocatedNow,
+            ];
+        }
+
+        if ($markedNowCount === 0 && $skippedLockedCount > 0) {
+            return response()->json([
+                'success' => false,
+                'message' => "Attendance for today ({$date}) is already marked and locked for all counsellors.",
+            ], 422);
+        }
+
+        $remainingUnallocated = BulkLead::unallocated()->count();
+        $summaryMessage = $wasSplitEvenly && $newlyPresentCount > 0
+            ? "Attendance marked for {$markedNowCount} counsellor(s) on {$date}: {$totalAllocatedNow} bulk leads split evenly across {$newlyPresentCount} present counsellor(s) (requested {$requestedPerCounsellor}/each, available {$unallocatedAvailable})."
+            : "Attendance marked for {$markedNowCount} counsellor(s) on {$date}: {$totalAllocatedNow} bulk leads allocated ({$requestedPerCounsellor} per present counsellor).";
+
+        return response()->json([
+            'success' => true,
+            'date' => $date,
+            'present_count' => $presentCount,
+            'requested_per_counsellor' => $requestedPerCounsellor,
+            'was_split_evenly' => $wasSplitEvenly,
+            'total_allocated_now' => $totalAllocatedNow,
+            'unallocated_remaining' => $remainingUnallocated,
+            'details' => $details,
+            'message' => $summaryMessage,
+        ]);
+    }
+
+    
+
+    }
+
+

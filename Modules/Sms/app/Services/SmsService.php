@@ -173,7 +173,8 @@ class SmsService
              . "your application number: {$applicationNo}, this your for future process identical number.\n"
              . "-- Vignan University.";
 
-        return $this->send(
+               
+     return $this->send(
             to: $phone,
             body: $msg,
             templateId: $templateId,
@@ -181,6 +182,71 @@ class SmsService
             registerNo: $applicationNo
         );
     }
+
+    public function buildExamSlotReminderBody(
+        string $studentName,
+        string $hallTicketNo,
+        string $examCode,
+        string $resumeCode,
+        string $contactPhones,
+        string $validFor,
+        string $popupHint = 'settings)',
+        ?string $branchContactPhones = null
+    ): string {
+        $bottomPhones = ($branchContactPhones !== null && trim($branchContactPhones) !== '')
+            ? trim($branchContactPhones)
+            : $contactPhones;
+
+        return "Dear Mr./Ms. {$studentName},\n"
+             . "Hall Ticket Number: {$hallTicketNo}, and \n"
+             . "Exam code is: {$examCode}, \n"
+             . "Resume code: {$resumeCode},\n"
+             . "Please click the below link for the 2026: https://vsat.vumoodle.in/center/\n"
+             . "In case of any help required please contact: {$contactPhones} .\n"
+             . "Follow the steps:\n"
+             . "1) The above given link is valid for {$validFor} only.\n"
+             . "2) Go to register for exam, Enter your hall ticket no, check all the data along with branch and then click register, if any problem with branch please contact {$bottomPhones}.\n"
+             . "3) Go to start exam, Enter your hall ticket no and enter exam code and click start exam (Allow pop up option in browser {$popupHint}.\n"
+             . "4) In case of any issue occurred, while writing the exam, go to resume exam tab. Enter your hall ticket no and enter resume code and click resume exam.\n"
+             . "5) Do Not switch the browser tabs while writing the exam.\n"
+             . "--VFSTR";
+    }
+
+    public function sendExamSlotReminderSms(
+        string $phone,
+        string $studentName,
+        string $hallTicketNo,
+        string $examCode,
+        string $resumeCode,
+        string $contactPhones,
+        string $validFor,
+        ?string $registerNo = null,
+        string $popupHint = 'settings)',
+        ?string $branchContactPhones = null
+    ): array {
+        $templateId = config('services.jiocx_sms.template_exam_slot');
+        $msg = $this->buildExamSlotReminderBody(
+            studentName: $studentName,
+            hallTicketNo: $hallTicketNo,
+            examCode: $examCode,
+            resumeCode: $resumeCode,
+            contactPhones: $contactPhones,
+            validFor: $validFor,
+            popupHint: $popupHint,
+            branchContactPhones: $branchContactPhones,
+        );
+
+        return $this->send(
+            to: $phone,
+            body: $msg,
+            templateId: $templateId,
+            user: $studentName,
+            registerNo: $registerNo ?? $hallTicketNo
+        );
+    }
+    
+
+
 
     /**
      * Send account credentials using the approved Vignan DLT template.

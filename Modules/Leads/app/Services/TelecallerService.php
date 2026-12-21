@@ -699,8 +699,7 @@ class TelecallerService
         $limit = count($plan);
         $now = now();
 
-        $sql = "
-            WITH plan AS (
+        $sql = "WITH plan AS (
                 SELECT p.empcode, p.ord
                 FROM json_array_elements_text(CAST(:plan AS json)) WITH ORDINALITY AS p(empcode, ord)
             ),
