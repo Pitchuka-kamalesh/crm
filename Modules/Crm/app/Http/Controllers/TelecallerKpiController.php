@@ -7,6 +7,7 @@ use Modules\Auth\Models\Employee;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\MenuAccessRole;
 use Modules\Auth\Services\RoleService;
+use Modules\Leads\Models\BulkLead;
 use Modules\Leads\Models\TelecallerLead;
 use Modules\Leads\Models\TelecallerLeadTask;
 use Illuminate\Http\Request;
@@ -25,7 +26,8 @@ class TelecallerKpiController extends Controller
         $roleId = $user ? $user->getActiveRoleId() : RoleService::defaultStaffRoleId();
         $roleName = $user ? $user->role_label : 'CRM Official';
         $activeTab = 'telecallerkpi';
-        $isTelecaller = RoleService::isTelecaller($roleId);
+        $isTelecaller = RoleService::isTelecaller($roleId) || RoleService::isBulkCounsellor($roleId);
+        $isBulkCounsellor = RoleService::isBulkCounsellor($roleId);
         $userEmpCode = (string)($user?->usercode ?? '');
 
         // Role-based assigned menus for sidebar
@@ -68,29 +70,50 @@ class TelecallerKpiController extends Controller
         }
 
         // 2. Pre-fetch aggregations grouped by empcode
-        $leadCountsByEmp = TelecallerLead::select('empcode', DB::raw('count(*) as cnt'))
+        $bulkPhonesForEmp = $isBulkCounsellor
+            ? BulkLead::where('empcode', $userEmpCode)
+                ->pluck('phoneno')
+                ->map(fn ($p) => (string) $p)
+                ->all()
+            : null;
+
+        if ($isBulkCounsellor) {
+            $leadCountsByEmp = BulkLead::select('empcode')
+                ->selectRaw('count(*) as cnt')
+                ->where('empcode', $userEmpCode)
+                ->groupBy('empcode')
+                ->pluck('cnt', 'empcode');
+        } else {
+            $leadCountsByEmp = TelecallerLead::select('empcode')
+                ->selectRaw('count(*) as cnt')
+                ->when($isTelecaller, fn($q) => $q->where('empcode', $userEmpCode))
+                ->groupBy('empcode')
+                ->pluck('cnt', 'empcode');
+        }
+
+        $taskCountsByEmp = TelecallerLeadTask::select('empcode')
+            ->selectRaw('count(*) as cnt')
             ->when($isTelecaller, fn($q) => $q->where('empcode', $userEmpCode))
+            ->when($isBulkCounsellor, fn($q) => $q->whereIn('phoneno', $bulkPhonesForEmp ?: ['__NONE__']))
             ->groupBy('empcode')
             ->pluck('cnt', 'empcode');
 
-        $taskCountsByEmp = TelecallerLeadTask::select('empcode', DB::raw('count(*) as cnt'))
+        $contactedByEmp = TelecallerLeadTask::select('empcode')
+            ->selectRaw('count(DISTINCT phoneno) as cnt')
             ->when($isTelecaller, fn($q) => $q->where('empcode', $userEmpCode))
-            ->groupBy('empcode')
-            ->pluck('cnt', 'empcode');
-
-        $contactedByEmp = TelecallerLeadTask::select('empcode', DB::raw('count(DISTINCT phoneno) as cnt'))
-            ->when($isTelecaller, fn($q) => $q->where('empcode', $userEmpCode))
+            ->when($isBulkCounsellor, fn($q) => $q->whereIn('phoneno', $bulkPhonesForEmp ?: ['__NONE__']))
             ->whereNotNull('phoneno')
             ->groupBy('empcode')
             ->pluck('cnt', 'empcode');
 
         // Task stages grouped by empcode
-        $stagesRaw = DB::table('crm.telecaller_leads_tasks')
-            ->select('empcode', 'stage_name', DB::raw('count(*) as count'))
+        $stagesRaw = TelecallerLeadTask::select('empcode', 'stage_name')
+            ->selectRaw('count(*) as count')
             ->when($isTelecaller, fn($q) => $q->where('empcode', $userEmpCode))
+            ->when($isBulkCounsellor, fn($q) => $q->whereIn('phoneno', $bulkPhonesForEmp ?: ['__NONE__']))
             ->whereNotNull('stage_name')
             ->groupBy('empcode', 'stage_name')
-            ->orderBy('count', 'desc')
+            ->orderByDesc('count')
             ->get()
             ->groupBy('empcode');
 
@@ -118,9 +141,15 @@ class TelecallerKpiController extends Controller
         $regPaidApplis = $regPaidRecords->pluck('applinano')->filter()->map(fn($a) => (string)$a)->unique();
 
         // Calculate completed vs incompleted leads strictly based on payment completion
-        $allAllocLeads = TelecallerLead::when($isTelecaller, fn($q) => $q->where('empcode', $userEmpCode))
-            ->select('empcode', 'phoneno', 'applino')
-            ->get();
+        if ($isBulkCounsellor) {
+            $allAllocLeads = BulkLead::where('empcode', $userEmpCode)
+                ->select(['empcode', 'phoneno', 'applino'])
+                ->get();
+        } else {
+            $allAllocLeads = TelecallerLead::when($isTelecaller, fn($q) => $q->where('empcode', $userEmpCode))
+                ->select(['empcode', 'phoneno', 'applino'])
+                ->get();
+        }
 
         $stepStatsByEmp = [];
         $totalAllStepsCompleted = 0;
@@ -166,12 +195,13 @@ class TelecallerKpiController extends Controller
             $teleDistinctContacted = (int)($contactedByEmp[$userEmpCode] ?? 0);
             $telePendingCount = max(0, $totalTelecallerLeads - $teleDistinctContacted);
 
-            $teleTaskStages = DB::table('crm.telecaller_leads_tasks')
-                ->select('stage_name', DB::raw('count(*) as count'))
+            $teleTaskStages = TelecallerLeadTask::select('stage_name')
+                ->selectRaw('count(*) as count')
                 ->where('empcode', $userEmpCode)
+                ->when($isBulkCounsellor, fn($q) => $q->whereIn('phoneno', $bulkPhonesForEmp ?: ['__NONE__']))
                 ->whereNotNull('stage_name')
                 ->groupBy('stage_name')
-                ->orderBy('count', 'desc')
+                ->orderByDesc('count')
                 ->get();
         } else {
             $totalTelecallerLeads = TelecallerLead::count();
@@ -188,27 +218,41 @@ class TelecallerKpiController extends Controller
         }
 
         // 3. Counselor Lead Outreach Directory List (Built early so lead stages can be aggregated for Card 2)
-        $leadsQuery = DB::table('crm.telecaller_leads as tl')
-            ->leftJoin('master.employees as e', 'e.emp_code', '=', 'tl.empcode')
-            ->select(
-                'tl.applino',
-                'tl.phoneno',
-                'tl.empcode',
-                'tl.assigndatetime',
-                'tl.leadcount',
-                'e.full_name as emp_name',
-                'e.phone_primary as emp_phone',
-                'e.ofc_mailid as emp_email'
-            );
-
-        if ($isTelecaller) {
-            $leadsQuery->where('tl.empcode', $userEmpCode);
+        if ($isBulkCounsellor) {
+            $telecallerLeadsList = BulkLead::with('employee')
+                ->where('empcode', $userEmpCode)
+                ->orderByDesc('allocated_at')
+                ->orderBy('phoneno')
+                ->take(500)
+                ->get()
+                ->values()
+                ->map(fn (BulkLead $bl, int $idx) => (object) [
+                    'applino'        => $bl->applino ? (string) $bl->applino : '0',
+                    'phoneno'        => (string) $bl->phoneno,
+                    'empcode'        => (string) $bl->empcode,
+                    'assigndatetime' => $bl->allocated_at,
+                    'leadcount'      => $idx + 1,
+                    'emp_name'       => $bl->employee?->full_name,
+                    'emp_phone'      => $bl->employee?->phone_primary,
+                    'emp_email'      => $bl->employee?->ofc_mailid,
+                ]);
+        } else {
+            $telecallerLeadsList = TelecallerLead::with('employee')
+                ->when($isTelecaller, fn($q) => $q->where('empcode', $userEmpCode))
+                ->orderBy('leadcount', 'asc')
+                ->take(500)
+                ->get()
+                ->map(fn (TelecallerLead $tl) => (object) [
+                    'applino'        => (string) ($tl->applino ?? '0'),
+                    'phoneno'        => (string) $tl->phoneno,
+                    'empcode'        => (string) $tl->empcode,
+                    'assigndatetime' => $tl->assigndatetime,
+                    'leadcount'      => $tl->leadcount,
+                    'emp_name'       => $tl->employee?->full_name,
+                    'emp_phone'      => $tl->employee?->phone_primary,
+                    'emp_email'      => $tl->employee?->ofc_mailid,
+                ]);
         }
-
-        $telecallerLeadsList = $leadsQuery
-            ->orderBy('tl.leadcount', 'asc')
-            ->take(500)
-            ->get();
 
         // Batch load latest tasks and call counts for directory leads
         $leadPhones = $telecallerLeadsList->pluck('phoneno')->filter()->unique()->values()->all();

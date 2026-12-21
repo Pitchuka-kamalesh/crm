@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\Log;
 class MenuService
 {
     /**
-     * Get structured navigation menus for the authenticated user and their active role.
+     * Get structured navigation menus for the authenticated user and their active role
+     * strictly from master.menu_access_roles and master.menus (no hardcoded overrides).
      */
     public static function getMenusForUser($user): array
     {
@@ -18,46 +19,41 @@ class MenuService
             return [];
         }
 
-        $roleId = method_exists($user, 'getActiveRoleId') ? $user->getActiveRoleId() : ($user->role_id ?? 2);
+        $roleId = method_exists($user, 'getActiveRoleId') ? (int) $user->getActiveRoleId() : (int) ($user->role_id ?? 2);
         $roleMenus = MenuAccessRole::forRole($roleId);
 
         $menuGroups = [];
-        $currentMainId = null;
-        $kpiMainId = null;
+        $parentCache = [];
 
         foreach ($roleMenus as $access) {
             $menu = $access->menu;
-            if (!$menu) continue;
+            if (!$menu) {
+                continue;
+            }
 
-            $isSmsMenu = ($menu->menu_id == 117 || str_contains(strtolower($menu->menu_name), 'sms') || $menu->controller_ref === 'sms/index');
-            $isKpiMainMenu = ($menu->menu_id == 103 || $menu->menu_code === 'KPII0001' || strtolower(trim($menu->menu_name)) === 'kpi' || $menu->controller_ref === 'kpi/index');
+            if ((int) $access->mposition === 1) {
+                if (!isset($menuGroups[$menu->menu_id])) {
+                    $menuGroups[$menu->menu_id] = [
+                        'main' => $menu,
+                        'access' => $access,
+                        'submenus' => [],
+                    ];
+                }
+            } elseif ((int) $access->mposition === 2) {
+                $parentId = $menu->parent_menu_id ? (int) $menu->parent_menu_id : null;
 
-            if ((int)$access->mposition === 1) {
-                $menuGroups[$menu->menu_id] = [
-                    'main' => $menu,
-                    'access' => $access,
-                    'submenus' => [],
-                ];
-                if (!$isSmsMenu) {
-                    $currentMainId = $menu->menu_id;
-                }
-                if ($isKpiMainMenu) {
-                    $kpiMainId = $menu->menu_id;
-                }
-            } elseif ((int)$access->mposition === 2) {
-                $isKpiSub = str_contains(strtolower($menu->controller_ref ?? ''), 'kpi') 
-                    || str_starts_with($menu->menu_code ?? '', 'KPII0002') 
-                    || str_starts_with($menu->menu_code ?? '', 'KPII0005') 
-                    || str_starts_with($menu->menu_code ?? '', 'KPII0006');
-                
-                if ($isKpiSub && $kpiMainId && isset($menuGroups[$kpiMainId])) {
-                    $parentId = $kpiMainId;
-                } else {
-                    $parentId = $menu->parent_menu_id ?: $currentMainId;
-                }
-
-                if ($parentId == 117 || (isset($menuGroups[$parentId]) && str_contains(strtolower($menuGroups[$parentId]['main']->menu_name), 'sms'))) {
-                    $parentId = $kpiMainId ?: $currentMainId;
+                if ($parentId && !isset($menuGroups[$parentId])) {
+                    if (!array_key_exists($parentId, $parentCache)) {
+                        $parentCache[$parentId] = Menu::where('menu_id', $parentId)->first();
+                    }
+                    $parentMenu = $parentCache[$parentId];
+                    if ($parentMenu) {
+                        $menuGroups[$parentId] = [
+                            'main' => $parentMenu,
+                            'access' => $access,
+                            'submenus' => [],
+                        ];
+                    }
                 }
 
                 if ($parentId && isset($menuGroups[$parentId])) {
@@ -66,104 +62,14 @@ class MenuService
                         'access' => $access,
                     ];
                 } else {
-                    $ref = strtolower($menu->controller_ref ?? '');
-                    $code = strtoupper($menu->menu_code ?? '');
-                    $targetMainId = null;
-
-                    if (str_contains($ref, 'kpi') || str_starts_with($code, 'KPI')) {
-                        $targetMainId = $kpiMainId ?: 103;
-                    } elseif (str_contains($ref, 'leads') || str_starts_with($code, 'LEAD')) {
-                        $targetMainId = 101;
-                    } elseif (str_contains($ref, 'crm') || str_starts_with($code, 'CRM') || preg_match('/step\d+/i', $ref)) {
-                        $targetMainId = 100;
-                    } elseif (str_contains($ref, 'finance') || str_starts_with($code, 'FINA')) {
-                        $targetMainId = 102;
-                    } elseif (str_contains($ref, 'exam') || str_starts_with($code, 'EXAM')) {
-                        $targetMainId = 125;
-                    }
-
-                    if ($targetMainId && isset($menuGroups[$targetMainId])) {
-                        $menuGroups[$targetMainId]['submenus'][] = [
-                            'menu' => $menu,
-                            'access' => $access,
-                        ];
-                    }
+                    $menuGroups[$menu->menu_id] = [
+                        'main' => $menu,
+                        'access' => $access,
+                        'submenus' => [],
+                    ];
                 }
             }
         }
-
-        // SMS Tracker is standalone (no submenus)
-        foreach ($menuGroups as $mId => &$grp) {
-            if ($grp['main']->menu_id == 117 || str_contains(strtolower($grp['main']->menu_name), 'sms') || $grp['main']->controller_ref === 'sms/index') {
-                $grp['submenus'] = [];
-            }
-        }
-        unset($grp);
-
-        // KPI strictly holds: Student KPI, Telecaller KPI, Leads KPI
-        foreach ($menuGroups as $mId => &$grp) {
-            $isActualKpiMenu = (
-                $grp['main']->menu_id == 103 
-                || $grp['main']->menu_code === 'KPII0001' 
-                || strtolower(trim($grp['main']->menu_name)) === 'kpi' 
-                || $grp['main']->controller_ref === 'kpi/index'
-            ) && !str_contains(strtolower($grp['main']->menu_name), 'sms');
-
-            if ($isActualKpiMenu) {
-                $isTelecallerUser = RoleService::isTelecaller((int)$roleId);
-
-                $filteredSubmenus = [];
-                foreach ($grp['submenus'] as $subItem) {
-                    $ref = strtolower(trim($subItem['menu']->controller_ref ?? ''));
-                    $name = strtolower(trim($subItem['menu']->menu_name ?? ''));
-                    if (str_contains($ref, 'counseller') || str_contains($name, 'counseller') || str_contains($ref, 'sms')) {
-                        continue;
-                    }
-                    // For Telecaller (Role 4), do not show Student KPI or Leads KPI
-                    if ($isTelecallerUser && (str_contains($ref, 'student') || str_contains($ref, 'lead') || str_contains($name, 'student') || str_contains($name, 'lead'))) {
-                        continue;
-                    }
-                 
-                 
-                                        $filteredSubmenus[] = $subItem;
-                }
-                $grp['submenus'] = $filteredSubmenus;
-
-                // Normalize only the KPI submenus actually assigned in master.menu_access_roles (do not inject ungranted KPIs)
-                $targetKpis = $isTelecallerUser
-                    ? [
-                        ['code' => 'KPII0005', 'name' => 'Telecaller KPI', 'ref' => 'kpi/telecallerkpi', 'id' => 128],
-                      ]
-
-
-
-
-                    : [
-                        ['code' => 'KPII0002', 'name' => 'Student KPI', 'ref' => 'kpi/studentkpi', 'id' => 108],
-                        ['code' => 'KPII0005', 'name' => 'Telecaller KPI', 'ref' => 'kpi/telecallerkpi', 'id' => 128],
-                         ['code' => 'KPII0006', 'name' => 'Leads KPI', 'ref' => 'kpi/leadskpi', 'id' => 129],
-                      ];
-
-                foreach ($targetKpis as $kpiTarget) {
-                    foreach ($grp['submenus'] as &$subItem) {
-                        $ref = strtolower(trim($subItem['menu']->controller_ref ?? ''));
-                        if ($ref === strtolower($kpiTarget['ref']) || str_contains($ref, strtolower(str_replace(' ', '', $kpiTarget['name'])))) {
-                            $subItem['menu']->menu_name = $kpiTarget['name'];
-                            $subItem['menu']->controller_ref = $kpiTarget['ref'];
-                            break;
-                        }
-                    }
-                    unset($subItem);
-                }
-            }
-        }
-        unset($grp);
-
-                      
-                 
-
-
-
 
         return $menuGroups;
     }
@@ -208,6 +114,12 @@ class MenuService
             'leads/leadsupload' => $safeRoute('leads.upload', ['tab' => 'upload']),
             'leads/leads input', 'leads/leadsinput', 'leads/lead-input', 'leads/leads-input' => $safeRoute('leads.input', ['tab' => 'input']),
             'leads/index' => $safeRoute('leads.index'),
+            'bulkleads/allottedleads' => $safeRoute('bulkleads.allotted'),
+            'bulkleads/leadsallocation' => $safeRoute('bulkleads.allocation', ['tab' => 'allocation']),
+            'bulkleads/leadsdetails' => $safeRoute('bulkleads.details'),
+            'bulkleads/leadsupload' => $safeRoute('bulkleads.upload', ['tab' => 'upload']),
+            'bulkleads/attendance' => $safeRoute('bulkleads.attendance'),
+            'bulkleads/index' => $safeRoute('bulkleads.index'),
             'finance/paiddetails' => $safeRoute('finance.paiddetails', ['tab' => 'paiddetails']),
             'finance/payfee' => $safeRoute('dashboards.index', ['step' => 1]),
             'finance/index' => $safeRoute('finance.index'),
@@ -243,22 +155,29 @@ class MenuService
         }
 
         return match ($controllerRef) {
+            'Dashoard/Dashoard', 'Dashoard/dashoard', 'Dashboard/Dashoard', 'dean/dashboard' => request()->routeIs('dean.dashboard') || str_contains(strtolower($currentPath), 'dashoard') || str_contains(strtolower($currentPath), 'dean/dashboard'),
             'crm/stddata' => $currentTab === 'stddata' || request()->routeIs('crm.stddata') || $currentPath === 'crm/stddata',
             'crm/crmdatatracking', 'crm/datatracking' => request()->routeIs('crm.crmdatatracking') || str_contains($currentPath, 'crmdatatracking'),
             'crm/employeelist', 'crm/employee-list' => $currentTab === 'employeelist' || request()->routeIs('crm.employeelist*') || str_contains($currentPath, 'employeelist') || str_contains($currentPath, 'employee-list'),
             'crm/stdsearch' => (request()->routeIs('crm.stdsearch') && !str_contains($currentPath, 'crmdatatracking')) || ($currentPath === 'crm/stdsearch' && !str_contains($currentPath, 'crmdatatracking')),
             'crm/percoupongen', 'percoupongen', 'coupoungenration', 'crm/coupoungenration', 'crm/couponinfo', 'crm/coupon-info' => !str_contains($currentPath, 'discountcoupon') && !request()->routeIs('crm.discountcoupon*') && ($currentTab === 'couponinfo' || request()->routeIs('crm.percoupongen*') || request()->routeIs('crm.couponinfo*') || request()->routeIs('crm.coupoungenration*') || str_contains($currentPath, 'percoupongen') || str_contains($currentPath, 'coupoungenration') || str_contains($currentPath, 'coupon-info') || str_contains($currentPath, 'couponinfo')),
             'discountcoupon', 'crm/discountcoupon' => request()->routeIs('crm.discountcoupon*') || str_contains($currentPath, 'discountcoupon') || $currentTab === 'discountcoupon',
-            'leads/allottedleads' => request()->routeIs('leads.allotted') || str_contains($currentPath, 'allotted'),
-            'leads/leadsallocation' => $currentTab === 'allocation' || request()->routeIs('leads.allocation') || str_contains($currentPath, 'allocation'),
-            'leads/leadsupload' => $currentTab === 'upload' || request()->routeIs('leads.upload') || str_contains($currentPath, 'leadsupload'),
+            'bulkleads/attendance' => request()->routeIs('bulkleads.attendance*') || str_contains($currentPath, 'bulkleads/attendance'),
+            'bulkleads/allottedleads' => request()->routeIs('bulkleads.allotted') || str_contains($currentPath, 'bulkleads/allotted'),
+            'bulkleads/leadsallocation' => request()->routeIs('bulkleads.allocation') || str_contains($currentPath, 'bulkleads/leadsallocation'),
+            'bulkleads/leadsdetails' => request()->routeIs('bulkleads.details*') || str_contains($currentPath, 'bulkleads/leadsdetails'),
+            'bulkleads/leadsupload' => request()->routeIs('bulkleads.upload') || str_contains($currentPath, 'bulkleads/leadsupload'),
+            'leads/allottedleads' => !str_contains($currentPath, 'bulkleads') && (request()->routeIs('leads.allotted') || str_contains($currentPath, 'allotted')),
+            'leads/leadsallocation' => !str_contains($currentPath, 'bulkleads') && ($currentTab === 'allocation' || request()->routeIs('leads.allocation') || str_contains($currentPath, 'allocation')),
+            'leads/leadsupload' => !str_contains($currentPath, 'bulkleads') && ($currentTab === 'upload' || request()->routeIs('leads.upload') || str_contains($currentPath, 'leadsupload')),
             'leads/leads input', 'leads/leadsinput', 'leads/lead-input', 'leads/leads-input' => $currentTab === 'input' || request()->routeIs('leads.input') || str_contains($currentPath, 'leadsinput') || str_contains($currentPath, 'leads-input') || str_contains($currentPath, 'leads%20input') || str_contains($currentPath, 'leads input'),
             'finance/paiddetails' => request()->routeIs('finance.paiddetails') || str_contains($currentPath, 'paiddetails'),
             'finance/payfee' => str_contains($currentPath, 'payfee'),
             
             'exam/totaldetails', 'exam/TotalDetails', 'totaldetails' => request()->routeIs('exam.totaldetails*') || str_contains(strtolower($currentPath), 'totaldetails'),
             'exam/Emp-slots', 'exam/emp-slots', 'emp-slots' => request()->routeIs('exam.empslots*') || str_contains(strtolower($currentPath), 'emp-slots'),
-            'exam/examslotdata', 'exam/index' => (request()->routeIs('exam.*') && !request()->routeIs('exam.totaldetails*') && !request()->routeIs('exam.empslots*')) || (str_contains($currentPath, 'exam') && !str_contains(strtolower($currentPath), 'totaldetails') && !str_contains(strtolower($currentPath), 'emp-slots')),
+            'exam/vsat-uploaddata', 'vsat-uploaddata' => request()->routeIs('exam.vsatuploaddata*') || str_contains(strtolower($currentPath), 'vsat-uploaddata'),
+            'exam/examslotdata', 'exam/index' => (request()->routeIs('exam.*') && !request()->routeIs('exam.totaldetails*') && !request()->routeIs('exam.empslots*') && !request()->routeIs('exam.vsatuploaddata*')) || (str_contains($currentPath, 'exam') && !str_contains(strtolower($currentPath), 'totaldetails') && !str_contains(strtolower($currentPath), 'emp-slots') && !str_contains(strtolower($currentPath), 'vsat-uploaddata')),
 
             'kpi/studentkpi' => request()->routeIs('kpi.studentkpi') || $currentTab === 'studentkpi' || str_contains($currentPath, 'studentkpi'),
             'kpi/telecallerkpi' => request()->routeIs('kpi.telecallerkpi') || $currentTab === 'telecallerkpi' || str_contains($currentPath, 'telecallerkpi'),
@@ -281,6 +200,9 @@ class MenuService
         }
         if (str_starts_with($code, 'CRM')) {
             return '<svg class="menu-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>';
+        }
+        if (str_starts_with($code, 'BULKC') || str_starts_with($code, 'BULKL') || str_contains($icon, 'phone')) {
+            return '<svg class="menu-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
         }
         if (str_starts_with($code, 'LEADS')) {
             return '<svg class="menu-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';

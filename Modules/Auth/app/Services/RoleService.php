@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Log;
 class RoleService
 {
     public const PHD_INCHARGE_ROLE_ID = 7;
+    public const BULK_COUNSELLOR_ROLE_ID = 8;
    
 
     public static function defaultStaffRoleId(): int
@@ -24,6 +25,11 @@ class RoleService
     public static function telecallerRoleId(): int
     {
         return 4;
+    }
+
+    public static function bulkCounsellorRoleId(): int
+    {
+        return self::BULK_COUNSELLOR_ROLE_ID;
     }
 
     public static function inchargeRoleId(): int
@@ -44,6 +50,11 @@ class RoleService
     public static function isTelecaller(int $roleId): bool
     {
         return $roleId === 4;
+    }
+
+    public static function isBulkCounsellor(int|string|null $roleId): bool
+    {
+        return (int) $roleId === self::BULK_COUNSELLOR_ROLE_ID;
     }
 
     public static function isIncharge(int $roleId): bool
@@ -73,6 +84,7 @@ class RoleService
             3 => 'DEAN',
             2 => 'INCHARGE',
             7 => 'PHD INCHARGE',
+            8 => 'BULK COUNSELLOR',
             4 => 'TELE CALLER',
             1 => 'EMPLOYEE',
             default => 'STAFF',

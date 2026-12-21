@@ -992,7 +992,15 @@
             <strong style="font-size: 8px; letter-spacing: 0.3px; display: block; margin-bottom: 3px; color: #0f172a;"> </strong>
             <table style="width: 100%; border-collapse: collapse;">
                 <tr>
-                    <td style="width: 33.33%;">Application Submitted Refence:: <strong>{{ $student->refer_by }}</strong></td>
+                    <td style="width: 100%;">
+                        Application Submitted Refence::
+                        @php $refCode = $student->counsellor_code ?: $student->emp_code; @endphp
+                        @if(!empty($refCode))
+                            <strong>via : {{ $refCode }}</strong>
+                        @else
+                            <strong>{{ $student->refer_by }}</strong>
+                        @endif
+                    </td>
                     
                 </tr>
             </table>

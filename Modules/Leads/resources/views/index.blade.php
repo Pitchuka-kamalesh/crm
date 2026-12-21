@@ -1870,6 +1870,10 @@
     </style>
 </head>
 <body>
+@php
+    $rp = $routePrefix ?? 'leads';
+@endphp
+<script>const LEADS_BASE = '/{{ $rp }}'; const IS_BULK_MODE = @json($isBulk ?? false);</script>
 <div class="app-wrapper">
     <!-- 1. LEFT SIDEBAR -->
     @include('layouts.crm-sidebar')
@@ -1946,7 +1950,7 @@
                             @endif
                         </div>
                     </div>
-                    <a href="{{ route('leads.allocation', ['tab' => 'allocation']) }}" style="padding: 0.5rem 1.15rem; background: #059669; color: #ffffff; border-radius: 6px; font-size: 0.82rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
+                    <a href="{{ route($rp . '.allocation', ['tab' => 'allocation']) }}" style="padding: 0.5rem 1.15rem; background: #059669; color: #ffffff; border-radius: 6px; font-size: 0.82rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
                         Go to Leads Allocation &rarr;
                     </a>
                 </div>
@@ -2199,7 +2203,7 @@
                             <button type="button" onclick="openAddLeadModal()" class="incharge-btn-submit" style="height: 36px; padding: 0 1rem; font-size: 0.8rem;">
                                 <span>+ Add Lead Input</span>
                             </button>
-                            <a href="{{ route('leads.allocation', ['tab' => 'allocation']) }}" style="font-size: 0.78rem; font-weight: 700; color: #b91c1c; text-decoration: none; padding: 0.45rem 0.85rem; background: #fef2f2; border: 1px solid #fecaca; border-radius: 0.45rem;">
+                            <a href="{{ route($rp . '.allocation', ['tab' => 'allocation']) }}" style="font-size: 0.78rem; font-weight: 700; color: #b91c1c; text-decoration: none; padding: 0.45rem 0.85rem; background: #fef2f2; border: 1px solid #fecaca; border-radius: 0.45rem;">
                                 Unallocated Queue (<span id="bannerUnallocCount">{{ $unallocatedCount ?? 0 }}</span>) &rarr;
                             </a>
                         </div>
@@ -2230,7 +2234,7 @@
                                 </svg>
                                 <span>Browse Computer</span>
                             </button>
-                            <a href="{{ route('leads.downloadSample') }}" 
+                            <a href="{{ route($rp . '.downloadSample') }}" 
                                style="height: 36px; padding: 0 1.05rem; display: inline-flex; align-items: center; gap: 6px; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 8px; color: #334155; font-size: 0.825rem; font-weight: 700; text-decoration: none; white-space: nowrap; box-shadow: 0 1px 2px rgba(0,0,0,0.03); transition: all 0.15s ease;"
                                onmouseover="this.style.borderColor='#94a3b8'; this.style.color='#0f172a'"
                                onmouseout="this.style.borderColor='#cbd5e1'; this.style.color='#334155'">
@@ -2326,7 +2330,7 @@
                                         @endif
                                     </div>
                                 </div>
-                                <a href="{{ route('leads.allocation', ['tab' => 'allocation']) }}" style="padding: 0.65rem 1.25rem; background: #16a34a; color: #ffffff; border-radius: 8px; font-size: 0.84rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(22,163,74,0.3);">
+                                <a href="{{ route($rp . '.allocation', ['tab' => 'allocation']) }}" style="padding: 0.65rem 1.25rem; background: #16a34a; color: #ffffff; border-radius: 8px; font-size: 0.84rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(22,163,74,0.3);">
                                     <span>Go to Leads Allocation &rarr;</span>
                                 </a>
                             </div>
@@ -2389,7 +2393,7 @@
                         <!-- Modal Body Content -->
                         <div class="modal-body-content" style="padding: 1.5rem 1.75rem; background: #ffffff;">
                             <div id="modalUploadNotificationArea"></div>
-                            <form action="{{ route('leads.uploadExcel') }}" method="POST" enctype="multipart/form-data" id="leadExcelUploadForm">
+                            <form action="{{ route($rp . '.uploadExcel') }}" method="POST" enctype="multipart/form-data" id="leadExcelUploadForm">
                                 @csrf
                                 <div style="max-width: 100%; margin: 0 auto;">
                                     <!-- Dropzone Box -->
@@ -2439,7 +2443,7 @@
 
                                     <!-- Upload Progress Status -->
                                     <div id="uploadProgressStatus" style="display: none; margin-top: 1rem; padding: 0.85rem 1rem; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; color: #1e40af; font-size: 0.84rem; font-weight: 600; text-align: center;">
-                                        ⏳ Uploading file and ingesting mobile numbers into <code>crm.leads</code>... Please wait.
+                                        ⏳ Uploading file and ingesting mobile numbers into <code>crm.bulkleads</code>... Please wait.
                                     </div>
 
                                     <div style="margin-top: 1.5rem; display: flex; justify-content: flex-end; gap: 0.75rem; align-items: center;">
@@ -2724,7 +2728,7 @@
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                        <a href="{{ route('leads.allocation', ['tab' => 'allocation']) }}" style="padding: 0.65rem 1.25rem; background: #16a34a; color: #ffffff; border-radius: 8px; font-size: 0.84rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(22,163,74,0.3);">
+                                                        <a href="{{ route($rp . '.allocation', ['tab' => 'allocation']) }}" style="padding: 0.65rem 1.25rem; background: #16a34a; color: #ffffff; border-radius: 8px; font-size: 0.84rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(22,163,74,0.3);">
                                                             <span>Go to Leads Allocation &rarr;</span>
                                                         </a>
                                                     </div>
@@ -3785,7 +3789,7 @@
         if (countEl) countEl.textContent = '0';
 
         const targetAppli = (applinano && applinano !== '') ? applinano : '0';
-        const url = `/leads/${encodeURIComponent(targetAppli)}/history?phone=${encodeURIComponent(phone || '')}`;
+        const url = `${LEADS_BASE}/${encodeURIComponent(targetAppli)}/history?phone=${encodeURIComponent(phone || '')}`;
 
         fetch(url, { headers: { 'Accept': 'application/json' } })
             .then(res => res.ok ? res.json() : null)
@@ -3994,7 +3998,7 @@
         const callDurationVal = document.getElementById('modalCallDuration')?.value || '';
         const remarksVal = document.getElementById('modalStageRemarks')?.value || '';
 
-        fetch(`/leads/${currentCandidate.applinano}/update-stage`, {
+        fetch(`${LEADS_BASE}/${currentCandidate.applinano}/update-stage`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -4027,7 +4031,7 @@
     }
 
     function updateLeadDisposition(applinano, newStatus) {
-        fetch(`/leads/${applinano}/update-status`, {
+        fetch(`${LEADS_BASE}/${applinano}/update-status`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -4146,7 +4150,7 @@
         const spinner = document.getElementById('searchSpinner');
         if (showSpinner && spinner) spinner.style.display = 'block';
 
-        const url = new URL('{{ route("leads.index") }}', window.location.origin);
+        const url = new URL('{{ route($rp . ".index") }}', window.location.origin);
         if (activeTabName) {
             url.searchParams.set('tab', activeTabName);
         }
@@ -4314,7 +4318,7 @@
         const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') 
             || (typeof csrfToken !== 'undefined' ? csrfToken : '');
 
-        fetch('{{ route("leads.autoAllocate") }}', {
+        fetch('{{ route($rp . ".autoAllocate") }}', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -4490,7 +4494,7 @@
             btn.innerHTML = 'Allocating...';
         }
 
-        fetch('/leads/allocate', {
+        fetch(`${LEADS_BASE}/allocate`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -4626,7 +4630,7 @@
             return;
         }
 
-        const url = `/leads/download?format=${encodeURIComponent(format)}&status=${encodeURIComponent(statuses.join(','))}`;
+        const url = `${LEADS_BASE}/download?format=${encodeURIComponent(format)}&status=${encodeURIComponent(statuses.join(','))}`;
         closeLeadDownloadModal();
         if (typeof showToast === 'function') {
             showToast('Preparing your leads download...');
@@ -4759,7 +4763,7 @@
 
         // Perform 15s queue auto-allocation if on allocation tab or overview
         isAutoAllocatingQueue = true;
-        fetch('{{ route("leads.autoAllocateQueue") }}', {
+        fetch('{{ route($rp . ".autoAllocateQueue") }}', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -5079,10 +5083,24 @@
                             </div>
                         </div>
                         <div style="grid-column: 1 / -1;">
-                            <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">
-                                Telecaller Calling Remarks
+                            <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 6px;">
+                                ${IS_BULK_MODE ? 'BulkCounsellor Calling Remarks' : 'Telecaller Calling Remarks'}
                             </label>
-                            <textarea id="stageModalRemarks" class="remarks-textarea" rows="2" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; background: #ffffff; resize: vertical;" placeholder="Enter counseling remarks, callback details, or discussion notes...">${tcRemarks !== '-' ? tcRemarks : ''}</textarea>
+                            ${IS_BULK_MODE ? `
+                                <div id="bulkCallRadioGroup" style="display: flex; flex-wrap: wrap; gap: 0.55rem; margin-bottom: 0.55rem;">
+                                    ${['Interested', 'Not Interested', 'Call Back', 'Not Answered', 'Not Reachable / Switch Off'].map((opt, idx) => `
+                                        <label style="display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 7px; background: #ffffff; font-size: 0.78rem; font-weight: 600; color: #0f172a; cursor: pointer;">
+                                            <input type="radio" name="bulkCallDisposition" value="${opt}" ${idx === 0 ? 'checked' : ''} onchange="onBulkDispositionChange(this.value)" style="accent-color: #7f1d1d; cursor: pointer;">
+                                            <span>${opt}</span>
+                                        </label>
+                                    `).join('')}
+                                </div>
+                                <div id="bulkRemarksWrap" style="display: none;">
+                                    <textarea id="stageModalRemarks" class="remarks-textarea" rows="2" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; background: #ffffff; resize: vertical;" placeholder="Enter reason / callback notes..."></textarea>
+                                </div>
+                            ` : `
+                                <textarea id="stageModalRemarks" class="remarks-textarea" rows="2" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; background: #ffffff; resize: vertical;" placeholder="Enter counseling remarks, callback details, or discussion notes...">${tcRemarks !== '-' ? tcRemarks : ''}</textarea>
+                            `}
                         </div>
                     </div>
 
@@ -5698,7 +5716,7 @@
 
         const targetAppli = (applinano && applinano !== '-' && applinano !== '0') ? applinano : '0';
         const cleanPhone = (phone && phone !== '-' && phone !== '0') ? phone : '';
-        const url = `/leads/${encodeURIComponent(targetAppli)}/history?phone=${encodeURIComponent(cleanPhone)}`;
+        const url = `${LEADS_BASE}/${encodeURIComponent(targetAppli)}/history?phone=${encodeURIComponent(cleanPhone)}`;
 
         fetch(url, { headers: { 'Accept': 'application/json' } })
             .then(res => res.ok ? res.json() : null)
@@ -5734,6 +5752,17 @@
     }
 
     // Save stage update from inside the interactive stage modal
+    window.onBulkDispositionChange = function(val) {
+        const wrap = document.getElementById('bulkRemarksWrap');
+        if (!wrap) return;
+        const show = (val === 'Not Interested' || val === 'Call Back');
+        wrap.style.display = show ? 'block' : 'none';
+        if (!show) {
+            const ta = document.getElementById('stageModalRemarks');
+            if (ta) ta.value = '';
+        }
+    };
+
     window.saveStageModalUpdate = function(leadKey, stageName) {
         const student = window.currentModalStudentData;
         if (!student) return;
@@ -5741,7 +5770,12 @@
         const callPersonVal = document.getElementById('stageModalCallPerson')?.value || 'Student / Candidate';
         const callTimeVal = document.getElementById('stageModalCallTime')?.value || '';
         const callDurationVal = document.getElementById('stageModalCallDuration')?.value || '5 mins';
-        const remarksVal = document.getElementById('stageModalRemarks')?.value || '';
+        let remarksVal = document.getElementById('stageModalRemarks')?.value || '';
+        if (IS_BULK_MODE) {
+            const disp = document.querySelector('input[name="bulkCallDisposition"]:checked')?.value || 'Interested';
+            const needsNote = (disp === 'Not Interested' || disp === 'Call Back');
+            remarksVal = (needsNote && remarksVal.trim() !== '') ? `${disp}: ${remarksVal.trim()}` : disp;
+        }
 
         const targetAppli = (student.appliNo && student.appliNo !== '-' && student.appliNo !== '0') 
             ? student.appliNo 
@@ -5756,7 +5790,7 @@
             btn.innerHTML = '<span>Saving...</span>';
         }
 
-        fetch(`/leads/${encodeURIComponent(targetAppli)}/update-stage`, {
+        fetch(`${LEADS_BASE}/${encodeURIComponent(targetAppli)}/update-stage`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -5828,7 +5862,7 @@
             btnEl.textContent = 'Applying...';
         }
 
-        fetch(`/leads/${encodeURIComponent(appliNo)}/apply-counseller-coupon`, {
+        fetch(`${LEADS_BASE}/${encodeURIComponent(appliNo)}/apply-counseller-coupon`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -5902,7 +5936,7 @@
             btnEl.textContent = 'Removing...';
         }
 
-        fetch(`/leads/${encodeURIComponent(appliNo)}/remove-counseller-coupon`, {
+        fetch(`${LEADS_BASE}/${encodeURIComponent(appliNo)}/remove-counseller-coupon`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

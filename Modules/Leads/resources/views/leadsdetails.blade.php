@@ -442,7 +442,7 @@
                     <div class="ld-toolbar-left">
                         <div class="ld-toolbar-title" title="Counsellor-Wise Lead & Application Stage Completion">Counsellor-Wise Lead &amp; Stage Completion</div>
                     </div>
-                    <form method="GET" action="{{ route('leads.details') }}" class="ld-search-form">
+                    <form method="GET" action="{{ route(($routePrefix ?? 'leads') . '.details') }}" class="ld-search-form">
                         <input
                             type="text"
 
@@ -456,9 +456,9 @@
                         >
                         <button type="submit" class="ld-btn ld-btn-primary">Filter</button>
                         @if($search !== '')
-                            <a href="{{ route('leads.details') }}" class="ld-btn ld-btn-reset">Reset</a>
+                            <a href="{{ route(($routePrefix ?? 'leads') . '.details') }}" class="ld-btn ld-btn-reset">Reset</a>
                         @endif
-                        <a href="{{ route('leads.details.export', ['q' => $search]) }}" class="ld-btn ld-btn-export">Export CSV</a>
+                        <a href="{{ route(($routePrefix ?? 'leads') . '.details.export', ['q' => $search]) }}" class="ld-btn ld-btn-export">Export CSV</a>
                     </form>
                 </div>
 
@@ -473,7 +473,6 @@
                                 <th class="text-left ld-sticky-sno">S.No</th>
                                 <th class="text-left ld-sticky-name">Counsellor Name</th>
                                 <th class="text-left">Emp Code</th>
-                                <th class="text-left">Allocated Time</th>
                                 <th>Leads <br> Allocated</th>
                                 @foreach([
                                     ['Registration', 'details'],
@@ -489,6 +488,7 @@
                                     </th>
                                 @endforeach
                                 <th>Coupons <br>Used</th>
+                                <th class="text-left">Allocated Time</th>
                             </tr>
                         </thead>
                         
@@ -515,9 +515,6 @@
                                             onclick="openDrilldown('{{ e($row['emp_code']) }}', '{{ e($row['full_name']) }}', 'allocated', 'All Allocated Leads', 'completed')">
                                             <span class="ld-emp-badge">{{ $row['emp_code'] }}</span>
                                         </button>
-                                    </td>
-                                    <td style="font-family: 'JetBrains Mono', monospace; color: #334155; font-size: 0.78rem;">
-                                        {{ $row['latest_allocated_at'] ?? '-' }}
                                     </td>
                                     <td class="num">
                                         <button type="button" class="ld-drill-btn"
@@ -546,6 +543,9 @@
                                             <span class="ld-pill {{ $pill($row['coupons_used'], 'ld-pill-coupon') }}">{{ number_format($row['coupons_used']) }}</span>
                                         </button>
                                     </td>
+                                    <td style="font-family: 'JetBrains Mono', monospace; color: #334155; font-size: 0.78rem;">
+                                        {{ $row['latest_allocated_at'] ?? '-' }}
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
@@ -567,7 +567,6 @@
                                 <tr>
                                     <td colspan="2" class="ld-sticky-total">TOTAL ({{ number_format($totals['counsellors']) }} Counsellors)</td>
                                     <td></td>
-                                    <td></td>
                                     <td>{{ number_format($totals['leads_allocated']) }}</td>
                                     <td>{{ number_format($totals['registration']) }} | {{ number_format($totals['registration_contacted'] ?? 0) }}</td>
                                     <td>{{ number_format($totals['pers']) }} | {{ number_format($totals['pers_contacted'] ?? 0) }}</td>
@@ -576,6 +575,7 @@
                                     <td>{{ number_format($totals['fee']) }} | {{ number_format($totals['fee_contacted'] ?? 0) }}</td>
                                     <td>{{ number_format($totals['exam_slot']) }} | {{ number_format($totals['exam_slot_contacted'] ?? 0) }}</td>
                                     <td>{{ number_format($totals['coupons_used']) }}</td>
+                                    <td></td>
                                 </tr>
                             </tfoot>
                         @endif
@@ -665,8 +665,8 @@
               syncWidth();
     })();
 
-    const itemsRouteTemplate = @json(route('leads.details.items', ['empcode' => '__EMPCODE__']));
-    const itemsExportRouteTemplate = @json(route('leads.details.items.export', ['empcode' => '__EMPCODE__']));
+    const itemsRouteTemplate = @json(route(($routePrefix ?? 'leads') . '.details.items', ['empcode' => '__EMPCODE__']));
+    const itemsExportRouteTemplate = @json(route(($routePrefix ?? 'leads') . '.details.items.export', ['empcode' => '__EMPCODE__']));
     let modalItems = [];
     let currentModalMetric = 'allocated';
 
