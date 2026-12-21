@@ -197,15 +197,16 @@
                     $allMarkedToday = $counsellors->isNotEmpty() && $counsellors->every(fn ($c) => $todayAttendance->has(trim((string) $c->emp_code)));
                 @endphp
                 <div class="att-kpi-card">
-                    <span class="att-kpi-lbl">Auto-Alloc / Present</span>
+                    <span class="att-kpi-lbl">Auto-Alloc / Present (1–1000)</span>
                     <input type="text"
                            id="bulkAllocPerCounsellorInput"
                            inputmode="numeric"
                            pattern="[0-9]*"
                            value="100"
-                           maxlength="6"
+                           maxlength="4"
+                           title="Enter a number between 1 and 1000"
                            {{ $allMarkedToday ? 'disabled' : '' }}
-                           oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateAllocButtonText();"
+                           oninput="this.value = this.value.replace(/[^0-9]/g, ''); if (parseInt(this.value, 10) > 1000) this.value = '1000'; updateAllocButtonText();"
                            style="width: 96px; margin-top: 2px; font-size: 1.2rem; font-weight: 800; color: #7f1d1d; border: 1.5px solid #cbd5e1; border-radius: 7px; padding: 0.2rem 0.45rem; text-align: center; background: {{ $allMarkedToday ? '#f1f5f9' : '#ffffff' }};">
                 </div>
             </div>
@@ -309,12 +310,12 @@
         const rawVal = allocInput ? allocInput.value.replace(/[^0-9]/g, '') : '100';
         const perCounsellorCount = parseInt(rawVal, 10);
 
-        if (isNaN(perCounsellorCount) || perCounsellorCount < 1) {
+        if (isNaN(perCounsellorCount) || perCounsellorCount < 1 || perCounsellorCount > 1000) {
             banner.style.display = 'block';
             banner.style.background = '#fef2f2';
             banner.style.color = '#b91c1c';
             banner.style.borderBottom = '1px solid #fecaca';
-            banner.textContent = 'Please enter a valid number of leads (minimum 1) per counsellor.';
+            banner.textContent = 'Please enter a valid number of leads (1 to 1000) per counsellor.';
             if (allocInput) allocInput.focus();
             return;
         }

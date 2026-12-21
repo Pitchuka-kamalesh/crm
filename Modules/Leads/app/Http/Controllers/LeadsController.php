@@ -1945,10 +1945,10 @@ class LeadsController extends Controller
         if (is_string($rawPerCounsellor)) {
             $rawPerCounsellor = trim($rawPerCounsellor);
         }
-        if ($rawPerCounsellor === '' || $rawPerCounsellor === null || !ctype_digit((string) $rawPerCounsellor) || (int) $rawPerCounsellor < 1) {
+        if ($rawPerCounsellor === '' || $rawPerCounsellor === null || !ctype_digit((string) $rawPerCounsellor) || (int) $rawPerCounsellor < 1 || (int) $rawPerCounsellor > 1000) {
             return response()->json([
                 'success' => false,
-                'message' => 'Please enter a valid number of leads (minimum 1) per counsellor.',
+                'message' => 'Please enter a valid number of leads (1 to 1000) per counsellor.',
             ], 422);
         }
         $requestedPerCounsellor = (int) $rawPerCounsellor;
