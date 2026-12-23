@@ -15,6 +15,7 @@ use Modules\Auth\Models\MenuAccessRole;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Services\RoleService;
 use Modules\Leads\Services\TelecallerService;
+use Modules\Leads\Services\BulkTelecallerService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -324,8 +325,8 @@ class LeadsController extends Controller
             }
         }
 
-        // Metrics from TelecallerService
-        $metrics = TelecallerService::getMetrics($isBulk);
+        // Metrics from TelecallerService / BulkTelecallerService
+        $metrics = $isBulk ? BulkTelecallerService::getMetrics() : TelecallerService::getMetrics();
         $totalAllotted = $metrics['total_allocated'];
         $unallocatedCount = $metrics['unallocated'];
         $totalTasksCount = $metrics['total_tasks'];
@@ -484,7 +485,9 @@ class LeadsController extends Controller
         }
 
         // Telecallers list (Role 4 or Role 8 for bulkleads) with bucket stats
-        $telecallers = TelecallerService::getTelecallersWithBucketStats($isBulk);
+        $telecallers = $isBulk
+            ? BulkTelecallerService::getTelecallersWithBucketStats()
+            : TelecallerService::getTelecallersWithBucketStats();
         $maxBucketLimit = TelecallerService::MAX_BUCKET_CAPACITY;
         $totalBucketCapacity = $telecallers->count() * $maxBucketLimit;
         $totalCurrentAssigned = $telecallers->sum('assigned_count');
@@ -501,7 +504,9 @@ class LeadsController extends Controller
         // Role-based assigned menus from master.menu_access_roles (with crm fallback)
         $roleMenus = MenuAccessRole::forRole($roleId);
 
-        $nextTelecallerInfo = TelecallerService::getNextTelecallerInfo($isBulk);
+        $nextTelecallerInfo = $isBulk
+            ? BulkTelecallerService::getNextTelecallerInfo()
+            : TelecallerService::getNextTelecallerInfo();
 
         return view('leads::index', compact(
             'user',
@@ -840,7 +845,7 @@ class LeadsController extends Controller
 
         try {
             $isBulk = $this->isBulkContext($request);
-            $res = TelecallerService::allocateLeads([
+            $allocParams = [
                 'empcode' => $request->input('empcode'),
                 'crmid' => auth()->user()?->usercode ?? 'SYSTEM',
                 'allot_mode' => $request->input('allot_mode', 'selected'),
@@ -853,7 +858,10 @@ class LeadsController extends Controller
                 'stage_remark' => $request->input('stage_remark', 'Allocated via Leads Incharge allocation portal'),
                 'log_userid' => auth()->user()?->usercode ?? 'SYSTEM',
                 'log_ipaddress' => $request->ip() ?: '127.0.0.1',
-            ], $isBulk);
+            ];
+            $res = $isBulk
+                ? BulkTelecallerService::allocateLeads($allocParams)
+                : TelecallerService::allocateLeads($allocParams);
 
             if ($request->wantsJson()) {
                 return response()->json($res, $res['success'] ? 200 : 422);
@@ -884,13 +892,19 @@ class LeadsController extends Controller
         try {
             $isBulk = $this->isBulkContext($request);
             $count = (int) $request->input('count', 0);
-            $res = TelecallerService::autoAllocateRoundRobin(
-                $count,
-                auth()->user()?->usercode ?? 'SYSTEM',
-                $request->ip() ?: '127.0.0.1',
-                null,
-                $isBulk
-            );
+            $res = $isBulk
+                ? BulkTelecallerService::autoAllocateRoundRobin(
+                    $count,
+                    auth()->user()?->usercode ?? 'SYSTEM',
+                    $request->ip() ?: '127.0.0.1',
+                    null
+                )
+                : TelecallerService::autoAllocateRoundRobin(
+                    $count,
+                    auth()->user()?->usercode ?? 'SYSTEM',
+                    $request->ip() ?: '127.0.0.1',
+                    null
+                );
 
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json($res, $res['success'] ? 200 : 422);
@@ -931,8 +945,8 @@ class LeadsController extends Controller
                     'allocated_count' => 0,
                     'unallocated_count' => 0,
                     'message' => 'No unallocated leads pending in queue.',
-                    'metrics' => TelecallerService::getMetrics($isBulk),
-                    'telecallers' => TelecallerService::getTelecallersWithBucketStats($isBulk),
+                    'metrics' => $isBulk ? BulkTelecallerService::getMetrics() : TelecallerService::getMetrics(),
+                    'telecallers' => $isBulk ? BulkTelecallerService::getTelecallersWithBucketStats() : TelecallerService::getTelecallersWithBucketStats(),
                 ]);
             }
 
@@ -941,19 +955,25 @@ class LeadsController extends Controller
             $countToTake = min($unallocatedCount, $batchSize);
 
             // Execute ASC round-robin allocation for pending unallocated leads
-            $res = TelecallerService::autoAllocateRoundRobin(
-                $countToTake,
-                auth()->user()?->usercode ?? 'AUTO_15S',
-                $request->ip() ?: '127.0.0.1',
-                null,
-                $isBulk
-            );
+            $res = $isBulk
+                ? BulkTelecallerService::autoAllocateRoundRobin(
+                    $countToTake,
+                    auth()->user()?->usercode ?? 'AUTO_15S',
+                    $request->ip() ?: '127.0.0.1',
+                    null
+                )
+                : TelecallerService::autoAllocateRoundRobin(
+                    $countToTake,
+                    auth()->user()?->usercode ?? 'AUTO_15S',
+                    $request->ip() ?: '127.0.0.1',
+                    null
+                );
 
             $res['allocated_count'] = (int) ($res['count'] ?? 0);
             $res['unallocated_count'] = $leadModel::where(function ($q) {
                 $q->whereNull('empcode')->orWhere('empcode', '0');
             })->count();
-            $res['telecallers'] = TelecallerService::getTelecallersWithBucketStats($isBulk);
+            $res['telecallers'] = $isBulk ? BulkTelecallerService::getTelecallersWithBucketStats() : TelecallerService::getTelecallersWithBucketStats();
 
 
 
@@ -1637,7 +1657,9 @@ class LeadsController extends Controller
         $isBulk = $this->isBulkContext($request, $roleId);
         $routePrefix = $isBulk ? 'bulkleads' : 'leads';
 
-        $summary = TelecallerService::getCounsellorStageSummary($roleId, $search, $isBulk);
+        $summary = $isBulk
+            ? BulkTelecallerService::getCounsellorStageSummary($roleId, $search)
+            : TelecallerService::getCounsellorStageSummary($roleId, $search);
 
         return view('leads::leadsdetails', [
             'user'        => $user,
@@ -1671,7 +1693,9 @@ class LeadsController extends Controller
         }
 
         $isBulk = $this->isBulkContext($request, $roleId);
-        $items = TelecallerService::getCounsellorMetricDetails($empcode, $metric, $roleId, $mode, $isBulk);
+        $items = $isBulk
+            ? BulkTelecallerService::getCounsellorMetricDetails($empcode, $metric, $roleId, $mode)
+            : TelecallerService::getCounsellorMetricDetails($empcode, $metric, $roleId, $mode);
 
         return response()->json([
             'success' => true,
@@ -1702,7 +1726,9 @@ class LeadsController extends Controller
         }
 
         $isBulk = $this->isBulkContext($request, $roleId);
-        $items = TelecallerService::getCounsellorMetricDetails($empcode, $metric, $roleId, $mode, $isBulk);
+        $items = $isBulk
+            ? BulkTelecallerService::getCounsellorMetricDetails($empcode, $metric, $roleId, $mode)
+            : TelecallerService::getCounsellorMetricDetails($empcode, $metric, $roleId, $mode);
         $fileName = 'Counsellor_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $empcode) . "_{$metric}_{$mode}_" . date('Y-m-d_His') . '.csv';
 
         $headers = [
@@ -1779,7 +1805,9 @@ class LeadsController extends Controller
         $search = trim((string) $request->input('q', ''));
         $isBulk = $this->isBulkContext($request, $roleId);
 
-        $summary = TelecallerService::getCounsellorStageSummary($roleId, $search, $isBulk);
+        $summary = $isBulk
+            ? BulkTelecallerService::getCounsellorStageSummary($roleId, $search)
+            : TelecallerService::getCounsellorStageSummary($roleId, $search);
         $fileName = 'Counsellor_Leads_Details_' . date('Y-m-d_His') . '.csv';
 
         $headers = [
@@ -1884,7 +1912,7 @@ class LeadsController extends Controller
         $roleId = $user ? (int) $user->getActiveRoleId() : 6;
         $selectedDate = now()->toDateString();
 
-        $counsellors = TelecallerService::getTelecallers(true)
+        $counsellors = BulkTelecallerService::getTelecallers()
             ->sortBy('emp_code', SORT_NATURAL)
             ->values();
 
@@ -1958,7 +1986,7 @@ class LeadsController extends Controller
             (array) $request->input('present_codes', [])
         );
 
-        $counsellors = TelecallerService::getTelecallers(true)
+        $counsellors = BulkTelecallerService::getTelecallers()
             ->sortBy('emp_code', SORT_NATURAL)
             ->values();
 
@@ -2041,7 +2069,7 @@ class LeadsController extends Controller
             $allocatedNow = 0;
             $targetCount = $isPresent ? (int) ($perCounsellorTargets[$empCode] ?? 0) : 0;
             if ($isPresent && $targetCount > 0) {
-                $allocRes = TelecallerService::allocateLeads([
+                $allocRes = BulkTelecallerService::allocateLeads([
                     'empcode' => $empCode,
                     'allot_mode' => 'custom',
                     'allot_count' => $targetCount,
@@ -2049,7 +2077,7 @@ class LeadsController extends Controller
                     'stage_remark' => "Auto-allocated {$targetCount} bulk leads on attendance ({$date})",
                     'log_userid' => $userCode,
                     'log_ipaddress' => $ip,
-                ], true);
+                ]);
 
                 if (!empty($allocRes['success'])) {
                     $allocatedNow = (int) ($allocRes['count'] ?? 0);

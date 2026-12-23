@@ -6,7 +6,6 @@ use Modules\Auth\Services\RoleService;
 use Modules\Crm\Models\CrmStudentRegistration;
 use Modules\Auth\Models\Employee;
 use Modules\Leads\Models\Lead;
-use Modules\Leads\Models\BulkLead;
 use Modules\Finance\Models\ReceiptDetail;
 use App\Models\PayDetail;
 use Modules\Auth\Models\RoleAssigned;
@@ -28,10 +27,10 @@ class TelecallerService
     /**
      * Get list of telecaller employees resolved dynamically from master.roles / master.roles_assigned / master.employees.
      */
-    public static function getTelecallers(bool $isBulk = false): Collection
+    public static function getTelecallers(): Collection
     {
         try {
-            $telecallerRoleId = $isBulk ? RoleService::bulkCounsellorRoleId() : RoleService::telecallerRoleId();
+            $telecallerRoleId = RoleService::telecallerRoleId();
             if ($telecallerRoleId === null) {
                 return collect();
             }
@@ -61,10 +60,10 @@ class TelecallerService
     /**
      * Get all active telecallers enriched with 10K bucket capacity statistics, strictly sorted ASC.
      */
-    public static function getTelecallersWithBucketStats(bool $isBulk = false): Collection
+    public static function getTelecallersWithBucketStats(): Collection
     {
         try {
-            $telecallers = self::getTelecallers($isBulk)->sortBy('emp_code', SORT_NATURAL)->values();
+            $telecallers = self::getTelecallers()->sortBy('emp_code', SORT_NATURAL)->values();
             if ($telecallers->isEmpty()) {
                 return collect();
             }
@@ -78,10 +77,9 @@ class TelecallerService
 
             $leadsCounts = [];
             $tcCounts = [];
-            $leadModel = $isBulk ? BulkLead::class : Lead::class;
 
             try {
-                $leadsCounts = $leadModel::whereIn('empcode', $empCodes)
+                $leadsCounts = Lead::whereIn('empcode', $empCodes)
                     ->groupBy('empcode')
                     ->selectRaw('empcode, count(*) as total')
                     ->pluck('total', 'empcode')
@@ -113,20 +111,19 @@ class TelecallerService
             return $telecallers;
         } catch (\Throwable $e) {
             Log::error('Error fetching telecallers with bucket stats: ' . $e->getMessage());
-            return self::getTelecallers($isBulk);
+            return self::getTelecallers();
         }
     }
 
     /**
      * Get 10K bucket statistics for a single employee.
      */
-    public static function getEmployeeBucketStats(string $empCode, bool $isBulk = false): array
+    public static function getEmployeeBucketStats(string $empCode): array
     {
         $empCode = trim($empCode);
         $assigned = 0;
-        $leadModel = $isBulk ? BulkLead::class : Lead::class;
         try {
-            $cnt1 = $leadModel::where('empcode', $empCode)->count();
+            $cnt1 = Lead::where('empcode', $empCode)->count();
             $cnt2 = DB::table('crm.telecaller_leads')->where('empcode', $empCode)->count();
             $assigned = max($cnt1, $cnt2);
         } catch (\Throwable $e) {}
@@ -149,14 +146,11 @@ class TelecallerService
      * @param array $params
      * @return array
      */
-    public static function allocateLeads(array $params, bool $isBulk = false): array
+    public static function allocateLeads(array $params): array
     {
         @ini_set('max_execution_time', '300');
         @set_time_limit(300);
         @ini_set('memory_limit', '1024M');
-
-        $leadModel = $isBulk ? BulkLead::class : Lead::class;
-        $leadTable = $isBulk ? 'crm.bulkleads' : 'crm.leads';
 
         $empCode = trim((string) ($params['empcode'] ?? ''));
         $allotMode = trim((string) ($params['allot_mode'] ?? 'single'));
@@ -173,7 +167,7 @@ class TelecallerService
         $employeeName = $employee ? $employee->full_name : $empCode;
 
         // Employee bucket stats
-        $bucketStats = self::getEmployeeBucketStats($empCode, $isBulk);
+        $bucketStats = self::getEmployeeBucketStats($empCode);
         $remainingCapacity = $bucketStats['bucket_remaining'];
 
         $now = now();
@@ -184,10 +178,10 @@ class TelecallerService
             $targetPhone = trim((string) ($params['phoneno'] ?? ''));
             $found = null;
             if ($targetPhone) {
-                $found = $leadModel::where('phoneno', $targetPhone)->first();
+                $found = Lead::where('phoneno', $targetPhone)->first();
             }
             if (!$found && $targetAppli && $targetAppli !== '0') {
-                $found = $leadModel::where('applino', $targetAppli)->first();
+                $found = Lead::where('applino', $targetAppli)->first();
             }
             if (!$found) {
                 $q = CrmStudentRegistration::query();
@@ -219,7 +213,7 @@ class TelecallerService
                     ]
                 );
 
-                $leadModel::where('phoneno', $rawPhone)->update([
+                Lead::where('phoneno', $rawPhone)->update([
                     'empcode' => $empCode,
                     'allocated_at' => $now,
                     'log_userid' => $logUser,
@@ -238,7 +232,7 @@ class TelecallerService
                     'bucket_total' => $newTotal,
                     'bucket_remaining' => max(0, self::MAX_BUCKET_CAPACITY - $newTotal),
                     'is_bucket_full' => $newTotal >= self::MAX_BUCKET_CAPACITY,
-                    'metrics' => self::getMetrics($isBulk),
+                    'metrics' => self::getMetrics(),
                 ];
             } catch (\Throwable $e) {
                 DB::rollBack();
@@ -277,7 +271,7 @@ class TelecallerService
 
             DB::beginTransaction();
             try {
-                $candidates = $leadModel::where(function ($q) use ($targetPhones, $targetApplis) {
+                $candidates = Lead::where(function ($q) use ($targetPhones, $targetApplis) {
                     if (!empty($targetPhones)) {
                         $q->whereIn('phoneno', $targetPhones);
                     }
@@ -367,8 +361,8 @@ class TelecallerService
             default => is_numeric($allotMode) ? (int)$allotMode : $remainingCapacity,
         };
 
-        // Check available in crm.leads / crm.bulkleads
-        $avail = $leadModel::where(function ($q) {
+        // Check available in crm.leads
+        $avail = Lead::where(function ($q) {
             $q->whereNull('empcode')->orWhere('empcode', '0');
         })->count();
 
@@ -396,14 +390,14 @@ class TelecallerService
             $sql = "
                 WITH unallocated AS (
                     SELECT phoneno, COALESCE(NULLIF(applino, '0'), '0') as applino
-                    FROM {$leadTable}
+                    FROM crm.leads
                     WHERE empcode IS NULL OR empcode = '0'
                     ORDER BY log_timestamp DESC NULLS LAST
                     LIMIT " . (int)$takeCount . "
                     FOR UPDATE SKIP LOCKED
                 ),
                 updated_leads AS (
-                    UPDATE {$leadTable} l
+                    UPDATE crm.leads l
                     SET empcode = :emp1, allocated_at = :now1, log_userid = :user1
                     FROM unallocated u
                     WHERE l.phoneno = u.phoneno
@@ -496,9 +490,9 @@ class TelecallerService
     /**
      * Get the next telecaller in sequence for auto-allocation who has available bucket capacity.
      */
-    public static function getNextTelecallerInfo(bool $isBulk = false): array
+    public static function getNextTelecallerInfo(): array
     {
-        $telecallers = self::getTelecallersWithBucketStats($isBulk)->values();
+        $telecallers = self::getTelecallersWithBucketStats()->values();
         $numTelecallers = $telecallers->count();
 
         if ($numTelecallers === 0) {
@@ -510,12 +504,10 @@ class TelecallerService
             ];
         }
 
-        $cacheKey = $isBulk ? 'bulk_auto_allocate_last_empcode' : 'auto_allocate_last_empcode';
-        $leadModel = $isBulk ? BulkLead::class : Lead::class;
-        $lastEmpCode = Cache::get($cacheKey);
+        $lastEmpCode = Cache::get('auto_allocate_last_empcode');
         if (!$lastEmpCode) {
             try {
-                $lastLeadEmp = $leadModel::whereNotNull('empcode')
+                $lastLeadEmp = Lead::whereNotNull('empcode')
                     ->where('empcode', '<>', '0')
                     ->orderBy('allocated_at', 'desc')
                     ->orderBy('log_timestamp', 'desc')
@@ -557,13 +549,59 @@ class TelecallerService
         ];
     }
 
+    /** Cache key holding the empcode that received the last auto-allocated lead. */
+    private const RR_POINTER_KEY = 'auto_allocate_last_empcode';
+
+    /**
+     * The ONE definition of "a lead waiting for auto-allocation".
+     * Used by the artisan command and by autoAllocateRoundRobin(), so their counts always agree.
+     * Treats NULL, '', ' ' and '0' in empcode as unallocated.
+     */
+    public static function eligibleLeadsQuery(?int $minWaitMinutes = null)
+    {
+        $query = Lead::query()->whereRaw("COALESCE(NULLIF(TRIM(CAST(empcode AS text)), ''), '0') = '0'");
+
+        if ($minWaitMinutes !== null && $minWaitMinutes > 0) {
+            // Cutoff is computed by PostgreSQL (NOW()), not PHP, so a different
+            // APP_TIMEZONE in Laravel can't shift the waiting period by hours.
+            $query->whereNotNull('log_timestamp')
+                  ->whereRaw("log_timestamp <= NOW() - (CAST(? AS integer) * INTERVAL '1 minute')", [$minWaitMinutes]);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Empcode that received the most recent lead: cache first, DB as fallback
+     * (the fallback matters when the cache was cleared or the CLI uses the "array" cache).
+     */
+    protected static function lastRoundRobinEmpCode(): ?string
+    {
+        $last = Cache::get(self::RR_POINTER_KEY);
+        if (!empty($last)) {
+            return (string) $last;
+        }
+
+        try {
+            $last = Lead::whereRaw("COALESCE(NULLIF(TRIM(CAST(empcode AS text)), ''), '0') <> '0'")
+                ->orderByRaw('allocated_at DESC NULLS LAST')
+                ->orderByRaw('log_timestamp DESC NULLS LAST')
+                ->value('empcode');
+            return $last ? (string) $last : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
     /**
      * Auto-allocate leads across active telecallers in sequential round-robin order,
      * strictly enforcing the maximum 10,000 (10K) lead bucket capacity per telecaller.
      * Resumes from where the previous allocation stopped and skips full buckets.
+     *
+     * Oldest waiting lead goes to the next telecaller in ASC order, the 2nd oldest to the one
+     * after, and so on, so the leads really are interleaved TC1, TC2, TC3, TC1, ...
      */
-
- public static function autoAllocateRoundRobin(int $count, ?string $logUser = null, ?string $ipAddress = null, ?int $minWaitMinutes = null, bool $isBulk = false): array
+    public static function autoAllocateRoundRobin(int $count, ?string $logUser = null, ?string $ipAddress = null, ?int $minWaitMinutes = null): array
     {
         @ini_set('max_execution_time', '300');
         @set_time_limit(300);
@@ -571,9 +609,6 @@ class TelecallerService
 
         $logUser = trim($logUser ?? auth()->user()?->usercode ?? 'SYSTEM');
         $ipAddress = trim($ipAddress ?? request()->ip() ?? '127.0.0.1');
-        $leadModel = $isBulk ? BulkLead::class : Lead::class;
-        $leadTable = $isBulk ? 'crm.bulkleads' : 'crm.leads';
-        $cacheKey = $isBulk ? 'bulk_auto_allocate_last_empcode' : 'auto_allocate_last_empcode';
 
         if ($count <= 0) {
             return [
@@ -583,32 +618,35 @@ class TelecallerService
             ];
         }
 
-        $telecallers = self::getTelecallersWithBucketStats($isBulk)->values();
-        $numTelecallers = $telecallers->count();
-
-        if ($numTelecallers === 0) {
+        // 1. Telecallers in natural ASC order; keep only those with free bucket space.
+        $telecallers = self::getTelecallersWithBucketStats()->values();
+        if ($telecallers->isEmpty()) {
             return [
                 'success' => false,
-                'message' => $isBulk ? 'No active bulk counsellors found in the system to allocate leads.' : 'No active telecallers found in the system to allocate leads.',
+                'message' => 'No active telecallers found in the system to allocate leads.',
                 'count' => 0,
             ];
         }
 
-        $eligibleTelecallers = $telecallers;
-        $numEligible = $eligibleTelecallers->count();
+        $eligible = $telecallers
+            ->filter(fn ($tc) => (int) ($tc->bucket_remaining ?? 0) > 0)
+            ->values();
 
-              $cutoff = ($minWaitMinutes !== null && $minWaitMinutes > 0) ? now()->subMinutes($minWaitMinutes) : null;
-
-        // Count available unallocated leads (respecting waiting period if set)
-        $availableLeadsQuery = $leadModel::where(function ($q) {
-            $q->whereNull('empcode')->orWhere('empcode', '0');
-        });
-        if ($cutoff !== null) {
-            $availableLeadsQuery->where('log_timestamp', '<=', $cutoff);
+        if ($eligible->isEmpty()) {
+            return [
+                'success' => false,
+                'message' => 'All telecaller buckets are full (' . number_format(self::MAX_BUCKET_CAPACITY) . ' leads each).',
+                'count' => 0,
+            ];
         }
-        $availableLeadsCount = $availableLeadsQuery->count();
 
+        $codes = $eligible->map(fn ($tc) => trim((string) $tc->emp_code))->all();
+        $remaining = $eligible->map(fn ($tc) => (int) $tc->bucket_remaining)->all();
+        $names = $eligible->mapWithKeys(fn ($tc) => ['E' . trim((string) $tc->emp_code) => ($tc->full_name ?? (string) $tc->emp_code)])->all();
+        $numEligible = count($codes);
 
+        // 2. How many leads to allocate.
+        $availableLeadsCount = self::eligibleLeadsQuery($minWaitMinutes)->count();
         if ($availableLeadsCount <= 0) {
             return [
                 'success' => false,
@@ -616,177 +654,148 @@ class TelecallerService
                 'count' => 0,
             ];
         }
+        $countToAllocate = min($count, $availableLeadsCount, array_sum($remaining));
 
-        $countToAllocate = min($count, $availableLeadsCount);
-
-        // Determine start index based on last allocated telecaller
-        $lastEmpCode = Cache::get($cacheKey);
+        // 3. Start with the first eligible telecaller AFTER the one who got the last lead.
+        //    Natural comparison, so this still works if that telecaller is now full or no longer active.
         $startIndex = 0;
-        if ($lastEmpCode) {
-            $foundIndex = $eligibleTelecallers->search(function ($tc) use ($lastEmpCode) {
-                return (string) $tc->emp_code === (string) $lastEmpCode;
-            });
-            if ($foundIndex !== false) {
-                $startIndex = ($foundIndex + 1) % $numEligible;
+        $lastEmpCode = self::lastRoundRobinEmpCode();
+        if ($lastEmpCode !== null) {
+            foreach ($codes as $idx => $code) {
+                if (strnatcmp($code, $lastEmpCode) > 0) {
+                    $startIndex = $idx;
+                    break;
+                }
             }
         }
 
-        // Initialize assignment counts
-        $assignedPerTc = [];
-        foreach ($eligibleTelecallers as $etc) {
-            $code = (string) $etc->emp_code;
-            $assignedPerTc[$code] = 0;
+        // 4. Build the plan: plan[k] = empcode for the k-th oldest lead.
+        //    Skips a telecaller as soon as their bucket reaches 10K.
+        $plan = [];
+        $i = $startIndex;
+        while (count($plan) < $countToAllocate) {
+            $tries = 0;
+            while ($remaining[$i % $numEligible] <= 0 && $tries < $numEligible) {
+                $i++;
+                $tries++;
+            }
+            if ($tries >= $numEligible) {
+                break; // every bucket filled up
+            }
+            $idx = $i % $numEligible;
+            $plan[] = $codes[$idx];
+            $remaining[$idx]--;
+            $i++;
         }
 
-        // Strictly ASC sequential round-robin lead allocation
-        // Ensures if 3 TCs (TC1, TC2, TC3) get 15 leads (5, 5, 5), the 16th lead goes strictly to TC1 (5+1), 17th to TC2, etc.
-        $leadSequence = [];
-        $currIndex = $startIndex;
-
-        for ($l = 0; $l < $countToAllocate; $l++) {
-            $checkIdx = $currIndex;
-            $emp = (string) $eligibleTelecallers[$checkIdx]->emp_code;
-            $leadSequence[] = $checkIdx;
-            $assignedPerTc[$emp]++;
-            $currIndex = ($checkIdx + 1) % $numEligible;
+        if (empty($plan)) {
+            return ['success' => false, 'message' => 'No telecaller has bucket capacity left.', 'count' => 0];
         }
 
-        // Identify the exact telecaller who received the very last lead
-        $lastAllocatedIdx = !empty($leadSequence) ? end($leadSequence) : null;
-        $nextCalculatedLastEmpCode = ($lastAllocatedIdx !== null && isset($eligibleTelecallers[$lastAllocatedIdx])) 
-            ? (string) $eligibleTelecallers[$lastAllocatedIdx]->emp_code 
-            : null;
-
+        // 5. One statement does it all: lock leads, assign per plan, write crm.telecaller_leads.
+        $waitSql = ($minWaitMinutes !== null && $minWaitMinutes > 0)
+            ? "AND l.log_timestamp IS NOT NULL AND l.log_timestamp <= NOW() - (CAST(:wait AS integer) * INTERVAL '1 minute')"
+            : '';
+        $limit = count($plan);
         $now = now();
-        $allocatedCount = 0;
-        $allocatedApplis = [];
-        $perTelecallerSummary = [];
-        $lastAllocatedEmpCode = null;
 
-        DB::beginTransaction();
+        $sql = "WITH plan AS (
+                SELECT p.empcode, p.ord
+                FROM json_array_elements_text(CAST(:plan AS json)) WITH ORDINALITY AS p(empcode, ord)
+            ),
+            locked AS (
+                -- Oldest waiting leads first (FIFO). Change ASC to DESC here AND in 'numbered' for newest-first.
+                SELECT l.phoneno, l.log_timestamp
+                FROM crm.leads l
+                WHERE COALESCE(NULLIF(TRIM(CAST(l.empcode AS text)), ''), '0') = '0'
+                {$waitSql}
+                ORDER BY l.log_timestamp ASC NULLS LAST, l.phoneno ASC
+                LIMIT {$limit}
+                FOR UPDATE SKIP LOCKED
+            ),
+            uniq AS (
+                -- Same phone number twice = one lead, one telecaller
+                SELECT DISTINCT ON (phoneno) phoneno, log_timestamp
+                FROM locked
+                ORDER BY phoneno, log_timestamp ASC NULLS LAST
+            ),
+            numbered AS (
+                SELECT phoneno, ROW_NUMBER() OVER (ORDER BY log_timestamp ASC NULLS LAST, phoneno ASC) AS ord
+                FROM uniq
+            ),
+            updated AS (
+                UPDATE crm.leads l
+                SET empcode = p.empcode, allocated_at = :now1, log_userid = :user1
+                FROM numbered n
+                JOIN plan p ON p.ord = n.ord
+                WHERE l.phoneno = n.phoneno
+                  AND COALESCE(NULLIF(TRIM(CAST(l.empcode AS text)), ''), '0') = '0'   -- never steal an allocated lead
+                RETURNING n.ord,
+                          p.empcode,
+                          CAST(l.phoneno AS TEXT) AS phoneno,
+                          COALESCE(NULLIF(TRIM(CAST(l.applino AS TEXT)), ''), '0') AS applino
+            ),
+            deduped AS (
+                -- ON CONFLICT fails if one statement hits the same (applino, phoneno) twice
+                SELECT DISTINCT ON (applino, phoneno) ord, empcode, phoneno, applino
+                FROM updated
+                ORDER BY applino, phoneno, ord
+            ),
+            inserted AS (
+                INSERT INTO crm.telecaller_leads (applino, phoneno, crmid, empcode, leadcount, assigndatetime, log_userid, log_ipaddress, log_timestamp)
+                SELECT
+                    d.applino,
+                    d.phoneno,
+                    '0',
+                    d.empcode,
+                    COALESCE((SELECT MAX(t.leadcount) FROM crm.telecaller_leads t WHERE t.empcode = d.empcode), 0)
+                        + ROW_NUMBER() OVER (PARTITION BY d.empcode ORDER BY d.ord),
+                    :now2,
+                    :user2,
+                    :ip,
+                    :now3
+                FROM deduped d
+                ON CONFLICT (applino, phoneno) DO UPDATE SET
+                    empcode = EXCLUDED.empcode,
+                    leadcount = EXCLUDED.leadcount,
+                    assigndatetime = EXCLUDED.assigndatetime,
+                    log_userid = EXCLUDED.log_userid,
+                    log_ipaddress = EXCLUDED.log_ipaddress,
+                    log_timestamp = EXCLUDED.log_timestamp
+                RETURNING empcode
+            )
+            SELECT
+                (SELECT COUNT(*) FROM updated)::int AS total_allocated,
+                (SELECT COUNT(*) FROM inserted)::int AS tc_rows,
+                (SELECT empcode FROM updated ORDER BY ord DESC LIMIT 1) AS last_empcode,
+                COALESCE(
+                    (SELECT json_object_agg(s.empcode, s.cnt)
+                     FROM (SELECT empcode, COUNT(*) AS cnt FROM updated GROUP BY empcode) s),
+                    '{}'::json
+                )::text AS per_emp,
+                COALESCE(
+                    (SELECT json_agg(x.lead_ref)
+                     FROM (SELECT COALESCE(NULLIF(applino, '0'), phoneno) AS lead_ref FROM updated ORDER BY ord LIMIT 50) x),
+                    '[]'::json
+                )::text AS sample_leads
+        ";
+
+        $params = [
+            'plan'  => json_encode(array_values($plan)),
+            'now1'  => $now,
+            'user1' => $logUser,
+            'now2'  => $now,
+            'user2' => $logUser,
+            'ip'    => $ipAddress,
+            'now3'  => $now,
+        ];
+        if ($waitSql !== '') {
+            $params['wait'] = (int) $minWaitMinutes;
+        }
+
         try {
-            foreach ($eligibleTelecallers as $targetTelecaller) {
-                $targetEmpCode = (string) $targetTelecaller->emp_code;
-                $targetName = $targetTelecaller->full_name ?? $targetEmpCode;
-                $countForThis = $assignedPerTc[$targetEmpCode] ?? 0;
-
-                if ($countForThis <= 0) {
-                    continue;
-                }
-
-                $currMax = (int) DB::table('crm.telecaller_leads')->where('empcode', $targetEmpCode)->max('leadcount');
-
-                               $waitCondition = $cutoff !== null ? "AND log_timestamp <= :cutoff" : "";
-
-                $sql = "
-                    WITH unallocated AS (
-                        SELECT phoneno, COALESCE(NULLIF(applino, '0'), '0') as applino
-                        FROM {$leadTable}
-                        WHERE (empcode IS NULL OR empcode = '0')
-                        {$waitCondition}
-                        ORDER BY log_timestamp DESC NULLS LAST
-                        LIMIT " . (int)$countForThis . "
-                        FOR UPDATE SKIP LOCKED
-                    ),
-
-                    updated_leads AS (
-                        UPDATE {$leadTable} l
-                        SET empcode = :emp1, allocated_at = :now1, log_userid = :user1
-                        FROM unallocated u
-                        WHERE l.phoneno = u.phoneno
-                        RETURNING l.phoneno, COALESCE(NULLIF(l.applino, '0'), '0') as applino
-                    ),
-                    inserted AS (
-                        INSERT INTO crm.telecaller_leads (applino, phoneno, crmid, empcode, leadcount, assigndatetime, log_userid, log_ipaddress, log_timestamp)
-                        SELECT 
-                            ul.applino,
-                            CAST(ul.phoneno AS TEXT),
-                            '0',
-                            :emp2,
-                            :curr_max + ROW_NUMBER() OVER (),
-                            :now2,
-                            :user2,
-                            :ip,
-                            :now3
-                        FROM updated_leads ul
-                        ON CONFLICT (applino, phoneno) DO UPDATE SET
-                            empcode = EXCLUDED.empcode,
-                            leadcount = EXCLUDED.leadcount,
-                            assigndatetime = EXCLUDED.assigndatetime,
-                            log_userid = EXCLUDED.log_userid,
-                            log_ipaddress = EXCLUDED.log_ipaddress,
-                            log_timestamp = EXCLUDED.log_timestamp
-                        RETURNING phoneno, applino
-                    )
-                    SELECT 
-                        COUNT(*)::int as total_allocated,
-                        COALESCE(
-                            (SELECT json_agg(sub.lead_ref) 
-                             FROM (SELECT COALESCE(NULLIF(applino, '0'), phoneno) as lead_ref FROM inserted LIMIT 50) sub),
-                            '[]'::json
-                        )::text as sample_leads
-                    FROM inserted;
-                ";
-
-                              $params = [
-                    'emp1' => $targetEmpCode,
-                    'now1' => $now,
-                    'user1' => $logUser,
-                    'emp2' => $targetEmpCode,
-                    'curr_max' => $currMax,
-                    'now2' => $now,
-                    'user2' => $logUser,
-                    'ip' => $ipAddress,
-                    'now3' => $now,
-                ];
-                if ($cutoff !== null) {
-                    $params['cutoff'] = $cutoff;
-                }
-
-                $res = DB::selectOne($sql, $params);
-
-
-                $actualAllocated = (int) ($res->total_allocated ?? 0);
-                if ($actualAllocated > 0) {
-                    $allocatedCount += $actualAllocated;
-                    $newBucketCount = ($targetTelecaller->assigned_count ?? 0) + $actualAllocated;
-                    $perTelecallerSummary[$targetName] = [
-                        'empcode' => $targetEmpCode,
-                        'allocated_now' => $actualAllocated,
-                        'total_in_bucket' => $newBucketCount,
-                        'bucket_remaining' => max(0, self::MAX_BUCKET_CAPACITY - $newBucketCount),
-                        'is_full' => $newBucketCount >= self::MAX_BUCKET_CAPACITY,
-                    ];
-                    if (count($allocatedApplis) < 50 && !empty($res->sample_leads)) {
-                        $samples = json_decode($res->sample_leads, true) ?: [];
-                        foreach ($samples as $sRef) {
-                            if (count($allocatedApplis) >= 50) break;
-                            $allocatedApplis[] = (string) $sRef;
-                        }
-                    }
-                }
-            }
-
-            // Strictly update the round-robin pointer to the exact telecaller who received the final lead
-            if ($allocatedCount > 0 && $nextCalculatedLastEmpCode) {
-                $lastAllocatedEmpCode = $nextCalculatedLastEmpCode;
-                Cache::forever($cacheKey, $lastAllocatedEmpCode);
-            }
-
-            DB::commit();
-
-            $numFilled = count($perTelecallerSummary);
-            return [
-                'success' => true,
-                'message' => "Successfully auto-allocated " . number_format($allocatedCount) . " leads across {$numFilled} telecaller(s) in sequential round-robin.",
-                'count' => $allocatedCount,
-                'allocated_applis' => $allocatedApplis,
-                'summary' => $perTelecallerSummary,
-                'last_empcode' => $lastAllocatedEmpCode,
-                'metrics' => self::getMetrics(),
-            ];
+            $res = DB::transaction(fn () => DB::selectOne($sql, $params));
         } catch (\Throwable $e) {
-            DB::rollBack();
             Log::error('TelecallerService autoAllocateRoundRobin error: ' . $e->getMessage());
             return [
                 'success' => false,
@@ -794,6 +803,57 @@ class TelecallerService
                 'count' => 0,
             ];
         }
+
+        $allocatedCount = (int) ($res->total_allocated ?? 0);
+        $lastAllocatedEmpCode = $res->last_empcode ?? null;
+
+        // Move the pointer only after the commit, to the telecaller who really got the final lead.
+        if ($allocatedCount > 0 && $lastAllocatedEmpCode !== null) {
+            // Leads are already committed here, so a cache problem must not turn this into an error.
+            // If the cache can't be written, the next run falls back to the DB (last allocated lead).
+            try {
+                Cache::forever(self::RR_POINTER_KEY, (string) $lastAllocatedEmpCode);
+            } catch (\Throwable $e) {
+                Log::warning('Round-robin pointer not saved to cache: ' . $e->getMessage());
+            }
+        }
+
+        $perEmp = json_decode($res->per_emp ?? '{}', true) ?: [];
+        $assignedBefore = $eligible->mapWithKeys(fn ($tc) => ['E' . trim((string) $tc->emp_code) => (int) ($tc->assigned_count ?? 0)])->all();
+
+        $perTelecallerSummary = [];
+        foreach ($codes as $code) {   // ASC order
+            $got = (int) ($perEmp[$code] ?? 0);
+            if ($got <= 0) {
+                continue;
+            }
+            $newBucketCount = ($assignedBefore['E' . $code] ?? 0) + $got;
+            $perTelecallerSummary[$names['E' . $code] ?? $code] = [
+                'empcode' => $code,
+                'allocated_now' => $got,
+                'total_in_bucket' => $newBucketCount,
+                'bucket_remaining' => max(0, self::MAX_BUCKET_CAPACITY - $newBucketCount),
+                'is_full' => $newBucketCount >= self::MAX_BUCKET_CAPACITY,
+            ];
+        }
+
+        Log::info('Lead auto-allocation done', [
+            'allocated' => $allocatedCount,
+            'per_empcode' => $perEmp,
+            'start_after' => $lastEmpCode,
+            'last_empcode' => $lastAllocatedEmpCode,
+            'by' => $logUser,
+        ]);
+
+        return [
+            'success' => true,
+            'message' => "Successfully auto-allocated " . number_format($allocatedCount) . " leads across " . count($perTelecallerSummary) . " telecaller(s) in sequential round-robin.",
+            'count' => $allocatedCount,
+            'allocated_applis' => json_decode($res->sample_leads ?? '[]', true) ?: [],
+            'summary' => $perTelecallerSummary,
+            'last_empcode' => $lastAllocatedEmpCode,
+            'metrics' => self::getMetrics(),
+        ];
     }
 
     /**
@@ -905,23 +965,22 @@ class TelecallerService
     /**
      * Get summary metrics for leads allocation via Eloquent.
      */
-    public static function getMetrics(bool $isBulk = false): array
+    public static function getMetrics(): array
     {
         $totalRegistered = 0;
         $totalAllocated = 0;
         $totalTasks = 0;
         $unallocated = 0;
-        $leadModel = $isBulk ? BulkLead::class : Lead::class;
 
         try {
-            $totalLeads = $leadModel::count();
+            $totalLeads = Lead::count();
             if ($totalLeads > 0) {
-                $totalAllocated = $leadModel::whereNotNull('empcode')->where('empcode', '<>', '0')->count();
-                $unallocated = $leadModel::where(function ($q) {
+                $totalAllocated = Lead::whereNotNull('empcode')->where('empcode', '<>', '0')->count();
+                $unallocated = Lead::where(function ($q) {
                     $q->whereNull('empcode')->orWhere('empcode', '0');
                 })->count();
                 $totalRegistered = $totalLeads;
-            } elseif (!$isBulk) {
+            } else {
                 $totalRegistered = CrmStudentRegistration::count();
                 $totalAllocated = TelecallerLead::count();
                 $unallocated = max(0, $totalRegistered - $totalAllocated);
@@ -1275,7 +1334,7 @@ class TelecallerService
      * @param  array<int, string>  $empCodes
      * @return array<string, array{count: int, phones: array<string, bool>, applinos: array<string, bool>, items: array<string, array<string, mixed>>}>
      */
-    protected static function collectAllocatedLeadsForEmployees(array $empCodes, bool $isBulk = false): array
+    protected static function collectAllocatedLeadsForEmployees(array $empCodes): array
     {
         $cleanCodes = array_values(array_unique(array_filter(array_map(fn ($c) => trim((string) $c), $empCodes))));
         if (empty($cleanCodes)) {
@@ -1359,8 +1418,7 @@ class TelecallerService
                        }
         };
 
-        $leadModel = $isBulk ? BulkLead::class : Lead::class;
-        $leadRows = $leadModel::whereIn('empcode', $cleanCodes)
+        $leadRows = Lead::whereIn('empcode', $cleanCodes)
             ->select(['empcode', 'phoneno', 'applino', 'phnostatus', 'allocated_at', 'log_timestamp'])
             ->orderByDesc('allocated_at')
             ->orderByDesc('log_timestamp')
@@ -1436,9 +1494,9 @@ class TelecallerService
      *
      * return array{rows: array<int, array<string, mixed>>, totals: array<string, int>}      
           */
-    public static function getCounsellorStageSummary(int $roleId = 0, string $search = '', bool $isBulk = false): array
+    public static function getCounsellorStageSummary(int $roleId = 0, string $search = ''): array
     {
-        $telecallers = self::getTelecallers($isBulk)
+        $telecallers = self::getTelecallers()
             ->sortBy('emp_code', SORT_NATURAL)
             ->values();
 
@@ -1486,7 +1544,7 @@ class TelecallerService
             ->values()
             ->all();
 
-        $allocatedByEmp = self::collectAllocatedLeadsForEmployees($empCodes, $isBulk);
+        $allocatedByEmp = self::collectAllocatedLeadsForEmployees($empCodes);
 
         $allPhones = [];
         $allLeadApplinos = [];
@@ -1697,14 +1755,14 @@ class TelecallerService
      *
      * return array<int, array<string, mixed>>
      */
-    public static function getCounsellorMetricDetails(string $empCode, string $metric, int $roleId = 0, string $viewMode = 'completed', bool $isBulk = false): array
+    public static function getCounsellorMetricDetails(string $empCode, string $metric, int $roleId = 0, string $viewMode = 'completed'): array
     {
         $cleanCode = trim($empCode);
         if ($cleanCode === '') {
             return [];
         }
 
-        $allocatedByEmp = self::collectAllocatedLeadsForEmployees([$cleanCode], $isBulk);
+        $allocatedByEmp = self::collectAllocatedLeadsForEmployees([$cleanCode]);
         $empData = $allocatedByEmp[$cleanCode] ?? ['count' => 0, 'phones' => [], 'applinos' => [], 'items' => []];
 
         $phoneList = array_keys($empData['phones']);
@@ -1987,5 +2045,3 @@ class TelecallerService
         return $items;
     }
 }
-
-
