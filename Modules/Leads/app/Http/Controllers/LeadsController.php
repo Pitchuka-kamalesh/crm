@@ -8,6 +8,7 @@ use Modules\Crm\Models\Program;
 use Modules\Crm\Models\StudentRegistration;
 use Modules\Leads\Models\Lead;
 use Modules\Leads\Models\BulkLead;
+use Modules\Leads\Models\BulkCounsellorAttendance;
 use Modules\Leads\Models\TelecallerLead;
 use Modules\Leads\Models\TelecallerLeadTask;
 use Modules\Auth\Models\Employee;
@@ -237,11 +238,14 @@ class LeadsController extends Controller
                 }
             }
 
+            $bulkAllocatedPhones = $isBulk
+                ? BulkLead::where('empcode', $telecallerEmpCode)->pluck('phoneno')->map(fn ($p) => (string) $p)->all()
+                : [];
+
             $allottedQuery = TelecallerLead::where('crm.telecaller_leads.empcode', $telecallerEmpCode)
-                ->leftJoin($leadTable, function ($join) use ($leadTable) {
-                    $join->on(DB::raw("CAST({$leadTable}.phoneno AS TEXT)"), '=', 'crm.telecaller_leads.phoneno');
-                })
-                ->when($isBulk, fn ($q) => $q->whereNotNull('crm.bulkleads.phoneno')->where('crm.bulkleads.empcode', $telecallerEmpCode))
+                ->when($isBulk, fn ($q) => empty($bulkAllocatedPhones)
+                    ? $q->whereNull('crm.telecaller_leads.phoneno')
+                    : $q->whereIn('crm.telecaller_leads.phoneno', $bulkAllocatedPhones))
                 ->leftJoin('crm.student_registration', function ($join) {
                     $join->on('crm.student_registration.phoneno', '=', 'crm.telecaller_leads.phoneno');
                 })
@@ -250,9 +254,6 @@ class LeadsController extends Controller
                 })
                 ->select([
                     'crm.telecaller_leads.*',
-                    "{$leadTable}.log_timestamp as lead_log_timestamp",
-                    "{$leadTable}.enquirydate as lead_enquirydate",
-                    "{$leadTable}.allocated_at as lead_allocated_at",
                     'crm.student_registration.name as student_name',
                     'crm.student_registration.applinano as student_applinano',
                     'crm.student_registration.programlevel as student_program',
@@ -279,9 +280,32 @@ class LeadsController extends Controller
             }
 
             $leads = $allottedQuery
-                ->orderByRaw("COALESCE(crm.telecaller_leads.assigndatetime, crm.telecaller_leads.log_timestamp) DESC")
+                ->orderByDesc('crm.telecaller_leads.assigndatetime')
+                ->orderByDesc('crm.telecaller_leads.log_timestamp')
                 ->paginate($perPage)
                 ->withQueryString();
+
+            $pagePhonesInt = $leads->getCollection()
+                ->pluck('phoneno')
+                ->map(fn ($p) => (int) preg_replace('/\D/', '', (string) $p))
+                ->filter(fn ($p) => $p > 0)
+                ->unique()
+                ->values()
+                ->all();
+
+            if (!empty($pagePhonesInt)) {
+                $leadTimestamps = $leadModel::whereIn('phoneno', $pagePhonesInt)
+                    ->get(['phoneno', 'log_timestamp', 'enquirydate', 'allocated_at'])
+                    ->keyBy(fn ($item) => (string) $item->phoneno);
+
+                $leads->getCollection()->transform(function ($row) use ($leadTimestamps) {
+                    $match = $leadTimestamps->get((string) $row->phoneno);
+                    $row->lead_log_timestamp = $match?->log_timestamp;
+                    $row->lead_enquirydate = $match?->enquirydate;
+                    $row->lead_allocated_at = $match?->allocated_at;
+                    return $row;
+                });
+            }
         } else {
             $allocatedApplis = TelecallerLead::pluck('applino');
 
@@ -1951,17 +1975,15 @@ class LeadsController extends Controller
             ->sortBy('emp_code', SORT_NATURAL)
             ->values();
 
-        $todayAttendance = DB::table('crm.bulk_counsellor_attendance')
-            ->whereDate('attendance_date', $selectedDate)
+        $todayAttendance = BulkCounsellorAttendance::whereDate('attendance_date', $selectedDate)
             ->get()
             ->keyBy('emp_code');
 
         $bulkCounts = [];
         try {
             $bulkCounts = BulkLead::whereIn('empcode', $counsellors->pluck('emp_code')->all())
-                ->groupBy('empcode')
-                ->selectRaw('empcode, count(*) as total')
-                ->pluck('total', 'empcode')
+                ->pluck('empcode')
+                ->countBy()
                 ->all();
         } catch (\Throwable $e) {}
 
@@ -1972,8 +1994,7 @@ class LeadsController extends Controller
 
         $recentHistory = collect();
         try {
-            $recentHistory = DB::table('crm.bulk_counsellor_attendance')
-                ->orderByDesc('attendance_date')
+            $recentHistory = BulkCounsellorAttendance::orderByDesc('attendance_date')
                 ->orderByDesc('marked_at')
                 ->limit(30)
                 ->get();
@@ -2032,8 +2053,7 @@ class LeadsController extends Controller
             ], 422);
         }
 
-        $existingRows = DB::table('crm.bulk_counsellor_attendance')
-            ->whereDate('attendance_date', $date)
+        $existingRows = BulkCounsellorAttendance::whereDate('attendance_date', $date)
             ->get()
             ->keyBy('emp_code');
 
@@ -2120,7 +2140,7 @@ class LeadsController extends Controller
                 }
             }
 
-            DB::table('crm.bulk_counsellor_attendance')->insert([
+            BulkCounsellorAttendance::create([
                 'attendance_date' => $date,
                 'emp_code' => $empCode,
                 'emp_name' => $empName,

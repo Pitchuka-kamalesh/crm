@@ -73,9 +73,8 @@ class BulkTelecallerService
                 ->all();
 
             $bulkCounts = BulkLead::whereIn('empcode', $empCodes)
-                ->groupBy('empcode')
-                ->selectRaw('empcode, count(*) as total')
-                ->pluck('total', 'empcode')
+                ->pluck('empcode')
+                ->countBy()
                 ->all();
 
             foreach ($telecallers as $tc) {
@@ -298,7 +297,7 @@ class BulkTelecallerService
 
         if ($minWaitMinutes !== null && $minWaitMinutes > 0) {
             $query->whereNotNull('log_timestamp')
-                ->whereRaw("log_timestamp <= NOW() - (CAST(? AS integer) * INTERVAL '1 minute')", [$minWaitMinutes]);
+                ->where('log_timestamp', '<=', now()->subMinutes($minWaitMinutes));
         }
 
         return $query;
