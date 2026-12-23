@@ -5086,21 +5086,23 @@
                             <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 6px;">
                                 ${IS_BULK_MODE ? 'BulkCounsellor Calling Remarks' : 'Telecaller Calling Remarks'}
                             </label>
-                            ${IS_BULK_MODE ? `
-                                <div id="bulkCallRadioGroup" style="display: flex; flex-wrap: wrap; gap: 0.55rem; margin-bottom: 0.55rem;">
-                                    ${['Interested', 'Not Interested', 'Call Back', 'Not Answered', 'Not Reachable / Switch Off'].map((opt, idx) => `
-                                        <label style="display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 7px; background: #ffffff; font-size: 0.78rem; font-weight: 600; color: #0f172a; cursor: pointer;">
-                                            <input type="radio" name="bulkCallDisposition" value="${opt}" ${idx === 0 ? 'checked' : ''} onchange="onBulkDispositionChange(this.value)" style="accent-color: #7f1d1d; cursor: pointer;">
-                                            <span>${opt}</span>
-                                        </label>
-                                    `).join('')}
-                                </div>
-                                <div id="bulkRemarksWrap" style="display: none;">
-                                    <textarea id="stageModalRemarks" class="remarks-textarea" rows="2" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; background: #ffffff; resize: vertical;" placeholder="Enter reason / callback notes..."></textarea>
-                                </div>
-                            ` : `
-                                <textarea id="stageModalRemarks" class="remarks-textarea" rows="2" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; background: #ffffff; resize: vertical;" placeholder="Enter counseling remarks, callback details, or discussion notes...">${tcRemarks !== '-' ? tcRemarks : ''}</textarea>
-                            `}
+                            <div id="callRadioGroup" style="display: flex; flex-wrap: wrap; gap: 0.55rem; margin-bottom: 0.55rem;">
+                                ${['Interested', 'Not Interested', 'Call Me Later', 'Not Answered', 'Not Reachable / Switch Off'].map((opt, idx) => `
+                                    <label style="display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 7px; background: #ffffff; font-size: 0.78rem; font-weight: 600; color: #0f172a; cursor: pointer;">
+                                        <input type="radio" name="callDisposition" value="${opt}" ${idx === 0 ? 'checked' : ''} onchange="onCallDispositionChange(this.value)" style="accent-color: #7f1d1d; cursor: pointer;">
+                                        <span>${opt}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                            <div id="callFollowupDateWrap" style="display: none; margin-bottom: 0.55rem;">
+                                <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #7f1d1d; margin-bottom: 4px;">
+                                    Call Me Later Date (Today or Future Required) <span style="color: #dc2626;">*</span>
+                                </label>
+                                <input type="date" id="stageModalFollowupDate" min="${new Date().toISOString().split('T')[0]}" style="width: 220px; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 6px 10px; font-size: 0.82rem; font-weight: 600; background: #ffffff; color: #0f172a;">
+                            </div>
+                            <div id="callRemarksWrap" style="display: none;">
+                                <textarea id="stageModalRemarks" class="remarks-textarea" rows="2" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; background: #ffffff; resize: vertical;" placeholder="Enter reason / callback notes..."></textarea>
+                            </div>
                         </div>
                     </div>
 
@@ -5752,14 +5754,26 @@
     }
 
     // Save stage update from inside the interactive stage modal
-    window.onBulkDispositionChange = function(val) {
-        const wrap = document.getElementById('bulkRemarksWrap');
-        if (!wrap) return;
-        const show = (val === 'Not Interested' || val === 'Call Back');
-        wrap.style.display = show ? 'block' : 'none';
-        if (!show) {
-            const ta = document.getElementById('stageModalRemarks');
-            if (ta) ta.value = '';
+    window.onCallDispositionChange = function(val) {
+        const remarksWrap = document.getElementById('callRemarksWrap');
+        const dateWrap = document.getElementById('callFollowupDateWrap');
+        const showRemarks = (val === 'Not Interested' || val === 'Call Me Later');
+        const showDate = (val === 'Call Me Later');
+        if (remarksWrap) {
+            remarksWrap.style.display = showRemarks ? 'block' : 'none';
+            if (!showRemarks) {
+                const ta = document.getElementById('stageModalRemarks');
+                if (ta) ta.value = '';
+            }
+        }
+        if (dateWrap) {
+            dateWrap.style.display = showDate ? 'block' : 'none';
+            const dt = document.getElementById('stageModalFollowupDate');
+            if (dt) {
+                const todayYmd = new Date().toISOString().split('T')[0];
+                dt.min = todayYmd;
+                if (!showDate) dt.value = '';
+            }
         }
     };
 
@@ -5770,12 +5784,23 @@
         const callPersonVal = document.getElementById('stageModalCallPerson')?.value || 'Student / Candidate';
         const callTimeVal = document.getElementById('stageModalCallTime')?.value || '';
         const callDurationVal = document.getElementById('stageModalCallDuration')?.value || '5 mins';
-        let remarksVal = document.getElementById('stageModalRemarks')?.value || '';
-        if (IS_BULK_MODE) {
-            const disp = document.querySelector('input[name="bulkCallDisposition"]:checked')?.value || 'Interested';
-            const needsNote = (disp === 'Not Interested' || disp === 'Call Back');
-            remarksVal = (needsNote && remarksVal.trim() !== '') ? `${disp}: ${remarksVal.trim()}` : disp;
+        const disp = document.querySelector('input[name="callDisposition"]:checked')?.value || 'Interested';
+        const rawNote = document.getElementById('stageModalRemarks')?.value || '';
+        const needsNote = (disp === 'Not Interested' || disp === 'Call Me Later');
+        let followupDateVal = null;
+
+        if (disp === 'Call Me Later') {
+            const dtInput = document.getElementById('stageModalFollowupDate');
+            const todayYmd = new Date().toISOString().split('T')[0];
+            followupDateVal = dtInput ? dtInput.value.trim() : '';
+            if (!followupDateVal || followupDateVal < todayYmd) {
+                alert('Please select today or a future date for "Call Me Later".');
+                if (dtInput) dtInput.focus();
+                return;
+            }
         }
+
+        const remarksVal = (needsNote && rawNote.trim() !== '') ? `${disp}: ${rawNote.trim()}` : disp;
 
         const targetAppli = (student.appliNo && student.appliNo !== '-' && student.appliNo !== '0') 
             ? student.appliNo 
@@ -5802,7 +5827,8 @@
                 stage_callperson: callPersonVal,
                 stage_calltime: callTimeVal,
                 call_duration: callDurationVal,
-                remarks: remarksVal
+                remarks: remarksVal,
+                followup_date: followupDateVal
             })
         })
         .then(res => res.json())

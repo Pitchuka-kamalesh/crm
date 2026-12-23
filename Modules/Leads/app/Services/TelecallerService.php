@@ -940,6 +940,15 @@ class TelecallerService
         $taskEmpCode = $empCode !== '' ? $empCode : (string) ($lead->empcode ?: '0');
         $callDuration = trim((string) ($params['stage_call_duration'] ?? $params['call_duration'] ?? ''));
 
+        $followupDate = null;
+        if (!empty($params['followup_date'])) {
+            try {
+                $followupDate = \Carbon\Carbon::parse($params['followup_date'])->toDateString();
+            } catch (\Throwable $e) {
+                $followupDate = null;
+            }
+        }
+
         $task = TelecallerLeadTask::create([
             'applino' => $taskApplino,
             'phoneno' => $taskPhoneno,
@@ -949,6 +958,7 @@ class TelecallerService
             'stage_calltime' => $callTime,
             'stage_call_duration' => $callDuration !== '' ? $callDuration : null,
             'stage_remark' => $remark,
+            'followup_date' => $followupDate,
             'stage_callperson' => $callPerson ?: 'Student / Candidate',
             'log_userid' => $logUser,
             'log_ipaddress' => $ip,

@@ -20,6 +20,7 @@ class TelecallerLeadTask extends Model
         'stage_calltime',
         'stage_call_duration',
         'stage_remark',
+        'followup_date',
         'stage_callperson',
         'log_userid',
         'log_ipaddress',
@@ -29,6 +30,7 @@ class TelecallerLeadTask extends Model
     protected $casts = [
         'leadtaskid' => 'integer',
         'stage_calltime' => 'datetime',
+        'followup_date' => 'date',
         'log_timestamp' => 'datetime',
     ];
 

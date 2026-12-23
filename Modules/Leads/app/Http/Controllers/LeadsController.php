@@ -703,6 +703,7 @@ class LeadsController extends Controller
             'stage_callperson' => ['nullable', 'string', 'max:255'],
             'call_duration' => ['nullable', 'string', 'max:50'],
             'remarks' => ['nullable', 'string', 'max:1000'],
+            'followup_date' => ['nullable', 'date', 'after_or_equal:today'],
         ]);
 
         $stageCol = $request->input('stage');
@@ -719,6 +720,14 @@ class LeadsController extends Controller
         $callPerson = trim((string) $request->input('stage_callperson', ''));
         $callDuration = trim((string) $request->input('call_duration', ''));
         $remarks = trim((string) $request->input('remarks', ''));
+        $followupDate = trim((string) $request->input('followup_date', ''));
+
+        if (str_starts_with($remarks, 'Call Me Later') && $followupDate === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please select today or a future date for "Call Me Later".',
+            ], 422);
+        }
 
         $fullRemark = $remarks ?: ('Stage status updated to ' . $customStageName);
 
@@ -789,6 +798,7 @@ class LeadsController extends Controller
                 'stage_calltime' => $callTime ?: now(),
                 'stage_call_duration' => $callDuration,
                 'stage_remark' => $fullRemark,
+                'followup_date' => $followupDate !== '' ? $followupDate : null,
                 'stage_callperson' => $callPerson ?: ($student?->name ?: 'Student / Candidate'),
                 'log_userid' => auth()->user()?->usercode ?? 'SYSTEM',
                 'log_ipaddress' => $request->ip() ?: '127.0.0.1',
@@ -1059,6 +1069,7 @@ class LeadsController extends Controller
             'empcode' => $request->input('empcode') ?: (auth()->user()?->usercode ?? ''),
             'stage_name' => $request->input('stage_name', 'Telecaller Follow-up'),
             'stage_remark' => $request->input('stage_remark', ''),
+            'followup_date' => $request->input('followup_date'),
             'stage_callperson' => $request->input('stage_callperson', ''),
             'log_userid' => auth()->user()?->usercode ?? 'SYSTEM',
             'log_ipaddress' => $request->ip() ?: '127.0.0.1',
@@ -2183,5 +2194,112 @@ class LeadsController extends Controller
             'details' => $details,
             'message' => $summaryMessage,
         ]);
+    }
+
+    /**
+     * Display date-wise follow-ups and total student call history for the logged-in counsellor.
+     */
+    public function followupsHistory(Request $request): View
+    {
+        $user = Auth::user();
+        $roleId = $user ? (int) $user->getActiveRoleId() : (int) RoleService::telecallerRoleId();
+        $roleName = $user ? $user->role_label : 'Counsellor';
+        $isBulk = $this->isBulkContext($request, $roleId);
+        $routePrefix = $isBulk ? 'bulkleads' : 'leads';
+
+        $empCode = trim((string) ($user?->usercode ?? ''));
+        $selectedDate = trim((string) $request->query('date', ''));
+        $mode = trim((string) $request->query('mode', 'all'));
+        $search = trim((string) $request->query('q', ''));
+        $today = now()->toDateString();
+
+        $baseQuery = TelecallerLeadTask::query()
+            ->when($empCode !== '', fn ($q) => $q->where('empcode', $empCode));
+
+        $totalHistoryCount = (clone $baseQuery)->count();
+        $uniqueStudentsCount = (clone $baseQuery)->distinct('phoneno')->count('phoneno');
+        $todayFollowupsCount = (clone $baseQuery)->whereDate('followup_date', $today)->count();
+        $upcomingFollowupsCount = (clone $baseQuery)->whereDate('followup_date', '>', $today)->count();
+
+        $dateCounts = (clone $baseQuery)
+            ->whereNotNull('followup_date')
+            ->orderBy('followup_date', 'asc')
+            ->pluck('followup_date')
+            ->map(fn ($d) => \Carbon\Carbon::parse($d)->toDateString())
+            ->countBy()
+            ->all();
+
+        $tasksQuery = (clone $baseQuery)
+            ->when($selectedDate !== '', fn ($q) => $q->whereDate('followup_date', $selectedDate))
+            ->when($selectedDate === '' && $mode === 'today', fn ($q) => $q->whereDate('followup_date', $today))
+            ->when($selectedDate === '' && $mode === 'upcoming', fn ($q) => $q->whereDate('followup_date', '>=', $today))
+            ->when($selectedDate === '' && $mode === 'scheduled', fn ($q) => $q->whereNotNull('followup_date'))
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('phoneno', 'like', "%{$search}%")
+                        ->orWhere('applino', 'like', "%{$search}%")
+                        ->orWhere('stage_remark', 'ilike', "%{$search}%")
+                        ->orWhere('stage_name', 'ilike', "%{$search}%");
+                });
+            })
+            ->orderByRaw('followup_date IS NULL ASC')
+            ->orderBy('followup_date', 'asc')
+            ->orderByDesc('log_timestamp');
+
+        $tasks = $tasksQuery->paginate(30)->withQueryString();
+
+        $pagePhones = $tasks->getCollection()->pluck('phoneno')->filter()->unique()->values()->all();
+        $pageApplis = $tasks->getCollection()->pluck('applino')->filter(fn ($a) => $a !== '' && $a !== '0')->unique()->values()->all();
+
+        $studentsByPhone = collect();
+        $studentsByAppli = collect();
+        if (!empty($pagePhones) || !empty($pageApplis)) {
+            $students = CrmStudentRegistration::query()
+                ->where(function ($q) use ($pagePhones, $pageApplis) {
+                    if (!empty($pagePhones)) {
+                        $q->whereIn('phoneno', $pagePhones);
+                    }
+                    if (!empty($pageApplis)) {
+                        if (!empty($pagePhones)) {
+                            $q->orWhereIn('applinano', $pageApplis);
+                        } else {
+                            $q->whereIn('applinano', $pageApplis);
+                        }
+                    }
+                })
+                ->get(['applinano', 'phoneno', 'name', 'programlevel', 'std_status']);
+
+            $studentsByPhone = $students->keyBy(fn ($s) => (string) $s->phoneno);
+            $studentsByAppli = $students->keyBy(fn ($s) => (string) $s->applinano);
+        }
+
+        $userAssigned = $user ? RoleService::getAssignedRoles($user->usercode) : [];
+        $availableRoles = !empty($userAssigned)
+            ? collect($userAssigned)->map(fn ($r) => (object) ['role_id' => (int) $r['role_id'], 'role_name' => $r['role_name']])
+            : Role::where('role_id', $roleId)->get();
+
+        $roleMenus = MenuAccessRole::forRole($roleId);
+
+        return view('leads::followups', compact(
+            'user',
+            'roleId',
+            'roleName',
+            'isBulk',
+            'routePrefix',
+            'availableRoles',
+            'roleMenus',
+            'selectedDate',
+            'mode',
+            'search',
+            'today',
+            'totalHistoryCount',
+            'uniqueStudentsCount',
+            'todayFollowupsCount',
+            'upcomingFollowupsCount',
+            'dateCounts',
+            'tasks',
+            'studentsByPhone',
+            'studentsByAppli'
+        ));
     }
 }
