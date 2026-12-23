@@ -130,35 +130,70 @@ class LeadsController extends Controller
                 $leadsQuery->where('empcode', $callerFilter);
             }
 
-            $examExistsSql = "EXISTS (
-                SELECT 1 FROM finance.exam_schedule es 
-                WHERE (es.phoneno IS NOT NULL AND CAST(es.phoneno AS TEXT) <> '' AND CAST(es.phoneno AS TEXT) = CAST({$leadTable}.phoneno AS TEXT))
-                   OR ({$leadTable}.applino IS NOT NULL AND CAST({$leadTable}.applino AS TEXT) <> '' AND CAST({$leadTable}.applino AS TEXT) <> '0' AND CAST(es.applino AS TEXT) = CAST({$leadTable}.applino AS TEXT))
-            )";
+            $scheduledRows = \App\Models\ExamSchedule::select(['phoneno', 'applino'])->get();
+            $scheduledPhones = $scheduledRows->pluck('phoneno')
+                ->map(fn ($p) => (int) preg_replace('/\D/', '', (string) $p))
+                ->filter(fn ($p) => $p > 0)
+                ->unique()
+                ->values()
+                ->all();
+            $scheduledApplis = $scheduledRows->pluck('applino')
+                ->map(fn ($a) => (int) preg_replace('/\D/', '', (string) $a))
+                ->filter(fn ($a) => $a > 0)
+                ->unique()
+                ->values()
+                ->all();
+
+            $applyCompletedFilter = function ($query) use ($scheduledPhones, $scheduledApplis): void {
+                if (empty($scheduledPhones) && empty($scheduledApplis)) {
+                    $query->whereNull('phoneno');
+                    return;
+                }
+                $query->where(function ($sub) use ($scheduledPhones, $scheduledApplis) {
+                    if (!empty($scheduledPhones)) {
+                        $sub->whereIn('phoneno', $scheduledPhones);
+                    }
+                    if (!empty($scheduledApplis)) {
+                        if (!empty($scheduledPhones)) {
+                            $sub->orWhereIn('applino', $scheduledApplis);
+                        } else {
+                            $sub->whereIn('applino', $scheduledApplis);
+                        }
+                    }
+                });
+            };
+
+            $applyNotCompletedFilter = function ($query) use ($scheduledPhones, $scheduledApplis): void {
+                if (!empty($scheduledPhones)) {
+                    $query->whereNotIn('phoneno', $scheduledPhones);
+                }
+                if (!empty($scheduledApplis)) {
+                    $query->where(function ($sub) use ($scheduledApplis) {
+                        $sub->whereNull('applino')
+                            ->orWhere('applino', 0)
+                            ->orWhereNotIn('applino', $scheduledApplis);
+                    });
+                }
+            };
 
             if ($allocStatusFilter === 'allocated') {
                 $leadsQuery->whereNotNull('empcode')
-                    ->where('empcode', '<>', '0')
-                    ->whereRaw("NOT ({$examExistsSql})");
+                    ->where('empcode', '<>', '0');
+                $applyNotCompletedFilter($leadsQuery);
             } elseif ($allocStatusFilter === 'unallocated') {
                 $leadsQuery->where(function ($q) {
                     $q->whereNull('empcode')->orWhere('empcode', '0');
-                })->whereRaw("NOT ({$examExistsSql})");
+                });
+                $applyNotCompletedFilter($leadsQuery);
             } elseif ($allocStatusFilter === 'completed') {
-                $leadsQuery->whereRaw($examExistsSql);
+                $applyCompletedFilter($leadsQuery);
             }
 
-            // Ordering: 0 = unallocated, 1 = allocated, 2 = completed (in exam_schedule moved to last)
+            // Ordering: unallocated first, then allocated, newest first
             $leads = $leadsQuery
-                ->orderByRaw("
-                    (CASE
-                        WHEN {$examExistsSql} THEN 2
-                        WHEN empcode IS NULL OR empcode = '0' THEN 0
-                        ELSE 1
-                    END) ASC,
-                    log_timestamp DESC NULLS LAST,
-                    enquirydate DESC NULLS LAST
-                ")
+                ->orderByRaw("CASE WHEN empcode IS NULL OR empcode = '0' THEN 0 ELSE 1 END ASC")
+                ->orderByDesc('log_timestamp')
+                ->orderByDesc('enquirydate')
                 ->paginate($perPage)
                 ->withQueryString();
         } elseif ($activeTab === 'allotted') {
