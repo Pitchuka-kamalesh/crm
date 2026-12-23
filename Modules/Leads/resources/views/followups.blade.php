@@ -6,7 +6,6 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Follow-up &amp; Student History | VFSTR CRM</title>
     <link rel="stylesheet" href="{{ asset('css/crm-dashboard.css') }}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
         .fu-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.85rem; margin-bottom: 1rem; }
         .fu-kpi-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.85rem 1rem; display: flex; flex-direction: column; gap: 3px; }
@@ -27,67 +26,41 @@
         @media (max-width: 900px) { .fu-kpi-grid { grid-template-columns: repeat(2, 1fr); } }
     </style>
 </head>
-<body>
-@php
-    $routePrefix = $routePrefix ?? 'leads';
-    $userFullName = $user?->employee?->full_name ?? $user?->usercode ?? 'Counsellor';
-@endphp
-<div class="dashboard-wrapper">
-    <aside class="sidebar">
-        <div class="sidebar-header">
-            <img src="{{ asset('images/vignan-shield-logo.png') }}" alt="VFSTR" class="brand-logo" onerror="this.style.display='none'">
-            <div class="brand-title">CRM PORTAL</div>
-        </div>
-        <div class="sidebar-user">
-            <span class="user-dot"></span>
-            <span class="user-name">{{ $userFullName }}</span>
-            <span class="role-badge">{{ $roleName }}</span>
-        </div>
-        <nav class="sidebar-nav">
-            @foreach($roleMenus as $menu)
-                @php
-                    $isActiveMenu = request()->is(trim((string) $menu->controller_ref, '/') . '*');
-                    $hasSubmenus = $menu->children && $menu->children->isNotEmpty();
-                @endphp
-                @if($hasSubmenus)
-                    <div class="nav-group {{ $isActiveMenu ? 'open' : '' }}">
-                        <button type="button" class="nav-item nav-group-toggle" onclick="this.parentElement.classList.toggle('open')">
-                            <span class="nav-icon"><i class="{{ $menu->icon_name ?: 'fa fa-circle' }}"></i></span>
-                            <span class="nav-text">{{ $menu->menu_name }}</span>
-                            <span class="nav-chevron">▾</span>
-                        </button>
-                        <div class="nav-submenu">
-                            @foreach($menu->children as $child)
-                                @php $childUrl = '/' . ltrim((string) $child->controller_ref, '/'); @endphp
-                                <a href="{{ $childUrl }}" class="nav-subitem {{ request()->is(ltrim($childUrl, '/')) ? 'active' : '' }}">
-                                    {{ $child->menu_name }}
-                                </a>
-                            @endforeach
-                        </div>
-                    </div>
-                @else
-                    <a href="/{{ ltrim((string) $menu->controller_ref, '/') }}" class="nav-item {{ $isActiveMenu ? 'active' : '' }}">
-                        <span class="nav-icon"><i class="{{ $menu->icon_name ?: 'fa fa-circle' }}"></i></span>
-                        <span class="nav-text">{{ $menu->menu_name }}</span>
-                    </a>
-                @endif
-            @endforeach
-        </nav>
-    </aside>
+<body data-role-id="{{ $roleId ?? 4 }}">
+<div class="app-wrapper">
+    @include('layouts.crm-sidebar')
 
-    <div class="main-content">
-        <header class="top-header">
-            <div class="header-left">
-                <span class="breadcrumb-parent">{{ $isBulk ? 'Bulk Leads' : 'Leads' }}</span>
-                <span class="breadcrumb-sep">/</span>
-                <span class="breadcrumb-active">Date-wise Follow-up &amp; Student History</span>
+    <div class="app-main">
+        <header class="top-bar no-print">
+            <div class="top-bar-left">
+                <button type="button" class="topbar-toggle-sidebar-btn" onclick="toggleSidebarMenu()" title="Toggle Navigation">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="4" y1="6" x2="20" y2="6"/>
+                        <line x1="4" y1="12" x2="20" y2="12"/>
+                        <line x1="4" y1="18" x2="20" y2="18"/>
+                    </svg>
+                </button>
+                <div class="topbar-page-breadcrumb">
+                    <span class="breadcrumb-item breadcrumb-desktop-only">{{ $isBulk ? 'Bulk Leads' : 'Leads' }}</span>
+                    <span class="breadcrumb-separator breadcrumb-desktop-only">/</span>
+                    <span class="breadcrumb-active-tag">
+                        <span class="breadcrumb-dot"></span>
+                        <span class="breadcrumb-lead-full">Follow-up &amp; Student History</span>
+                        <span class="breadcrumb-lead-mobile">Follow-ups</span>
+                    </span>
+                </div>
             </div>
-            <div class="header-right">
+
+            <div class="top-bar-right">
                 @include('layouts.role-switcher')
             </div>
         </header>
 
-        <main class="content-area" style="padding: 1.25rem;">
+        <main class="main-body" style="padding: 1rem 1.35rem;">
+            @php
+                $userFullName = $user?->employee?->full_name ?? $user?->usercode ?? 'Counsellor';
+            @endphp
+
             <div class="fu-kpi-grid">
                 <div class="fu-kpi-card">
                     <span class="fu-kpi-lbl">Total History Logs</span>
@@ -109,10 +82,8 @@
 
             <div class="fu-card">
                 <div class="fu-head">
-                    <div>
-                        <div style="font-size: 1rem; font-weight: 800; color: #0f172a;">
-                            {{ $userFullName }} ({{ $user?->usercode }}) — Date-wise Student History
-                        </div>
+                    <div style="font-size: 0.98rem; font-weight: 800; color: #0f172a;">
+                        {{ $userFullName }} ({{ $user?->usercode }}) — Date-wise Student History
                     </div>
                     <form method="GET" action="{{ route($routePrefix . '.followups') }}" style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;">
                         <input type="date" name="date" value="{{ $selectedDate }}" style="height: 34px; border: 1px solid #cbd5e1; border-radius: 7px; padding: 0 0.6rem; font-size: 0.8rem;">
