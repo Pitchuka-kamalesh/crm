@@ -215,7 +215,7 @@
             <div class="att-card">
                 <div class="att-card-head">
                     <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
-                        <span style="font-size: 0.96rem; font-weight: 800; color: #0f172a;">BulkCounsellor Attendance</span>
+                        <span style="font-size: 0.96rem; font-weight: 800; color: #0f172a;">BulkCounsellor Attendance <br>(Select to Present, Unselect to Absent)</span>
                         <span class="att-date-pill" title="Fixed to Today's Date">
                             {{ \Carbon\Carbon::parse($selectedDate)->format('d M Y') }}
                         </span>
@@ -223,10 +223,10 @@
 
                     <div style="display: flex; align-items: center; gap: 0.55rem;">
                         <button type="button" onclick="toggleAllAttendance(true)" {{ $allMarkedToday ? 'disabled' : '' }} style="height: 34px; padding: 0 0.75rem; border: 1px solid #cbd5e1; background: #ffffff; border-radius: 7px; font-size: 0.78rem; font-weight: 700; cursor: {{ $allMarkedToday ? 'not-allowed' : 'pointer' }}; opacity: {{ $allMarkedToday ? '0.6' : '1' }};">
-                            Tick All
+                            PRESENT All
                         </button>
                         <button type="button" onclick="toggleAllAttendance(false)" {{ $allMarkedToday ? 'disabled' : '' }} style="height: 34px; padding: 0 0.75rem; border: 1px solid #cbd5e1; background: #ffffff; border-radius: 7px; font-size: 0.78rem; font-weight: 700; cursor: {{ $allMarkedToday ? 'not-allowed' : 'pointer' }}; opacity: {{ $allMarkedToday ? '0.6' : '1' }};">
-                            Untick All
+                            ABSENT All
                         </button>
                         <button type="button" id="btnSaveBulkAttendance" onclick="saveBulkAttendance()" {{ $allMarkedToday ? 'disabled' : '' }}
                                 style="height: 36px; padding: 0 1.1rem; background: {{ $allMarkedToday ? '#94a3b8' : '#7f1d1d' }}; color: #ffffff; border: none; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: {{ $allMarkedToday ? 'not-allowed' : 'pointer' }};">

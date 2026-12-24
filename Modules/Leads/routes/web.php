@@ -4,12 +4,19 @@ use Illuminate\Support\Facades\Route;
 use Modules\Leads\Http\Controllers\LeadsController;
 
 Route::middleware(['auth', 'role:1,2,3,4,7'])->group(function () {
+    
+
     Route::get('/leads', [LeadsController::class, 'index'])->name('leads.overview');
     Route::get('/leads/index', [LeadsController::class, 'index'])->name('leads.index');
     Route::get('/leads/allottedleads', [LeadsController::class, 'index'])->name('leads.allotted');
+    Route::get('/leads/followups', [LeadsController::class, 'followupsHistory'])->name('leads.followups');
         Route::get('/leads/leadsallocation', [LeadsController::class, 'index'])->name('leads.allocation');
      Route::get('/leads/leadsdetails', [LeadsController::class, 'leadsDetails'])->name('leads.details');
     Route::get('/leads/leadsdetails/export', [LeadsController::class, 'exportLeadsDetails'])->name('leads.details.export');
+
+    
+    
+    
     Route::get('/leads/leadsdetails/{empcode}/items', [LeadsController::class, 'leadsDetailsItems'])->name('leads.details.items');
 
   Route::get('/leads/leadsdetails/{empcode}/items/export', [LeadsController::class, 'exportLeadsDetailsItems'])->name('leads.details.items.export');
@@ -43,12 +50,18 @@ Route::middleware(['auth', 'role:1,2,3,4,7'])->group(function () {
 
 // Bulk Leads & Bulk Counsellor (role_id = 8) Routes — reads/writes crm.bulkleads
 Route::middleware(['auth', 'role:1,2,3,7,8'])->group(function () {
+    
+
     Route::get('/bulkleads', [LeadsController::class, 'index'])->name('bulkleads.overview');
     Route::get('/bulkleads/index', [LeadsController::class, 'index'])->name('bulkleads.index');
     Route::get('/bulkleads/allottedleads', [LeadsController::class, 'index'])->name('bulkleads.allotted');
+    Route::get('/bulkleads/followups', [LeadsController::class, 'followupsHistory'])->name('bulkleads.followups');
     Route::get('/bulkleads/leadsallocation', [LeadsController::class, 'index'])->name('bulkleads.allocation');
     Route::get('/bulkleads/leadsdetails', [LeadsController::class, 'leadsDetails'])->name('bulkleads.details');
     Route::get('/bulkleads/leadsdetails/export', [LeadsController::class, 'exportLeadsDetails'])->name('bulkleads.details.export');
+
+   
+   
     Route::get('/bulkleads/leadsdetails/{empcode}/items', [LeadsController::class, 'leadsDetailsItems'])->name('bulkleads.details.items');
     Route::get('/bulkleads/leadsdetails/{empcode}/items/export', [LeadsController::class, 'exportLeadsDetailsItems'])->name('bulkleads.details.items.export');
     Route::get('/bulkleads/leadsupload', [LeadsController::class, 'index'])->name('bulkleads.upload');

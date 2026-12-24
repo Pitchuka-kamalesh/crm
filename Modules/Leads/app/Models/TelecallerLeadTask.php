@@ -17,20 +17,25 @@ class TelecallerLeadTask extends Model
         'crmid',
         'empcode',
         'stage_name',
-        'stage_calltime',
+              'stage_calltime',
         'stage_call_duration',
         'stage_remark',
+        'followup_date',
         'stage_callperson',
         'log_userid',
         'log_ipaddress',
+
         'log_timestamp',
     ];
 
-    protected $casts = [
+       protected $casts = [
         'leadtaskid' => 'integer',
         'stage_calltime' => 'datetime',
+        'followup_date' => 'date',
         'log_timestamp' => 'datetime',
     ];
+
+
 
     public function lead(): BelongsTo
     {

@@ -14,14 +14,18 @@
     <link rel="stylesheet" href="/css/crm-dashboard.css">
 
     <style>
-        .ld-kpi-grid {
+       
+              .ld-kpi-grid {
             display: grid;
             grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 0.75rem;
-            margin-bottom: 1.15rem;
+            gap: 0.5rem;
+            margin-bottom: 0.65rem;
         }
         @media (max-width: 768px) {
             .ld-kpi-grid {
+
+
+
                 display: flex;
                 flex-wrap: nowrap;
                 overflow-x: auto;
@@ -31,92 +35,121 @@
                 flex: 1 0 150px;
             }
         }
-        .ld-kpi-card {
+       
+       
+               .ld-kpi-card {
             background: #ffffff;
             border: 1px solid #e2e8f0;
-            border-radius: 0.7rem;
-            padding: 0.8rem 0.95rem;
+            border-radius: 0.55rem;
+            padding: 0.45rem 0.75rem;
             box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.45rem;
+            min-width: 0;
         }
         .ld-kpi-label {
-            font-size: 0.7rem;
+            font-size: 0.68rem;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.04em;
+            letter-spacing: 0.03em;
             color: #64748b;
-            margin-bottom: 0.3rem;
+            margin-bottom: 0;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+            min-width: 0;
         }
         .ld-kpi-value {
-            font-size: 1.35rem;
+            font-size: 1.05rem;
             font-weight: 800;
+            line-height: 1.1;
             color: #0f172a;
             font-family: 'JetBrains Mono', monospace;
+            flex-shrink: 0;
         }
         .ld-card {
             background: #ffffff;
+
+
+
             border: 1px solid #e2e8f0;
             border-radius: 0.8rem;
             box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
             overflow: hidden;
+       
+       
+
+
         }
         .ld-toolbar {
             display: flex;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
             align-items: center;
             justify-content: space-between;
             gap: 0.75rem;
-            padding: 0.95rem 1.2rem;
+            padding: 0.55rem 0.9rem;
             border-bottom: 1px solid #e2e8f0;
             background: #f8fafc;
         }
+        @media (max-width: 960px) {
+            .ld-toolbar {
+                flex-wrap: wrap;
+            }
+        }
         .ld-toolbar-left {
             display: flex;
-            flex-direction: column;
-            gap: 0.15rem;
+            align-items: center;
+            gap: 0.5rem;
+            min-width: 0;
+            flex: 1 1 auto;
         }
         .ld-toolbar-title {
-            font-size: 0.98rem;
+            font-size: 0.9rem;
             font-weight: 800;
             color: #0f172a;
-        }
-        .ld-toolbar-sub {
-            font-size: 0.76rem;
-            color: #64748b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .ld-search-form {
             display: flex;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
             align-items: center;
-            gap: 0.5rem;
+            gap: 0.4rem;
+            flex-shrink: 0;
         }
         .ld-input {
-            height: 36px;
-            padding: 0 0.75rem;
+            height: 32px;
+            padding: 0 0.65rem;
             border: 1px solid #cbd5e1;
             border-radius: 0.45rem;
-            font-size: 0.82rem;
+            font-size: 0.78rem;
             color: #0f172a;
             background: #ffffff;
-            min-width: 220px;
+            width: 195px;
+            min-width: 160px;
         }
         .ld-btn {
-            height: 36px;
-            padding: 0 0.9rem;
+            height: 32px;
+            padding: 0 0.75rem;
             border-radius: 0.45rem;
-            font-size: 0.8rem;
+            font-size: 0.76rem;
             font-weight: 700;
             border: none;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 0.35rem;
+            gap: 0.3rem;
             text-decoration: none;
+            white-space: nowrap;
         }
         .ld-btn-primary { background: #0f172a; color: #ffffff; }
         .ld-btn-export { background: #16a34a; color: #ffffff; }
+
+
+
         .ld-btn-reset { background: #ffffff; color: #475569; border: 1px solid #cbd5e1; }
 
         .ld-top-scroll {
@@ -420,15 +453,17 @@
             </div>
 
            
-                   <div class="ld-card">
+                  
+                 <div class="ld-card">
                 <div class="ld-toolbar">
                     <div class="ld-toolbar-left">
-                        <div class="ld-toolbar-title">Counsellor-Wise Lead &amp; Application Stage Completion</div>
-                        <div class="ld-toolbar-sub">For Registration–Exam Slot: <strong>a | b</strong> = <strong>a</strong> (Step Completed) | <strong>b</strong> (Counsellor Contacted). Click either number to inspect &amp; download.</div>
+                        <div class="ld-toolbar-title" title="Counsellor-Wise Lead & Application Stage Completion">Counsellor-Wise Lead &amp; Stage Completion</div>
                     </div>
-                    <form method="GET" action="{{ route('leads.details') }}" class="ld-search-form">
+                    <form method="GET" action="{{ route(($routePrefix ?? 'leads') . '.details') }}" class="ld-search-form">
                         <input
                             type="text"
+
+
 
 
 
@@ -437,14 +472,20 @@
                             value="{{ $search }}"
                             placeholder="Search counsellor name or emp code..."
                             class="ld-input"
-                        >
+                        
+                        
+                                                >
                         <button type="submit" class="ld-btn ld-btn-primary">Filter</button>
                         @if($search !== '')
-                            <a href="{{ route('leads.details') }}" class="ld-btn ld-btn-reset">Reset</a>
+                            <a href="{{ route(($routePrefix ?? 'leads') . '.details') }}" class="ld-btn ld-btn-reset">Reset</a>
                         @endif
-                        <a href="{{ route('leads.details.export', ['q' => $search]) }}" class="ld-btn ld-btn-export">Export CSV</a>
+                        <a href="{{ route(($routePrefix ?? 'leads') . '.details.export', ['q' => $search]) }}" class="ld-btn ld-btn-export">Export CSV</a>
                     </form>
                 </div>
+
+
+
+
 
                 <div class="ld-top-scroll" id="leadsDetailsTopScroll">
                     <div class="ld-top-scroll-inner" id="leadsDetailsTopScrollInner"></div>
@@ -453,14 +494,17 @@
                 <div class="ld-table-wrap" id="leadsDetailsTableScroll">
                     <table class="ld-table" id="leadsDetailsTable">
                         <thead>
-                                                     <tr>
+                                                 
+                        
+                                                                      <tr>
                                 <th class="text-left ld-sticky-sno">S.No</th>
                                 <th class="text-left ld-sticky-name">Counsellor Name</th>
-                               
-                            
                                 <th class="text-left">Emp Code</th>
                                 <th>Leads <br> Allocated</th>
                                 @foreach([
+
+
+
                                     ['Registration', 'details'],
                                     ['Personal', 'details'],
                                     ['Acadamic', 'details'],
@@ -473,13 +517,14 @@
                                         <div style="font-size: 0.72rem; margin-top: 2px; font-weight: 600; letter-spacing: 0.05em;">&#9989; | &#9203;</div>
                                     </th>
                                 @endforeach
-                                <th>Coupons <br>Used</th>
+                               
+                                                          <th>Coupons <br>Used</th>
                                 <th class="text-left">Allocated Time</th>
                             </tr>
-
-
-
                         </thead>
+                        
+
+                        
                         
                         
                     
@@ -496,23 +541,29 @@
                                         ['key' => 'exam_slot',    'label' => 'Exam Slot',        'a' => $row['exam_slot'],    'b' => $row['exam_slot_contacted'] ?? 0,    'cls' => 'ld-pill-exam'],
                                     ];
                                 @endphp
+                                
+                                
+
                                 <tr>
                                     <td class="ld-sticky-sno">{{ $index + 1 }}</td>
                                     <td class="ld-sticky-name" style="font-weight: 700; color: #0f172a;">{{ $row['full_name'] }}</td>
-                                   
-                                                           <td>
+                                    <td>
                                         <button type="button" class="ld-drill-btn"
                                             onclick="openDrilldown('{{ e($row['emp_code']) }}', '{{ e($row['full_name']) }}', 'allocated', 'All Allocated Leads', 'completed')">
+
+                             
                                             <span class="ld-emp-badge">{{ $row['emp_code'] }}</span>
-                                        </button>
+                                       
+                                                                         </button>
                                     </td>
                                     <td class="num">
-
-
-
                                         <button type="button" class="ld-drill-btn"
                                             onclick="openDrilldown('{{ e($row['emp_code']) }}', '{{ e($row['full_name']) }}', 'allocated', 'Leads Allocated', 'completed')">
                                             <span class="ld-pill {{ $pill($row['leads_allocated'], 'ld-pill-alloc') }}">{{ number_format($row['leads_allocated']) }}</span>
+
+                                       
+                                       
+                                       
                                         </button>
                                     </td>
                                     @foreach($splitColumns as $col)
@@ -527,46 +578,45 @@
                                                     onclick="openDrilldown('{{ e($row['emp_code']) }}', '{{ e($row['full_name']) }}', '{{ $col['key'] }}', '{{ $col['label'] }} (Counsellor Contacted)', 'contacted')">
                                                     <span class="ld-pill {{ $pill($col['b'], 'ld-pill-contacted') }}">{{ number_format($col['b']) }}</span>
                                                 </button>
-                                            </div>
+                                           
+                                       
+                                                                                       </div>
                                         </td>
                                     @endforeach
-                                 
-
                                     <td class="num">
                                         <button type="button" class="ld-drill-btn"
                                             onclick="openDrilldown('{{ e($row['emp_code']) }}', '{{ e($row['full_name']) }}', 'coupons_used', 'Coupons Used', 'completed')">
+
+                                           
                                             <span class="ld-pill {{ $pill($row['coupons_used'], 'ld-pill-coupon') }}">{{ number_format($row['coupons_used']) }}</span>
                                         </button>
                                     </td>
                                     <td style="font-family: 'JetBrains Mono', monospace; color: #334155; font-size: 0.78rem;">
-                                        {{ $row['latest_allocated_at'] ?? '-' }}
+                                     
+                                    
+                               {{ $row['latest_allocated_at'] ?? '-' }}
                                     </td>
                                 </tr>
-
-
-
                             @empty
                                 <tr>
                                     <td colspan="12" style="text-align: center; padding: 2rem; color: #64748b; font-weight: 600;">
-                                        No counsellors found matching your filter.
+
+                                    
+                                    
+                                    No counsellors found matching your filter.
                                     </td>
                                 </tr>
                             @endforelse
 
 
 
-
-
-
-
-                        </tbody>
+                    </tbody>
                         @if(!empty($counsellors))
-                                 <tfoot>
-                               
-                               
-                                                              <tr>
+                                                      <tfoot>
+                                <tr>
                                     <td colspan="2" class="ld-sticky-total">TOTAL ({{ number_format($totals['counsellors']) }} Counsellors)</td>
                                     <td></td>
+
                                     <td>{{ number_format($totals['leads_allocated']) }}</td>
                                     <td>{{ number_format($totals['registration']) }} | {{ number_format($totals['registration_contacted'] ?? 0) }}</td>
                                     <td>{{ number_format($totals['pers']) }} | {{ number_format($totals['pers_contacted'] ?? 0) }}</td>
@@ -574,15 +624,18 @@
                                     <td>{{ number_format($totals['docs']) }} | {{ number_format($totals['docs_contacted'] ?? 0) }}</td>
                                     <td>{{ number_format($totals['fee']) }} | {{ number_format($totals['fee_contacted'] ?? 0) }}</td>
                                     <td>{{ number_format($totals['exam_slot']) }} | {{ number_format($totals['exam_slot_contacted'] ?? 0) }}</td>
-                                    <td>{{ number_format($totals['coupons_used']) }}</td>
+                                   
+                                   
+                                                                    <td>{{ number_format($totals['coupons_used']) }}</td>
                                     <td></td>
                                 </tr>
-                   
-
-
                             </tfoot>
                         @endif
 
+
+
+
+                        
                     </table>
                 </div>
             </div>
@@ -665,13 +718,19 @@
         if (typeof ResizeObserver !== 'undefined') {
             new ResizeObserver(syncWidth).observe(tableEl);
         }
-              syncWidth();
+            
+        
+                    syncWidth();
     })();
 
-    const itemsRouteTemplate = @json(route('leads.details.items', ['empcode' => '__EMPCODE__']));
-    const itemsExportRouteTemplate = @json(route('leads.details.items.export', ['empcode' => '__EMPCODE__']));
+    const itemsRouteTemplate = @json(route(($routePrefix ?? 'leads') . '.details.items', ['empcode' => '__EMPCODE__']));
+    const itemsExportRouteTemplate = @json(route(($routePrefix ?? 'leads') . '.details.items.export', ['empcode' => '__EMPCODE__']));
     let modalItems = [];
     let currentModalMetric = 'allocated';
+
+
+
+
 
     function escapeHtml(str) {
         return String(str ?? '')

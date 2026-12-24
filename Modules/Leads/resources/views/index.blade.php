@@ -1867,12 +1867,19 @@
                 margin: 10mm;
             }
         }
-    </style>
+    
+       </style>
 </head>
 <body>
+@php
+    $rp = $routePrefix ?? 'leads';
+@endphp
+<script>const LEADS_BASE = '/{{ $rp }}'; const IS_BULK_MODE = @json($isBulk ?? false);</script>
 <div class="app-wrapper">
     <!-- 1. LEFT SIDEBAR -->
     @include('layouts.crm-sidebar')
+
+
 
     <!-- 2. MAIN CONTENT AREA -->
     <div class="app-main">
@@ -1943,13 +1950,17 @@
                                     <span>📥 Inserted New: <strong>{{ $sum['inserted_count'] }}</strong></span>
                                     <span>⚠️ Duplicates Skipped: <strong>{{ $sum['total_duplicates'] }}</strong></span>
                                 </div>
-                            @endif
+                          
+                                                  @endif
                         </div>
                     </div>
-                    <a href="{{ route('leads.allocation', ['tab' => 'allocation']) }}" style="padding: 0.5rem 1.15rem; background: #059669; color: #ffffff; border-radius: 6px; font-size: 0.82rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
+                    <a href="{{ route($rp . '.allocation', ['tab' => 'allocation']) }}" style="padding: 0.5rem 1.15rem; background: #059669; color: #ffffff; border-radius: 6px; font-size: 0.82rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
                         Go to Leads Allocation &rarr;
                     </a>
                 </div>
+
+
+
             @endif
 
             @if($activeTab !== 'upload' && session('upload_error'))
@@ -2196,13 +2207,17 @@
                             </div>
                         </div>
                         <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
-                            <button type="button" onclick="openAddLeadModal()" class="incharge-btn-submit" style="height: 36px; padding: 0 1rem; font-size: 0.8rem;">
+                           
+                                                 <button type="button" onclick="openAddLeadModal()" class="incharge-btn-submit" style="height: 36px; padding: 0 1rem; font-size: 0.8rem;">
                                 <span>+ Add Lead Input</span>
                             </button>
-                            <a href="{{ route('leads.allocation', ['tab' => 'allocation']) }}" style="font-size: 0.78rem; font-weight: 700; color: #b91c1c; text-decoration: none; padding: 0.45rem 0.85rem; background: #fef2f2; border: 1px solid #fecaca; border-radius: 0.45rem;">
+                            <a href="{{ route($rp . '.allocation', ['tab' => 'allocation']) }}" style="font-size: 0.78rem; font-weight: 700; color: #b91c1c; text-decoration: none; padding: 0.45rem 0.85rem; background: #fef2f2; border: 1px solid #fecaca; border-radius: 0.45rem;">
                                 Unallocated Queue (<span id="bannerUnallocCount">{{ $unallocatedCount ?? 0 }}</span>) &rarr;
                             </a>
                         </div>
+
+
+
                     </div>
                 </div>
             @endif
@@ -2227,14 +2242,17 @@
                                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                                     <polyline points="7 10 12 15 17 10"></polyline>
                                     <line x1="12" y1="3" x2="12" y2="15"></line>
-                                </svg>
+                               
+                                                             </svg>
                                 <span>Browse Computer</span>
                             </button>
-                            <a href="{{ route('leads.downloadSample') }}" 
+                            <a href="{{ route($rp . '.downloadSample') }}" 
                                style="height: 36px; padding: 0 1.05rem; display: inline-flex; align-items: center; gap: 6px; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 8px; color: #334155; font-size: 0.825rem; font-weight: 700; text-decoration: none; white-space: nowrap; box-shadow: 0 1px 2px rgba(0,0,0,0.03); transition: all 0.15s ease;"
                                onmouseover="this.style.borderColor='#94a3b8'; this.style.color='#0f172a'"
                                onmouseout="this.style.borderColor='#cbd5e1'; this.style.color='#334155'">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+
+                               
+                               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                                     <polyline points="7 10 12 15 17 10"></polyline>
                                     <line x1="12" y1="3" x2="12" y2="15"></line>
@@ -2323,13 +2341,18 @@
                                                     </span>
                                                 @endif
                                             </div>
-                                        @endif
+                                        
+                                        
+                                    @endif
                                     </div>
                                 </div>
-                                <a href="{{ route('leads.allocation', ['tab' => 'allocation']) }}" style="padding: 0.65rem 1.25rem; background: #16a34a; color: #ffffff; border-radius: 8px; font-size: 0.84rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(22,163,74,0.3);">
+                                <a href="{{ route($rp . '.allocation', ['tab' => 'allocation']) }}" style="padding: 0.65rem 1.25rem; background: #16a34a; color: #ffffff; border-radius: 8px; font-size: 0.84rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(22,163,74,0.3);">
                                     <span>Go to Leads Allocation &rarr;</span>
                                 </a>
                             </div>
+
+
+
                         </div>
                     @endif
 
@@ -2389,10 +2412,13 @@
                         <!-- Modal Body Content -->
                         <div class="modal-body-content" style="padding: 1.5rem 1.75rem; background: #ffffff;">
                             <div id="modalUploadNotificationArea"></div>
-                            <form action="{{ route('leads.uploadExcel') }}" method="POST" enctype="multipart/form-data" id="leadExcelUploadForm">
+                            <form action="{{ route($rp . '.uploadExcel') }}" method="POST" enctype="multipart/form-data" id="leadExcelUploadForm">
                                 @csrf
                                 <div style="max-width: 100%; margin: 0 auto;">
                                     <!-- Dropzone Box -->
+  
+            
+
                                     <div style="border: 2px dashed #93c5fd; background: #f8fafc; border-radius: 14px; padding: 2.25rem 1.75rem; text-align: center; cursor: pointer; transition: all 0.2s ease; position: relative;"
                                          id="uploadDropzone"
                                          onclick="document.getElementById('leadsFileInput').click()">
@@ -2437,13 +2463,17 @@
                                         </div>
                                     </div>
 
+                          
                                     <!-- Upload Progress Status -->
                                     <div id="uploadProgressStatus" style="display: none; margin-top: 1rem; padding: 0.85rem 1rem; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; color: #1e40af; font-size: 0.84rem; font-weight: 600; text-align: center;">
-                                        ⏳ Uploading file and ingesting mobile numbers into <code>crm.leads</code>... Please wait.
+                                        ⏳ Uploading file and ingesting mobile numbers into <code>crm.bulkleads</code>... Please wait.
                                     </div>
 
                                     <div style="margin-top: 1.5rem; display: flex; justify-content: flex-end; gap: 0.75rem; align-items: center;">
-                                        <button type="button" onclick="closeLeadUploadModal()" class="tele-btn-action" style="background: #f8fafc; border: 1px solid var(--card-border); color: #475569; padding: 0.6rem 1.25rem; font-size: 0.84rem; border-radius: 8px; font-weight: 600;">
+        
+                              
+                                    
+                                    <button type="button" onclick="closeLeadUploadModal()" class="tele-btn-action" style="background: #f8fafc; border: 1px solid var(--card-border); color: #475569; padding: 0.6rem 1.25rem; font-size: 0.84rem; border-radius: 8px; font-weight: 600;">
                                             Cancel
                                         </button>
                                         <button type="submit" id="btnSubmitUpload" class="incharge-btn-submit" style="min-width: 220px; height: 42px; font-size: 0.88rem; display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);" disabled>
@@ -2721,13 +2751,16 @@
                                                                             ⚠️ Duplicates Skipped: <span style="color: #d97706;">${d.summary.total_duplicates}</span>
                                                                         </span>
                                                                     ` : ''}
-                                                                </div>
+                                                                                                                         </div>
                                                             </div>
                                                         </div>
-                                                        <a href="{{ route('leads.allocation', ['tab' => 'allocation']) }}" style="padding: 0.65rem 1.25rem; background: #16a34a; color: #ffffff; border-radius: 8px; font-size: 0.84rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(22,163,74,0.3);">
+                                                        <a href="{{ route($rp . '.allocation', ['tab' => 'allocation']) }}" style="padding: 0.65rem 1.25rem; background: #16a34a; color: #ffffff; border-radius: 8px; font-size: 0.84rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(22,163,74,0.3);">
                                                             <span>Go to Leads Allocation &rarr;</span>
                                                         </a>
                                                     </div>
+
+
+
                                                 </div>
                                             `;
                                             notifyArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -3414,85 +3447,79 @@
     </div>
 </div>
 
+
+
 <!-- ================= AUTO ALLOCATE MODAL WIDGET ================= -->
 <div class="wizard-overlay" id="autoAllocateModal" onclick="if(event.target.id==='autoAllocateModal') closeAutoAllocateModal()">
-    <div class="wizard-modal-box" style="max-width: 580px; border-radius: 14px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);">
-        <div class="wizard-modal-header" style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); padding: 1.15rem 1.5rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1);">
+    <div class="wizard-modal-box" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);">
+        <div class="wizard-modal-header" style="flex-shrink: 0; background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); padding: 1.15rem 1.5rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1);">
             <div style="display: flex; align-items: center; gap: 10px;">
                 <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; color: #fff;">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
-                    </svg>
+
+
+                    
+                    <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                   
+                
+                              </svg>
                 </div>
                 <div>
-                    <div class="candidate-header-name" style="color: #ffffff; font-size: 1.05rem; font-weight: 700;">Auto Allocate Leads (10K Bucket Engine)</div>
-                    <div class="candidate-header-sub" style="color: #c7d2fe; font-size: 0.76rem;">Sequential Round-Robin Distribution with 10,000 Capacity Limit per Employee</div>
+                    <div class="candidate-header-name" style="color: #ffffff; font-size: 1.05rem; font-weight: 700;">Auto Allocate Leads</div>
+                    <div class="candidate-header-sub" style="color: #c7d2fe; font-size: 0.76rem;">Sequential Round-Robin Distribution across Active Telecallers</div>
                 </div>
             </div>
             <button type="button" class="btn-close-modal" onclick="closeAutoAllocateModal()" title="Close" style="color: #ffffff; opacity: 0.8; font-size: 1.25rem;">✕</button>
         </div>
         
-        <form id="autoAllocateForm" onsubmit="event.preventDefault(); executeAutoAllocate();" style="padding: 1.4rem 1.6rem; background: #ffffff;">
-            <!-- Summary stats row (4 cards) -->
-            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.65rem; margin-bottom: 1.15rem;">
+        <form id="autoAllocateForm" onsubmit="event.preventDefault(); executeAutoAllocate();" style="padding: 1.4rem 1.6rem; background: #ffffff; overflow-y: auto; flex: 1 1 auto;">
+            <!-- Summary stats row (2 database-driven cards) -->
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.65rem; margin-bottom: 1.15rem;">
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 0.65rem 0.5rem; text-align: center;">
                     <div style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 2px;">Telecallers</div>
                     <div style="font-size: 1.25rem; font-weight: 800; color: #1e293b; line-height: 1.2;" id="autoModalTelecallerCount">{{ $telecallers->count() }}</div>
                     <div style="font-size: 0.66rem; color: #10b981; font-weight: 600;">Active</div>
                 </div>
-                <div style="background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 9px; padding: 0.65rem 0.5rem; text-align: center;">
-                    <div style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: #7c3aed; margin-bottom: 2px;">Max Bucket</div>
-                    <div style="font-size: 1.25rem; font-weight: 800; color: #6d28d9; line-height: 1.2;">10,000</div>
-                    <div style="font-size: 0.66rem; color: #7c3aed; font-weight: 600;">Per Employee</div>
-                </div>
-                <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 9px; padding: 0.65rem 0.5rem; text-align: center;">
-                    <div style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: #059669; margin-bottom: 2px;">Bucket Slots</div>
-                    <div style="font-size: 1.25rem; font-weight: 800; color: #047857; line-height: 1.2;" id="autoModalAvailableCapacity">{{ number_format($totalRemainingBucketCapacity ?? 0) }}</div>
-                    <div style="font-size: 0.66rem; color: #059669; font-weight: 600;">Available</div>
-                </div>
                 <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 9px; padding: 0.65rem 0.5rem; text-align: center;">
                     <div style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: #2563eb; margin-bottom: 2px;">In Queue</div>
                     <div style="font-size: 1.25rem; font-weight: 800; color: #1d4ed8; line-height: 1.2;" id="autoModalAvailableCount">{{ $unallocatedCount ?? 0 }}</div>
+
+                   
+                   
+                   
                     <div style="font-size: 0.66rem; color: #2563eb; font-weight: 600;">Unallocated</div>
                 </div>
             </div>
 
             <!-- Next in queue banner -->
-            @php
+           
+                     @php
                 $nextName = $nextTelecallerInfo['next_telecaller']?->full_name ?? ($nextTelecallerInfo['next_telecaller']?->emp_code ?? 'None');
                 $nextCode = $nextTelecallerInfo['next_telecaller']?->emp_code ?? '';
-                $nextRemaining = $nextTelecallerInfo['next_telecaller']?->bucket_remaining ?? 10000;
-                $maxAllocatable = min($unallocatedCount ?? 0, $totalRemainingBucketCapacity ?? 0);
+                $maxAllocatable = $unallocatedCount ?? 0;
             @endphp
             <div style="background: #fdf4ff; border: 1px solid #f0abfc; border-radius: 8px; padding: 0.65rem 0.95rem; margin-bottom: 1.15rem; display: flex; align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #c026d3;"></span>
+                
+                
+                <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #c026d3;"></span>
                     <span style="font-size: 0.78rem; font-weight: 600; color: #86198f;">Next in Sequence:</span>
                 </div>
                 <div style="font-size: 0.8rem; font-weight: 700; color: #701a75;" id="autoModalNextTelecaller">
                     {{ $nextName }} @if($nextCode) <span style="font-weight: 500; font-size: 0.72rem; opacity: 0.85;">({{ $nextCode }})</span> @endif
-                </div>
-            </div>
-
-            <!-- Quick Preset Buttons -->
-            <div style="margin-bottom: 0.9rem;">
-                <label style="display: block; font-size: 0.73rem; font-weight: 700; color: #475569; margin-bottom: 0.35rem; text-transform: uppercase; letter-spacing: 0.5px;">
-                    Quick Bucket Size Presets:
-                </label>
-                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                    <button type="button" class="btn-bucket-preset" onclick="setAutoAllocatePreset(500)">+500</button>
-                    <button type="button" class="btn-bucket-preset" onclick="setAutoAllocatePreset(1000)">+1,000</button>
-                    <button type="button" class="btn-bucket-preset" onclick="setAutoAllocatePreset(2500)">+2,500</button>
-                    <button type="button" class="btn-bucket-preset" onclick="setAutoAllocatePreset(5000)">+5,000</button>
-                    <button type="button" class="btn-bucket-preset" onclick="setAutoAllocatePreset(10000)">+10,000 (10K)</button>
-                    <button type="button" class="btn-bucket-preset btn-bucket-fill" onclick="setAutoAllocatePreset('max')">⚡ Fill Buckets (Max {{ number_format($maxAllocatable) }})</button>
-                </div>
+               
+               
+         
+                                    </div>
             </div>
 
             <!-- Input to specify count to allocate -->
             <div style="margin-bottom: 1.15rem;">
                 <label for="autoAllocateCountInput" style="display: block; font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 0.4rem;">
-                    Number of Students to Allocate <span class="required-dot" style="color: #ef4444;">*</span>
+
+                
+                
+                Number of Students to Allocate <span class="required-dot" style="color: #ef4444;">*</span>
                 </label>
                 <div style="position: relative;">
                     <input 
@@ -3509,20 +3536,25 @@
                     >
                     <button type="button" onclick="setAutoAllocatePreset('max');" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 0.72rem; font-weight: 700; background: #e0e7ff; color: #4338ca; border: none; border-radius: 5px; padding: 4px 8px; cursor: pointer;">
                         MAX ({{ number_format($maxAllocatable) }})
-                    </button>
+                   
+                   
+                 </button>
                 </div>
                 <div id="autoAllocateValidationMsg" style="font-size: 0.75rem; color: #64748b; margin-top: 5px;">
-                    Enter a count between 1 and {{ number_format($maxAllocatable) }}. Leads are distributed sequentially in continuous round-robin fashion, capping each telecaller at 10,000 leads.
+                    Enter a count between 1 and {{ number_format($maxAllocatable) }}. Leads are distributed sequentially in round-robin fashion across active telecallers.
                 </div>
             </div>
 
-            <!-- Telecaller Buckets Breakdown Drawer -->
+            <!-- Telecaller Assigned Breakdown Drawer -->
             <details style="margin-bottom: 1.15rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.76rem;">
                 <summary style="font-weight: 700; color: #334155; cursor: pointer; user-select: none;">
-                    View Telecaller Bucket Statuses ({{ $telecallers->count() }} Employees)
+                    View Telecaller Statuses ({{ $telecallers->count() }} Employees)
                 </summary>
                 <div style="max-height: 160px; overflow-y: auto; margin-top: 0.5rem; display: flex; flex-direction: column; gap: 4px;">
                     @foreach($telecallers as $tc)
+
+
+
                         <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 6px; background: #ffffff; border: 1px solid #f1f5f9; border-radius: 6px;">
                             <span style="font-weight: 600; color: #1e293b;">{{ $tc->full_name }} ({{ $tc->emp_code }})</span>
                             <span style="font-size: 0.72rem; font-weight: 700; color: #059669;">
@@ -3530,18 +3562,18 @@
                             </span>
                         </div>
                     @endforeach
-                </div>
+               
+               
+             
+                                </div>
             </details>
-
-            <!-- Live distribution preview -->
-            <div id="autoAllocatePreviewBox" style="display: none; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 0.7rem 0.85rem; margin-bottom: 1.25rem; font-size: 0.78rem; color: #334155;">
-                <span id="autoAllocatePreviewText"></span>
-            </div>
 
             <!-- Action buttons -->
             <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; border-top: 1px solid #f1f5f9; padding-top: 1rem;">
                 <button type="button" onclick="closeAutoAllocateModal()" class="tele-btn-action" style="background: #f8fafc; border: 1px solid #cbd5e1; color: #475569; padding: 0.55rem 1.15rem; font-size: 0.82rem; font-weight: 600; border-radius: 7px; cursor: pointer;">
-                    Cancel
+
+                
+                Cancel
                 </button>
                 <button type="submit" id="btnConfirmAutoAllocate" class="incharge-btn-submit" style="height: 40px; padding: 0 1.4rem; font-size: 0.84rem; font-weight: 600; background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%); border: none; border-radius: 7px; color: #ffffff; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);">
                     <svg id="autoAllocateSpinner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display: none; animation: spin 1s linear infinite;">
@@ -3813,13 +3845,19 @@
 
         section.style.display = 'none';
         list.innerHTML = '';
-        if (countEl) countEl.textContent = '0';
+       
+       
+           if (countEl) countEl.textContent = '0';
 
         const targetAppli = (applinano && applinano !== '') ? applinano : '0';
-        const url = `/leads/${encodeURIComponent(targetAppli)}/history?phone=${encodeURIComponent(phone || '')}`;
+        const url = `${LEADS_BASE}/${encodeURIComponent(targetAppli)}/history?phone=${encodeURIComponent(phone || '')}`;
 
         fetch(url, { headers: { 'Accept': 'application/json' } })
             .then(res => res.ok ? res.json() : null)
+
+
+
+
             .then(data => {
                 if (!data || !data.success || !Array.isArray(data.history) || data.history.length === 0) {
                     section.style.display = 'none';
@@ -4022,13 +4060,17 @@
         const stageNameVal = document.getElementById('modalStageNameSelect')?.value || 'Telecaller Stage';
         const callPersonVal = document.getElementById('modalStageCallPerson')?.value || 'Student / Candidate';
         const callTimeVal = document.getElementById('modalStageCallTime')?.value || '';
-        const callDurationVal = document.getElementById('modalCallDuration')?.value || '';
+        
+           const callDurationVal = document.getElementById('modalCallDuration')?.value || '';
         const remarksVal = document.getElementById('modalStageRemarks')?.value || '';
 
-        fetch(`/leads/${currentCandidate.applinano}/update-stage`, {
+        fetch(`${LEADS_BASE}/${currentCandidate.applinano}/update-stage`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+
+
+
                 'X-CSRF-TOKEN': csrfToken,
                 'Accept': 'application/json'
             },
@@ -4055,13 +4097,19 @@
         .catch(err => {
             showToast('Network error updating stage.', true);
         });
+   
     }
 
     function updateLeadDisposition(applinano, newStatus) {
-        fetch(`/leads/${applinano}/update-status`, {
+        fetch(`${LEADS_BASE}/${applinano}/update-status`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+
+
+
+
+
                 'X-CSRF-TOKEN': csrfToken,
                 'Accept': 'application/json'
             },
@@ -4174,13 +4222,19 @@
 
     function fetchLeadsTable(page = 1, showSpinner = true) {
         currentPage = page;
-        const spinner = document.getElementById('searchSpinner');
+        
+        
+              const spinner = document.getElementById('searchSpinner');
         if (showSpinner && spinner) spinner.style.display = 'block';
 
-        const url = new URL('{{ route("leads.index") }}', window.location.origin);
+        const url = new URL('{{ route($rp . ".index") }}', window.location.origin);
         if (activeTabName) {
             url.searchParams.set('tab', activeTabName);
         }
+
+
+
+
         if (activeFilterStatus && activeFilterStatus !== 'all') {
             url.searchParams.set('status', activeFilterStatus);
         }
@@ -4296,44 +4350,44 @@
 
     function validateAutoAllocateInput(input) {
         const max = parseInt(input.getAttribute('max') || '0', 10);
-        const val = parseInt(input.value || '0', 10);
+       
+       const val = parseInt(input.value || '0', 10);
         const msg = document.getElementById('autoAllocateValidationMsg');
         const btn = document.getElementById('btnConfirmAutoAllocate');
-        const preview = document.getElementById('autoAllocatePreviewBox');
-        const previewText = document.getElementById('autoAllocatePreviewText');
-        const telecallerCount = parseInt(document.getElementById('autoModalTelecallerCount')?.textContent || '1', 10);
 
         if (isNaN(val) || val <= 0) {
             if (msg) {
+    
+
+
                 msg.style.color = '#ef4444';
+             
+             
+               
+
                 msg.textContent = 'Please enter a valid count greater than 0.';
             }
             if (btn) btn.disabled = true;
-            if (preview) preview.style.display = 'none';
             return false;
         } else if (val > max) {
             if (msg) {
                 msg.style.color = '#ef4444';
-                msg.textContent = `Count cannot exceed ${max.toLocaleString()} (the remaining capacity of 10K buckets across active telecallers).`;
+                msg.textContent = `Count cannot exceed ${max.toLocaleString()} unallocated leads in queue.`;
             }
             if (btn) btn.disabled = true;
-            if (preview) preview.style.display = 'none';
             return false;
         } else {
             if (msg) {
                 msg.style.color = '#10b981';
-                msg.textContent = `✓ Ready. ${val.toLocaleString()} lead(s) will be automatically distributed across telecaller buckets (Max 10,000 leads per employee).`;
+                msg.textContent = `✓ Ready. ${val.toLocaleString()} lead(s) will be distributed across active telecallers.`;
             }
             if (btn) btn.disabled = false;
-
-            if (preview && previewText && telecallerCount > 0) {
-                let previewDesc = `<strong>10K Bucket Engine:</strong> Distributing ${val.toLocaleString()} leads sequentially in round-robin fashion. Each active telecaller receives leads up to their 10,000 max bucket limit. Telecallers whose buckets are full (10,000 leads) are automatically skipped.`;
-                previewText.innerHTML = previewDesc;
-                preview.style.display = 'block';
-            }
             return true;
         }
     }
+
+
+
 
     function executeAutoAllocate() {
         const input = document.getElementById('autoAllocateCountInput');
@@ -4353,13 +4407,16 @@
         if (spinner) spinner.style.display = 'inline-block';
         if (btnText) btnText.textContent = 'Allocating...';
 
-        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') 
+               const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') 
             || (typeof csrfToken !== 'undefined' ? csrfToken : '');
 
-        fetch('{{ route("leads.autoAllocate") }}', {
+        fetch('{{ route($rp . ".autoAllocate") }}', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+
+
+
                 'X-CSRF-TOKEN': token,
                 'Accept': 'application/json',
                 'X-Requested-With': 'XMLHttpRequest'
@@ -4529,13 +4586,19 @@
         const btn = document.getElementById('btnInchargeAllot');
         if (btn) {
             btn.disabled = true;
-            btn.innerHTML = 'Allocating...';
+         
+         
+                     btn.innerHTML = 'Allocating...';
         }
 
-        fetch('/leads/allocate', {
+        fetch(`${LEADS_BASE}/allocate`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+
+
+
+
                 'X-CSRF-TOKEN': csrfToken,
                 'Accept': 'application/json'
             },
@@ -4665,13 +4728,18 @@
         if (statuses.length === 0) {
             const valMsg = document.getElementById('dlValidationMsg');
             if (valMsg) valMsg.style.display = 'block';
-            return;
+           
+                      return;
         }
 
-        const url = `/leads/download?format=${encodeURIComponent(format)}&status=${encodeURIComponent(statuses.join(','))}`;
+        const url = `${LEADS_BASE}/download?format=${encodeURIComponent(format)}&status=${encodeURIComponent(statuses.join(','))}`;
         closeLeadDownloadModal();
         if (typeof showToast === 'function') {
             showToast('Preparing your leads download...');
+
+
+
+
         }
         window.location.href = url;
     }
@@ -4799,12 +4867,17 @@
                           document.getElementById('autoAllocateModal')?.classList.contains('active');
         if (modalOpen) return;
 
+        
         // Perform 15s queue auto-allocation if on allocation tab or overview
         isAutoAllocatingQueue = true;
-        fetch('{{ route("leads.autoAllocateQueue") }}', {
+        fetch('{{ route($rp . ".autoAllocateQueue") }}', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+
+
+
+
                 'Accept': 'application/json',
                 'X-CSRF-TOKEN': '{{ csrf_token() }}'
             
@@ -4856,9 +4929,6 @@
 
     // ===== CUSTOM DROPDOWN LOGIC (Replaces OS Browser Dropdown) =====
     window.toggleCustomDropdown = function(containerId) {
-
-
-
     
 
 
@@ -5118,15 +5188,44 @@
                                         <polyline points="12 6 12 12 16 14"></polyline>
                                     </svg>
                                 </button>
-                            </div>
+                           
+                           
+                                                  </div>
                         </div>
                         <div style="grid-column: 1 / -1;">
-                            <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">
-                                Telecaller Calling Remarks
+                            
+                        
+
+                            <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 6px;">
+                                ${IS_BULK_MODE ? 'BulkCounsellor Calling Remarks' : 'Telecaller Calling Remarks'}
                             </label>
-                            <textarea id="stageModalRemarks" class="remarks-textarea" rows="2" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; background: #ffffff; resize: vertical;" placeholder="Enter counseling remarks, callback details, or discussion notes...">${tcRemarks !== '-' ? tcRemarks : ''}</textarea>
+                            <div id="callRadioGroup" style="display: flex; flex-wrap: wrap; gap: 0.55rem; margin-bottom: 0.55rem;">
+                                ${['Interested', 'Not Interested', 'Call Me Later', 'Not Answered', 'Not Reachable / Switch Off'].map((opt, idx) => `
+                                    <label style="display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 7px; background: #ffffff; font-size: 0.78rem; font-weight: 600; color: #0f172a; cursor: pointer;">
+                                        <input type="radio" name="callDisposition" value="${opt}" ${idx === 0 ? 'checked' : ''} onchange="onCallDispositionChange(this.value)" style="accent-color: #7f1d1d; cursor: pointer;">
+                                        <span>${opt}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                            <div id="callFollowupDateWrap" style="display: none; margin-bottom: 0.55rem;">
+                                <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #7f1d1d; margin-bottom: 4px;">
+                                    Call Me Later Date (Today or Future Required) <span style="color: #dc2626;">*</span>
+                                </label>
+                                <input type="date" id="stageModalFollowupDate" min="${new Date().toISOString().split('T')[0]}" style="width: 220px; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 6px 10px; font-size: 0.82rem; font-weight: 600; background: #ffffff; color: #0f172a;">
+                            </div>
+                            <div id="callRemarksWrap" style="display: none;">
+                                <textarea id="stageModalRemarks" class="remarks-textarea" rows="2" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; background: #ffffff; resize: vertical;" placeholder="Enter reason / callback notes..."></textarea>
+                            </div>
                         </div>
                     </div>
+
+
+                        
+
+
+       
+
+
 
                     <!-- Action Button -->
                     <div style="display: flex; justify-content: flex-end; margin-top: 0.85rem;">
@@ -5738,12 +5837,17 @@
         const countEl = document.getElementById('stageModalHistoryCount');
         if (!list) return;
 
+      
+
         const targetAppli = (applinano && applinano !== '-' && applinano !== '0') ? applinano : '0';
         const cleanPhone = (phone && phone !== '-' && phone !== '0') ? phone : '';
-        const url = `/leads/${encodeURIComponent(targetAppli)}/history?phone=${encodeURIComponent(cleanPhone)}`;
+        const url = `${LEADS_BASE}/${encodeURIComponent(targetAppli)}/history?phone=${encodeURIComponent(cleanPhone)}`;
 
         fetch(url, { headers: { 'Accept': 'application/json' } })
             .then(res => res.ok ? res.json() : null)
+
+
+
             .then(data => {
                 if (!data || !data.success || !Array.isArray(data.history) || data.history.length === 0) {
                     list.innerHTML = '<div style="font-size: 0.75rem; color: #94a3b8; font-style: italic; padding: 0.4rem 0;">No previous history records logged for this candidate.</div>';
@@ -5773,21 +5877,71 @@
                 list.innerHTML = '<div style="font-size: 0.75rem; color: #94a3b8; font-style: italic; padding: 0.4rem 0;">No history records available.</div>';
                 if (countEl) countEl.textContent = '0';
             });
-    }
+    
+    
+   
+          }
 
     // Save stage update from inside the interactive stage modal
+    window.onCallDispositionChange = function(val) {
+        const remarksWrap = document.getElementById('callRemarksWrap');
+        const dateWrap = document.getElementById('callFollowupDateWrap');
+        const showRemarks = (val === 'Not Interested' || val === 'Call Me Later');
+        const showDate = (val === 'Call Me Later');
+        if (remarksWrap) {
+            remarksWrap.style.display = showRemarks ? 'block' : 'none';
+            if (!showRemarks) {
+                const ta = document.getElementById('stageModalRemarks');
+                if (ta) ta.value = '';
+            }
+        }
+        if (dateWrap) {
+            dateWrap.style.display = showDate ? 'block' : 'none';
+            const dt = document.getElementById('stageModalFollowupDate');
+            if (dt) {
+                const todayYmd = new Date().toISOString().split('T')[0];
+                dt.min = todayYmd;
+                if (!showDate) dt.value = '';
+            }
+        }
+    };
+
+ 
+
+
     window.saveStageModalUpdate = function(leadKey, stageName) {
         const student = window.currentModalStudentData;
         if (!student) return;
 
+
+
         const callPersonVal = document.getElementById('stageModalCallPerson')?.value || 'Student / Candidate';
         const callTimeVal = document.getElementById('stageModalCallTime')?.value || '';
         const callDurationVal = document.getElementById('stageModalCallDuration')?.value || '5 mins';
-        const remarksVal = document.getElementById('stageModalRemarks')?.value || '';
+        const disp = document.querySelector('input[name="callDisposition"]:checked')?.value || 'Interested';
+        const rawNote = document.getElementById('stageModalRemarks')?.value || '';
+        const needsNote = (disp === 'Not Interested' || disp === 'Call Me Later');
+        let followupDateVal = null;
+
+        if (disp === 'Call Me Later') {
+            const dtInput = document.getElementById('stageModalFollowupDate');
+            const todayYmd = new Date().toISOString().split('T')[0];
+            followupDateVal = dtInput ? dtInput.value.trim() : '';
+            if (!followupDateVal || followupDateVal < todayYmd) {
+                alert('Please select today or a future date for "Call Me Later".');
+                if (dtInput) dtInput.focus();
+                return;
+            }
+        }
+
+        const remarksVal = (needsNote && rawNote.trim() !== '') ? `${disp}: ${rawNote.trim()}` : disp;
 
         const targetAppli = (student.appliNo && student.appliNo !== '-' && student.appliNo !== '0') 
             ? student.appliNo 
             : (student.phone || leadKey);
+
+
+
 
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') 
             || document.querySelector('input[name="_token"]')?.value;
@@ -5795,25 +5949,35 @@
         const btn = event?.currentTarget || document.activeElement;
         if (btn) {
             btn.disabled = true;
-            btn.innerHTML = '<span>Saving...</span>';
+           
+           
+             btn.innerHTML = '<span>Saving...</span>';
         }
 
-        fetch(`/leads/${encodeURIComponent(targetAppli)}/update-stage`, {
+        fetch(`${LEADS_BASE}/${encodeURIComponent(targetAppli)}/update-stage`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+
+
+
+
                 'X-CSRF-TOKEN': csrfToken,
                 'Accept': 'application/json'
             },
             body: JSON.stringify({
                 stage_name: stageName,
-                stage_callperson: callPersonVal,
+                
+                              stage_callperson: callPersonVal,
                 stage_calltime: callTimeVal,
                 call_duration: callDurationVal,
-                remarks: remarksVal
+                remarks: remarksVal,
+                followup_date: followupDateVal
             })
         })
         .then(res => res.json())
+
+
         .then(data => {
             if (data.success) {
                 if (typeof showToast === 'function') {
@@ -5867,13 +6031,19 @@
 
         if (btnEl) {
             btnEl.disabled = true;
-            btnEl.textContent = 'Applying...';
+          
+          
+                   btnEl.textContent = 'Applying...';
         }
 
-        fetch(`/leads/${encodeURIComponent(appliNo)}/apply-counseller-coupon`, {
+        fetch(`${LEADS_BASE}/${encodeURIComponent(appliNo)}/apply-counseller-coupon`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+
+
+
+
                 'X-CSRF-TOKEN': csrfToken,
                 'Accept': 'application/json'
             },
@@ -5941,13 +6111,17 @@
 
         if (btnEl) {
             btnEl.disabled = true;
-            btnEl.textContent = 'Removing...';
+           
+           
+                    btnEl.textContent = 'Removing...';
         }
 
-        fetch(`/leads/${encodeURIComponent(appliNo)}/remove-counseller-coupon`, {
+        fetch(`${LEADS_BASE}/${encodeURIComponent(appliNo)}/remove-counseller-coupon`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+
+
                 'X-CSRF-TOKEN': csrfToken,
                 'Accept': 'application/json'
             },
@@ -6066,9 +6240,11 @@
         }
     };
 
-    document.addEventListener('DOMContentLoaded', function() {
+       document.addEventListener('DOMContentLoaded', function() {
         initAllottedDualScroll();
     });
+
+
 </script>
 </body>
 </html>
