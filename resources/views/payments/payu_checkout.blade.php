@@ -455,19 +455,33 @@
                 <span class="sr-val">₹ {{ number_format($breakdown['base_fee'] ?? 1200, 2) }}</span>
             </div>
 
+
             @if(!empty($breakdown['def_discount']) && $breakdown['def_discount'] > 0)
                 <div class="summary-row">
-                    <span class="sr-label">Default Concession <span class="code-pill">{{ $breakdown['def_coupon'] }}</span></span>
+                    <span class="sr-label">{{ !empty($breakdown['def_coupon_name']) ? $breakdown['def_coupon_name'] : 'Default Concession' }} @if(!empty($breakdown['def_coupon']))<span class="code-pill">{{ $breakdown['def_coupon'] }}</span>@endif</span>
                     <span class="sr-val" style="color: #059669;">- ₹ {{ number_format($breakdown['def_discount'], 2) }}</span>
                 </div>
             @endif
 
             @if(!empty($breakdown['per_discount']) && $breakdown['per_discount'] > 0)
+                @php
+                    $isCounsellerCheckout = strtoupper(trim((string) ($breakdown['per_coupon_type'] ?? ''))) === 'COUNSELLER';
+                @endphp
                 <div class="summary-row">
-                    <span class="sr-label">Personal Concession <span class="code-pill">{{ $breakdown['per_coupon'] }}</span></span>
+                    <span class="sr-label">
+                        {{ $isCounsellerCheckout ? 'Counseller Concession' : 'Personal Concession' }}
+                        <span class="code-pill">{{ $breakdown['per_coupon'] }}</span>
+                        @if($isCounsellerCheckout && !empty($breakdown['counseller_id']))
+                            <span class="code-pill" style="background:#e0e7ff; color:#3730a3;">ID: {{ $breakdown['counseller_id'] }}</span>
+                        @endif
+                    </span>
                     <span class="sr-val" style="color: #059669;">- ₹ {{ number_format($breakdown['per_discount'], 2) }}</span>
                 </div>
             @endif
+
+
+
+
 
             <div class="summary-row">
                 <span class="sr-label" style="font-weight: 700; color: #0f172a;">Net Settlement Amount</span>
@@ -505,15 +519,19 @@
             <div class="simulator-box">
                 <form action="{{ route('payu.response') }}" method="POST" id="payuCompleteForm">
                     @csrf
+                   
                     <input type="hidden" name="status" value="success">
                     <input type="hidden" name="txnid" value="{{ $txnid }}">
                     <input type="hidden" name="amount" value="{{ $amount }}">
                     <input type="hidden" name="udf1" value="{{ $applino }}">
-                    <input type="hidden" name="udf4" value="{{ $params['udf4'] ?? '27EARLYB100' }}">
+                    <input type="hidden" name="udf4" value="{{ $params['udf4'] ?? '' }}">
                     <input type="hidden" name="udf5" value="{{ $params['udf5'] ?? '' }}">
                     <input type="hidden" name="mihpayid" value="DEV{{ date('His') }}{{ rand(1000, 9999) }}">
                     <input type="hidden" name="bank_ref_no" value="BANK{{ date('Ymd') }}{{ rand(1000, 9999) }}">
                     <input type="hidden" name="mode" value="Dev Simulator">
+
+
+
                     <input type="hidden" name="firstname" value="{{ $name }}">
                     <input type="hidden" name="email" value="{{ $email }}">
 

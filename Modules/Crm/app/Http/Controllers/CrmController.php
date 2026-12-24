@@ -26,6 +26,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\Log;
+use Modules\Finance\Models\CouponInfoPersonal;
+use Modules\Finance\Services\CouponService;
 
 class CrmController extends Controller
 {
@@ -67,11 +69,13 @@ class CrmController extends Controller
                     'kpi.leadskpi' => 'leadskpi',
                     'kpi.index', 'kpi.studentkpi' => 'studentkpi',
                     default => 'stddata', // Default to Student Data (Enquiries) instead of overview dashboard
-                };
+               
+               
+                                  };
             }
         }
         if ($activeTab === 'kpi' || $activeTab === 'studentkpi') {
-            if (\Modules\Auth\Services\RoleService::isTelecaller($roleId)) {
+            if (RoleService::isTelecaller($roleId)) {
                 return redirect()->route('kpi.telecallerkpi', ['tab' => 'telecallerkpi']);
             }
             return redirect()->route('kpi.studentkpi', ['tab' => 'studentkpi']);
@@ -80,7 +84,7 @@ class CrmController extends Controller
             return redirect()->route('kpi.telecallerkpi', ['tab' => 'telecallerkpi']);
         }
         if ($activeTab === 'leadskpi') {
-            if (\Modules\Auth\Services\RoleService::isTelecaller($roleId)) {
+            if (RoleService::isTelecaller($roleId)) {
                 return redirect()->route('kpi.telecallerkpi', ['tab' => 'telecallerkpi']);
             }
             return redirect()->route('kpi.leadskpi', ['tab' => 'leadskpi']);
@@ -89,28 +93,38 @@ class CrmController extends Controller
         // Summary counts from Eloquent Models (Read-Only)
         $totalCrmRegistrations = 0;
         try {
-            $totalCrmRegistrations = CrmStudentRegistration::count();
+            $totalCrmRegistrations = CrmStudentRegistration::forRole($roleId)->count();
         } catch (\Throwable $e) {}
 
         $totalAdmRegistrations = 0;
-        try {
-            $totalAdmRegistrations = StudentRegistration::count();
-        } catch (\Throwable $e) {}
+        if (!RoleService::isPhdIncharge($roleId)) {
+            try {
+                $totalAdmRegistrations = StudentRegistration::count();
+            } catch (\Throwable $e) {}
+        }
 
         $totalApplications = max($totalCrmRegistrations, $totalAdmRegistrations);
 
         $totalCommunications = 0;
+
+
+
+
         try {
             $totalCommunications = CommunicationLog::count();
-        } catch (\Throwable $e) {}
+        
+                } catch (\Throwable $e) {}
 
         $totalPrograms = 0;
         try {
-            $totalPrograms = Program::count();
+            $totalPrograms = Program::forRole($roleId)->count();
         } catch (\Throwable $e) {}
 
         $totalBranches = 0;
         try {
+
+
+
             $totalBranches = Branch::count();
         } catch (\Throwable $e) {}
 
@@ -119,19 +133,21 @@ class CrmController extends Controller
             $totalCampuses = Campus::count();
         } catch (\Throwable $e) {}
 
+       
         // Recent student registrations
         $recentStudents = collect();
         try {
-            $recentStudents = CrmStudentRegistration::latest('log_timestamp')
-                ->take(10)
+            $recentStudents = CrmStudentRegistration::forRole($roleId)
+                ->latest('log_timestamp')
                 ->get();
         } catch (\Throwable $e) {}
 
-        if ($recentStudents->isEmpty()) {
+        if ($recentStudents->isEmpty() && !RoleService::isPhdIncharge($roleId)) {
             try {
                 $recentStudents = StudentRegistration::latest('log_timestamp')
-                    ->take(10)
-                    ->get();
+                      ->get();
+
+
             } catch (\Throwable $e) {}
         }
 
@@ -148,15 +164,36 @@ class CrmController extends Controller
 
         $allStudents = collect();
         // 1. Fetch from crm.student_registration (Core CRM table)
-        try {
+               try {
             $crmQuery = CrmStudentRegistration::with([
                 'program', 'branch', 'campus', 'state', 'country',
                 'personalInfo', 'academicDetails', 'payDetail', 'uploads', 'examSchedule'
-            ]);
+            ])->forRole($roleId);
+            if ($activeTab === 'couponinfo') {
+                $crmQuery->has('personalInfo')
+                    ->where(function ($q) {
+                        $q->whereNull('programlevel')
+
+
+                            ->orWhere(function ($sub) {
+                                $sub->whereRaw('UPPER(programlevel) NOT LIKE ?', ['%PHD%'])
+                                    ->whereRaw('UPPER(programlevel) NOT LIKE ?', ['%DOCTOR%']);
+                            });
+                    })
+                    ->where(function ($q) {
+                        $q->whereNull('crmid')
+                            ->orWhereRaw('UPPER(crmid) NOT LIKE ?', ['PHD%']);
+                    });
+            }
             if ($searchQuery) {
                 $crmQuery->where(function ($q) use ($searchQuery) {
                     $q->where('name', 'like', "%{$searchQuery}%")
                         ->orWhere('applinano', 'like', "%{$searchQuery}%")
+
+
+        
+      
+                        
                         ->orWhere('phoneno', 'like', "%{$searchQuery}%")
                         ->orWhere('crmid', 'like', "%{$searchQuery}%");
                 });
@@ -166,19 +203,47 @@ class CrmController extends Controller
             }
             if ($filterStatus && strtolower($filterStatus) !== 'all') {
                 $crmQuery->where('std_status', 'like', "%{$filterStatus}%");
-            }
+           
+                       }
             if ($filterDate) {
                 $crmQuery->whereDate('log_timestamp', $filterDate);
             }
-            $allStudents = $crmQuery->latest('log_timestamp')->take(100)->get();
+            $allStudents = $crmQuery->latest('log_timestamp')->get();
+
+            if ($activeTab === 'couponinfo') {
+                $allStudents = $allStudents->filter(function ($s) {
+                    if (empty($s->personalInfo)) return false;
+
+           
+              
+
+
+
+                    $level = strtoupper(trim((string)($s->programlevel ?? '')));
+                    $crmid = strtoupper(trim((string)($s->crmid ?? '')));
+                    $pName = strtoupper(trim((string)($s->program?->program_name ?? '')));
+                    $pShort = strtoupper(trim((string)($s->program?->program_short_name ?? '')));
+                    return !str_contains($level, 'PHD') &&
+                           !str_contains($level, 'DOCTOR') &&
+                           !str_starts_with($crmid, 'PHD') &&
+                           !str_contains($pName, 'PHD') &&
+                           !str_contains($pShort, 'PHD') &&
+                           !str_contains($pName, 'DOCTOR');
+                
+                
+                                          })->values();
+            }
         } catch (\Throwable $e) {}
 
-        // 2. If CRM table has no records matching filters, check admissions.student_registrations
-        if ($allStudents->isEmpty()) {
+        // 2. If CRM table has no records matching filters, check admissions.student_registrations (not for Role 7 PhD scope)
+        if ($allStudents->isEmpty() && !RoleService::isPhdIncharge($roleId)) {
             try {
                 $query = StudentRegistration::query();
                 if ($searchQuery) {
                     $query->where(function ($q) use ($searchQuery) {
+
+
+
                         $q->where('student_name', 'like', "%{$searchQuery}%")
                             ->orWhere('application_no', 'like', "%{$searchQuery}%")
                             ->orWhere('mobile', 'like', "%{$searchQuery}%")
@@ -194,7 +259,7 @@ class CrmController extends Controller
                 if ($filterDate) {
                     $query->whereDate('log_timestamp', $filterDate);
                 }
-                $allStudents = $query->latest('log_timestamp')->take(100)->get();
+                $allStudents = $query->latest('log_timestamp')->get();
             } catch (\Throwable $e) {}
         }
 
@@ -223,7 +288,7 @@ class CrmController extends Controller
 
         $branches = collect();
         try {
-            $branches = Branch::take(50)->get();
+            $branches = Branch::get();
         } catch (\Throwable $e) {}
 
         // Available roles for UI role switcher (strictly user's assigned roles from DB)
@@ -278,13 +343,25 @@ class CrmController extends Controller
             ];
         }
 
-        // Fetch coupon batches, personal coupons, and pay details via Eloquent
+        // Fetch coupon batches (DEFAULT only from finance.couponinfo)
         $couponBatches = CouponInfo::where('coupontype', 'DEFAULT')->orderBy('id', 'asc')->get();
-        $personalCoupons = CouponInfo::where('coupontype', 'PERSONAL')->get()->keyBy('applino');
+        $activeDefaultCoupon = CouponService::getActiveDefaultCoupon();
+        // Fetch personal coupons strictly from finance.couponinfo_personal
+        CouponService::ensurePersonalCouponsSynced();
+        $personalCoupons = CouponInfoPersonal::all();
+        $personalCouponsByAppli = $personalCoupons->filter(fn($c) => !empty($c->applino))->keyBy('applino');
         $payDetails = PayDetail::all()->keyBy('applino');
+
+        $receiptDetails = collect();
+        try {
+            $receiptDetails = ReceiptDetail::all()->keyBy('applino');
+        } catch (\Throwable $e) {}
 
         $kpiService = app(KpiAnalyticsService::class);
         $paidAppNos = $kpiService->getVerifiedPaidAppNumbers();
+
+        // Eloquent KPI Metrics (Computed via KpiAnalyticsService)
+
 
         // Eloquent KPI Metrics (Computed via KpiAnalyticsService)
         $studentKpi = $kpiService->getStudentKpiMetrics();
@@ -336,8 +413,11 @@ class CrmController extends Controller
             'unallocatedLeadsCount',
             'leadAssignments',
             'couponBatches',
+            'activeDefaultCoupon',
             'personalCoupons',
+            'personalCouponsByAppli',
             'payDetails',
+            'receiptDetails',
             'paidAppNos',
             'kpiTotal',
             'kpiStage1Profile',

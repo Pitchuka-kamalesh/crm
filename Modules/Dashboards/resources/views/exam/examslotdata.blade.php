@@ -317,18 +317,17 @@
             </div>
 
             <!-- Content Card: Exam Schedules Table -->
-            <div class="content-card" style="background: #ffffff; border-radius: 10px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.03); overflow: hidden;">
+            <div class="content-card" style="background: #ffffff; border-radius: 10px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.03); overflow: visible;">
                 
-                <!-- Filter Panel: Year, Month, Dates (From/To), Slots (From/To), Search, Reset, Download Button -->
-                <div class="card-header-bar filter-panel no-print" style="padding: 0.75rem 1.15rem; border-bottom: 1px solid #e2e8f0; background: #fafafa;">
-                    <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
+                <!-- Filter Panel: Year, Month, Dates (From/To), Slots (From/To), Search, Reset, Download Button (Single Line) -->
+                <div class="card-header-bar filter-panel no-print" style="padding: 0.5rem 0.85rem; border-bottom: 1px solid #e2e8f0; background: #fafafa; overflow: visible; border-radius: 10px 10px 0 0;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; flex-wrap: wrap;">
                         
                         <!-- Filter Controls Left -->
-                        <div style="display: flex; align-items: flex-end; gap: 0.35rem; flex-wrap: wrap;">
+                        <div style="display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap;">
                             <!-- 1. Year Filter -->
                             <div class="filter-item">
-                                <label class="filter-field-label">Year</label>
-                                <select id="yearFilterSelect" class="filter-select" onchange="filterExamTable()" style="width: 88px; height: 32px; font-size: 0.78rem;">
+                                <select id="yearFilterSelect" class="filter-select" onchange="filterExamTable()" style="width: 82px; height: 30px; font-size: 0.75rem; padding: 0 0.35rem;" title="Year">
                                     <option value="">All Years</option>
                                     @foreach($distinctYears as $yr)
                                         <option value="{{ $yr }}">{{ $yr }}</option>
@@ -338,8 +337,7 @@
 
                             <!-- 2. Month Filter -->
                             <div class="filter-item">
-                                <label class="filter-field-label">Month</label>
-                                <select id="monthFilterSelect" class="filter-select" onchange="filterExamTable()" style="width: 95px; height: 32px; font-size: 0.78rem;">
+                                <select id="monthFilterSelect" class="filter-select" onchange="filterExamTable()" style="width: 90px; height: 30px; font-size: 0.75rem; padding: 0 0.35rem;" title="Month">
                                     <option value="">All Months</option>
                                     @foreach($monthsList as $num => $mName)
                                         <option value="{{ $num }}">{{ $mName }}</option>
@@ -349,60 +347,83 @@
 
                             <!-- 3. Slot 1 & Slot 2 Checkboxes -->
                             <div class="filter-item">
-                                <label class="filter-field-label">Slots</label>
-                                <div style="display: flex; align-items: center; gap: 0.45rem; height: 32px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 0.45rem;">
-                                    <label style="display: flex; align-items: center; gap: 4px; font-size: 0.75rem; font-weight: 700; color: #1d4ed8; cursor: pointer; margin: 0;" title="11:00 AM - 1:00 PM">
-                                        <input type="checkbox" id="chkSlot1" checked onchange="filterExamTable()" style="accent-color: #2563eb; width: 14px; height: 14px; cursor: pointer;">
+                                <div style="display: flex; align-items: center; gap: 0.35rem; height: 30px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 0.4rem;" title="Filter by Slot">
+                                    <label style="display: flex; align-items: center; gap: 3px; font-size: 0.73rem; font-weight: 700; color: #1d4ed8; cursor: pointer; margin: 0; white-space: nowrap;" title="11:00 AM - 1:00 PM">
+                                        <input type="checkbox" id="chkSlot1" checked onchange="filterExamTable()" style="accent-color: #2563eb; width: 13px; height: 13px; cursor: pointer;">
                                         <span>Slot 1</span>
                                     </label>
-                                    <label style="display: flex; align-items: center; gap: 4px; font-size: 0.75rem; font-weight: 700; color: #7e22ce; cursor: pointer; margin: 0;" title="2:00 PM - 4:00 PM">
-                                        <input type="checkbox" id="chkSlot2" checked onchange="filterExamTable()" style="accent-color: #7e22ce; width: 14px; height: 14px; cursor: pointer;">
+                                    <label style="display: flex; align-items: center; gap: 3px; font-size: 0.73rem; font-weight: 700; color: #7e22ce; cursor: pointer; margin: 0; white-space: nowrap;" title="2:00 PM - 4:00 PM">
+                                        <input type="checkbox" id="chkSlot2" checked onchange="filterExamTable()" style="accent-color: #7e22ce; width: 13px; height: 13px; cursor: pointer;">
                                         <span>Slot 2</span>
                                     </label>
                                 </div>
                             </div>
 
-                            <!-- Some Gap / Visual Separator -->
-                            <div class="filter-separator" style="width: 1px; height: 24px; background: #cbd5e1; margin: 0 0.2rem; align-self: flex-end; margin-bottom: 4px;"></div>
-
-                            <!-- 4. Start Date -->
-                            <div class="filter-item">
-                                <label class="filter-field-label">Start Date</label>
-                                <input type="date" id="startDateInput" class="filter-select" onchange="filterExamTable()" style="width: 118px; height: 32px; font-size: 0.75rem; padding: 0 0.4rem;" title="Filter bookings from this date">
+                            <!-- 4. Inter Group Filter (Dropdown with Checkboxes) -->
+                            <div class="filter-item" style="position: relative;">
+                                <div class="group-dropdown-wrap" style="position: relative;">
+                                    <button type="button" 
+                                            id="btnGroupDropdown" 
+                                            onclick="toggleGroupDropdown(event)" 
+                                            class="filter-select" 
+                                            style="width: 110px; height: 30px; font-size: 0.75rem; display: inline-flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 0.45rem; background: #ffffff; cursor: pointer; border: 1px solid #cbd5e1; border-radius: 6px;" title="Inter Group">
+                                        <span id="groupDropdownLabel" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 82px;">All Groups</span>
+                                        <svg width="11" height="11" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="flex-shrink: 0;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+                                    </button>
+                                    <div id="groupDropdownMenu" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; min-width: 175px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.12), 0 8px 10px -6px rgba(0,0,0,0.1); padding: 0.5rem; z-index: 100;">
+                                        <label style="display: flex; align-items: center; gap: 7px; padding: 5px 6px; font-size: 0.76rem; font-weight: 700; color: #0f172a; cursor: pointer; border-bottom: 1px solid #e2e8f0; margin-bottom: 4px;">
+                                            <input type="checkbox" id="chkGroupSelectAll" checked onchange="toggleAllGroups(this)" style="accent-color: #2563eb; width: 14px; height: 14px; cursor: pointer;">
+                                            <span>Select All</span>
+                                        </label>
+                                        @foreach($distinctGroups ?? [] as $grp)
+                                            <label style="display: flex; align-items: center; gap: 7px; padding: 4px 6px; font-size: 0.76rem; font-weight: 600; color: #334155; cursor: pointer; border-radius: 4px;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='transparent'">
+                                                <input type="checkbox" class="chk-group-filter" value="{{ $grp }}" checked onchange="onGroupCheckboxChange()" style="accent-color: #2563eb; width: 14px; height: 14px; cursor: pointer;">
+                                                <span>{{ $grp }}</span>
+                                            </label>
+                                        @endforeach
+                                        <label style="display: flex; align-items: center; gap: 7px; padding: 4px 6px; font-size: 0.76rem; font-weight: 600; color: #64748b; cursor: pointer; border-radius: 4px;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='transparent'">
+                                                <input type="checkbox" class="chk-group-filter" value="NA" checked onchange="onGroupCheckboxChange()" style="accent-color: #2563eb; width: 14px; height: 14px; cursor: pointer;">
+                                                <span style="font-style: italic; color: #94a3b8;">NA / Unspecified</span>
+                                        </label>
+                                    </div>
+                                </div>
                             </div>
 
-                            <!-- 5. End Date -->
+                            <!-- Start Date -->
                             <div class="filter-item">
-                                <label class="filter-field-label">End Date</label>
-                                <input type="date" id="endDateInput" class="filter-select" onchange="filterExamTable()" style="width: 118px; height: 32px; font-size: 0.75rem; padding: 0 0.4rem;" title="Filter bookings up to this date">
+                                <input type="date" id="startDateInput" class="filter-select" onchange="filterExamTable()" style="width: 110px; height: 30px; font-size: 0.73rem; padding: 0 0.35rem;" title="Start Date">
                             </div>
 
-                            <!-- 6. Live Search Input -->
-                            <div class="filter-item filter-item-search">
-                                <label class="filter-field-label">Search</label>
+                            <!-- End Date -->
+                            <div class="filter-item">
+                                <input type="date" id="endDateInput" class="filter-select" onchange="filterExamTable()" style="width: 110px; height: 30px; font-size: 0.73rem; padding: 0 0.35rem;" title="End Date">
+                            </div>
+
+                            <!-- Live Search Input -->
+                            <div class="filter-item">
                                 <input type="text"
                                        id="examSearchInput"
                                        placeholder="Name, phone, app #..."
                                        onkeyup="filterExamTable()"
                                        class="filter-select"
-                                       style="width: 140px; height: 32px; font-size: 0.78rem;">
+                                       style="width: 130px; height: 30px; font-size: 0.75rem; padding: 0 0.45rem;" title="Search">
                             </div>
 
-                            <!-- 7. Reset Button -->
+                            <!-- Reset Button -->
                             <div class="filter-item">
-                                <button type="button" onclick="resetExamFilters()" class="btn-reset-action" style="height: 32px; padding: 0 0.65rem; font-size: 0.78rem;" title="Clear all filters">
+                                <button type="button" onclick="resetExamFilters()" class="btn-reset-action" style="height: 30px; padding: 0 0.55rem; font-size: 0.75rem;" title="Clear all filters">
                                     <span>↺ Reset</span>
                                 </button>
                             </div>
                         </div>
 
                         <!-- Right Actions: Count badge & Download Button -->
-                        <div style="display: flex; align-items: center; gap: 0.45rem;">
-                            <span class="filter-count-badge" id="examCountDisplay" style="height: 32px; display: inline-flex; align-items: center; font-size: 0.78rem; font-weight: 700; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; padding: 0 10px; border-radius: 6px; white-space: nowrap;">
+                        <div style="display: flex; align-items: center; gap: 0.35rem; flex-shrink: 0;">
+                            <span class="filter-count-badge" id="examCountDisplay" style="height: 30px; display: inline-flex; align-items: center; font-size: 0.75rem; font-weight: 700; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; padding: 0 8px; border-radius: 6px; white-space: nowrap;">
                                 Total: {{ $totalBookings }}
                             </span>
-                            <button type="button" onclick="downloadExamSlotCsv()" class="btn-print-action" style="height: 32px; padding: 0 0.85rem; font-size: 0.78rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;" title="Download filtered exam slot ledger data as CSV">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <button type="button" onclick="downloadExamSlotCsv()" class="btn-print-action" style="height: 30px; padding: 0 0.7rem; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;" title="Download filtered exam slot ledger data as CSV">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                                     <polyline points="7 10 12 15 17 10"/>
                                     <line x1="12" y1="15" x2="12" y2="3"/>
@@ -413,19 +434,94 @@
                     </div>
                 </div>
 
+                <style>
+                    .exam-top-scroll {
+                        overflow-x: auto;
+                        overflow-y: hidden;
+                        width: 100%;
+                        background: #f8fafc;
+                        border-bottom: 1px solid #e2e8f0;
+                        scrollbar-width: auto;
+                        scrollbar-color: #64748b #e2e8f0;
+                    }
+                    .exam-table-scroll {
+                        overflow: auto;
+                        max-height: 68vh;
+                        width: 100%;
+                        position: relative;
+                        border-radius: 0 0 10px 10px;
+                        scrollbar-width: auto;
+                        scrollbar-color: #64748b #e2e8f0;
+                    }
+                    .exam-top-scroll::-webkit-scrollbar,
+                    .exam-table-scroll::-webkit-scrollbar {
+                        height: 16px;
+                        width: 14px;
+                    }
+                    .exam-top-scroll::-webkit-scrollbar-track,
+                    .exam-table-scroll::-webkit-scrollbar-track {
+                        background: #e2e8f0;
+                        border-radius: 8px;
+                    }
+                    .exam-top-scroll::-webkit-scrollbar-thumb,
+                    .exam-table-scroll::-webkit-scrollbar-thumb {
+                        background: #64748b;
+                        border-radius: 8px;
+                        border: 3px solid #e2e8f0;
+                    }
+                    .exam-top-scroll::-webkit-scrollbar-thumb:hover,
+                    .exam-table-scroll::-webkit-scrollbar-thumb:hover {
+                        background: #334155;
+                    }
+                    #examScheduleTable thead th {
+                        position: sticky;
+                        top: 0;
+                        z-index: 15;
+                        background: #f8fafc;
+                        box-shadow: inset 0 -2px 0 #e2e8f0;
+                    }
+                    #examScheduleTable th.sticky-app-col {
+                        position: sticky;
+                        left: 0;
+                        top: 0;
+                        z-index: 30;
+                        background: #f8fafc;
+                        border-right: 1px solid #e2e8f0;
+                        box-shadow: 2px 0 6px rgba(15, 23, 42, 0.06);
+                    }
+                    #examScheduleTable td.sticky-app-col {
+                        position: sticky;
+                        left: 0;
+                        z-index: 10;
+                        background: #ffffff;
+                        border-right: 1px solid #e2e8f0;
+                        box-shadow: 2px 0 6px rgba(15, 23, 42, 0.04);
+                    }
+                    #examScheduleTable tbody tr:hover td.sticky-app-col {
+                        background: #f8fafc;
+                    }
+                </style>
+
+                <div id="examTopScroll" class="exam-top-scroll no-print" style="display: none;">
+                    <div id="examTopScrollInner" style="height: 1px;"></div>
+                </div>
+
                 <!-- Table Content -->
-                <div class="table-responsive" style="overflow-x: auto;">
+                <div class="exam-table-scroll" id="examTableScroll">
                     <table class="crm-table" id="examScheduleTable" style="width: 100%; border-collapse: collapse; font-size: 0.83rem;">
                         <thead>
                             <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; text-align: left; color: #475569; font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em;">
                                 <th style="padding: 0.75rem 0.85rem; width: 45px; text-align: center;">#</th>
-                                <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Application #</th>
+                                <th class="sticky-app-col" style="padding: 0.75rem 0.85rem; white-space: nowrap;">Application #</th>
                                 <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Candidate Name</th>
                                 <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Phone No</th>
                                 <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">CRM ID</th>
-                                <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Program &amp; Branch</th>
+                                <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Program</th>
+                                <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Branch</th>
+                                <th style="padding: 0.75rem 0.85rem; white-space: nowrap; text-align: center;">Inter Group</th>
                                 <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Scheduled Date</th>
-                                <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Exam Slot / Timing</th>
+                                <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Exam Slot</th>
+                                <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Timing</th>
                                 <th style="padding: 0.75rem 0.85rem; white-space: nowrap; text-align: center;">Status</th>
                                 <th style="padding: 0.75rem 0.85rem; white-space: nowrap;">Booking Details</th>
                                 <th class="no-print" style="padding: 0.75rem 0.85rem; white-space: nowrap; text-align: center;">Action</th>
@@ -441,16 +537,34 @@
                                     $progTitle = $progObj ? ($progObj->program_short_name ?: $progObj->program_name) : ($student?->programlevel ?: 'Undergraduate');
                                     $branchTitle = $branchObj ? ($branchObj->branch_short_name ?: $branchObj->branch_name) : '';
                                     
+                                    $pu2Group = trim((string)($student?->academicDetails?->pu2_group ?? ''));
+                                    $pu2GroupDisplay = !empty($pu2Group) ? $pu2Group : 'NA';
+                                    
                                     $dt = !empty($row->examdate) ? \Carbon\Carbon::parse($row->examdate) : null;
                                     $dateFormatted = $dt ? $dt->format('d M Y') : 'N/A';
                                     $dateRaw = $dt ? $dt->format('Y-m-d') : '';
                                     $yearRaw = $dt ? $dt->format('Y') : '';
                                     $monthRaw = $dt ? $dt->format('m') : '';
                                     
-                                    $slotStr = (string) $row->exam_slot;
-                                    $isS1 = str_contains(strtoupper($slotStr), 'S1') || str_contains($slotStr, '11');
-                                    $isS2 = str_contains(strtoupper($slotStr), 'S2') || str_contains($slotStr, '2:00') || str_contains($slotStr, '2 PM');
+                                    $slotStr = trim((string) $row->exam_slot);
+                                    $isS1 = str_contains(strtoupper($slotStr), 'S1') || str_contains(strtoupper($slotStr), 'SLOT 1') || str_contains($slotStr, '11');
+                                    $isS2 = str_contains(strtoupper($slotStr), 'S2') || str_contains(strtoupper($slotStr), 'SLOT 2') || str_contains($slotStr, '2:00') || str_contains($slotStr, '2 PM');
                                     $slotCode = $isS1 ? 'S1' : ($isS2 ? 'S2' : 'OTHER');
+
+                                    $slotLabel = $isS1 ? 'Slot 1' : ($isS2 ? 'Slot 2' : ($slotStr !== '' ? $slotStr : 'Assigned'));
+                                    $slotTiming = '';
+                                    if (preg_match('/\(([^)]+)\)/', $slotStr, $tm)) {
+                                        $slotTiming = trim($tm[1]);
+                                        if (!$isS1 && !$isS2) {
+                                            $slotLabel = trim(preg_replace('/\s*\([^)]+\)/', '', $slotStr)) ?: $slotLabel;
+                                        }
+                                    } elseif ($isS1) {
+                                        $slotTiming = '11:00 AM - 1:00 PM';
+                                    } elseif ($isS2) {
+                                        $slotTiming = '2:00 PM - 4:00 PM';
+                                    } else {
+                                        $slotTiming = '-';
+                                    }
                                     
                                     $isConfirmed = (int) $row->exam_status === 1 || empty($row->exam_status);
                                     
@@ -461,6 +575,9 @@
                                     data-appli="{{ strtolower((string)$row->applino) }}"
                                     data-phone="{{ strtolower((string)$row->phoneno) }}"
                                     data-crmid="{{ strtolower((string)$row->crmid) }}"
+                                    data-prog="{{ strtolower($progTitle) }}"
+                                    data-branch="{{ strtolower($branchTitle) }}"
+                                    data-group="{{ strtolower($pu2GroupDisplay) }}"
                                     data-date="{{ $dateRaw }}"
                                     data-year="{{ $yearRaw }}"
                                     data-month="{{ $monthRaw }}"
@@ -472,7 +589,7 @@
                                     </td>
 
                                     <!-- Application No -->
-                                    <td style="padding: 0.75rem 0.85rem; font-weight: 800; color: #0f172a; white-space: nowrap;">
+                                    <td class="sticky-app-col" style="padding: 0.75rem 0.85rem; font-weight: 800; color: #0f172a; white-space: nowrap;">
                                         <a href="{{ route('application.show', ['id' => $row->applino]) }}" target="_blank" style="color: #2563eb; text-decoration: none;" title="Open Candidate Dossier">
                                             {{ $row->applino }}
                                         </a>
@@ -495,11 +612,26 @@
                                         </span>
                                     </td>
 
-                                    <!-- Program & Branch -->
-                                    <td style="padding: 0.75rem 0.85rem; white-space: nowrap;">
-                                        <div style="font-weight: 700; color: #0f172a;">{{ $progTitle }}</div>
-                                        @if($branchTitle)
-                                            <div style="font-size: 0.72rem; color: #64748b; margin-top: 1px;">{{ $branchTitle }}</div>
+                                    <!-- Program -->
+                                    <td style="padding: 0.75rem 0.85rem; white-space: nowrap; font-weight: 700; color: #0f172a;">
+                                        {{ $progTitle }}
+                                    </td>
+
+                                    <!-- Branch -->
+                                    <td style="padding: 0.75rem 0.85rem; white-space: nowrap; color: #334155; font-weight: 600;">
+                                        {{ $branchTitle ?: 'N/A' }}
+                                    </td>
+
+                                    <!-- Inter / PU-2 Group -->
+                                    <td style="padding: 0.75rem 0.85rem; white-space: nowrap; text-align: center;">
+                                        @if($pu2GroupDisplay !== 'NA')
+                                            <span style="display: inline-block; background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; font-weight: 800; padding: 2px 8px; border-radius: 6px;">
+                                                {{ $pu2GroupDisplay }}
+                                            </span>
+                                        @else
+                                            <span style="display: inline-block; background: #f1f5f9; color: #94a3b8; border: 1px solid #e2e8f0; font-size: 0.74rem; font-weight: 600; padding: 2px 7px; border-radius: 6px;">
+                                                NA
+                                            </span>
                                         @endif
                                     </td>
 
@@ -514,17 +646,22 @@
                                     <td style="padding: 0.75rem 0.85rem; white-space: nowrap;">
                                         @if($isS1)
                                             <span class="slot-pill-s1">
-                                                <span>{{ $row->exam_slot }}</span>
+                                                <span>{{ $slotLabel }}</span>
                                             </span>
                                         @elseif($isS2)
                                             <span class="slot-pill-s2">
-                                                <span>{{ $row->exam_slot }}</span>
+                                                <span>{{ $slotLabel }}</span>
                                             </span>
                                         @else
                                             <span style="background: #f1f5f9; color: #334155; padding: 3px 8px; border-radius: 6px; font-weight: 600; font-size: 0.76rem;">
-                                                {{ $row->exam_slot ?: 'Assigned' }}
+                                                {{ $slotLabel }}
                                             </span>
                                         @endif
+                                    </td>
+
+                                    <!-- Timing -->
+                                    <td style="padding: 0.75rem 0.85rem; white-space: nowrap; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 600; color: #334155;">
+                                        {{ $slotTiming }}
                                     </td>
 
                                     <!-- Status -->
@@ -557,7 +694,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="11" style="text-align: center; padding: 3rem 1rem; color: #64748b;">
+                                    <td colspan="14" style="text-align: center; padding: 3rem 1rem; color: #64748b;">
                                         <div style="font-size: 1rem; font-weight: 700; color: #1e293b;">No Exam Slot Bookings Found</div>
                                         <p style="font-size: 0.82rem; margin: 0.25rem 0 0;">Candidates who complete Stage 5 slot booking will automatically appear in this ledger.</p>
                                     </td>
@@ -573,6 +710,62 @@
 
 <!-- Dynamic Filter & Print Script -->
 <script>
+    function toggleGroupDropdown(e) {
+        if (e) e.stopPropagation();
+        const menu = document.getElementById('groupDropdownMenu');
+        if (!menu) return;
+        const isHidden = menu.style.display === 'none' || !menu.style.display;
+        menu.style.display = isHidden ? 'block' : 'none';
+    }
+
+    document.addEventListener('click', function(e) {
+        const menu = document.getElementById('groupDropdownMenu');
+        const btn = document.getElementById('btnGroupDropdown');
+        if (menu && menu.style.display === 'block') {
+            if (!menu.contains(e.target) && !btn?.contains(e.target)) {
+                menu.style.display = 'none';
+            }
+        }
+    });
+
+    function toggleAllGroups(masterChk) {
+        const chks = document.querySelectorAll('.chk-group-filter');
+        chks.forEach(function(c) {
+            c.checked = masterChk.checked;
+        });
+        updateGroupDropdownLabel();
+        filterExamTable();
+    }
+
+    function onGroupCheckboxChange() {
+        const chks = Array.from(document.querySelectorAll('.chk-group-filter'));
+        const checkedCount = chks.filter(c => c.checked).length;
+        const masterChk = document.getElementById('chkGroupSelectAll');
+        if (masterChk) {
+            masterChk.checked = (checkedCount === chks.length);
+            masterChk.indeterminate = (checkedCount > 0 && checkedCount < chks.length);
+        }
+        updateGroupDropdownLabel();
+        filterExamTable();
+    }
+
+    function updateGroupDropdownLabel() {
+        const chks = Array.from(document.querySelectorAll('.chk-group-filter'));
+        const checked = chks.filter(c => c.checked);
+        const label = document.getElementById('groupDropdownLabel');
+        if (!label) return;
+
+        if (checked.length === chks.length) {
+            label.textContent = 'All Groups';
+        } else if (checked.length === 0) {
+            label.textContent = 'None Selected';
+        } else if (checked.length === 1) {
+            label.textContent = checked[0].value;
+        } else {
+            label.textContent = checked.length + ' Selected';
+        }
+    }
+
     function filterExamTable() {
         const query = (document.getElementById('examSearchInput')?.value || '').toLowerCase().trim();
         const year = document.getElementById('yearFilterSelect')?.value || '';
@@ -581,6 +774,9 @@
         const endDate = document.getElementById('endDateInput')?.value || '';
         const chkS1 = document.getElementById('chkSlot1')?.checked ?? false;
         const chkS2 = document.getElementById('chkSlot2')?.checked ?? false;
+
+        const selectedGroupChks = Array.from(document.querySelectorAll('.chk-group-filter:checked'));
+        const selectedGroups = selectedGroupChks.map(c => c.value.toLowerCase());
 
         const table = document.getElementById('examScheduleTable');
         const rows = table.querySelectorAll('tbody tr');
@@ -596,6 +792,9 @@
             const rowAppli = row.getAttribute('data-appli') || '';
             const rowPhone = row.getAttribute('data-phone') || '';
             const rowCrmid = row.getAttribute('data-crmid') || '';
+            const rowProg = row.getAttribute('data-prog') || '';
+            const rowBranch = row.getAttribute('data-branch') || '';
+            const rowGroup = (row.getAttribute('data-group') || 'na').toLowerCase();
             const rowDate = row.getAttribute('data-date') || '';
             const rowYear = row.getAttribute('data-year') || '';
             const rowMonth = row.getAttribute('data-month') || '';
@@ -606,7 +805,10 @@
                 rowName.includes(query) || 
                 rowAppli.includes(query) || 
                 rowPhone.includes(query) || 
-                rowCrmid.includes(query);
+                rowCrmid.includes(query) ||
+                rowProg.includes(query) ||
+                rowBranch.includes(query) ||
+                rowGroup.includes(query);
 
             // Year match
             let matchesYear = !year || rowYear === year;
@@ -630,7 +832,10 @@
                 matchesSlot = true; // Both checked -> all slots
             }
 
-            if (matchesQuery && matchesYear && matchesMonth && matchesStartDate && matchesEndDate && matchesSlot) {
+            // Inter Group Checkboxes Match
+            let matchesGroup = selectedGroups.includes(rowGroup);
+
+            if (matchesQuery && matchesYear && matchesMonth && matchesStartDate && matchesEndDate && matchesSlot && matchesGroup) {
                 row.style.display = '';
                 visibleCount++;
             } else {
@@ -654,6 +859,16 @@
         const chk2 = document.getElementById('chkSlot2');
         if (chk1) chk1.checked = true;
         if (chk2) chk2.checked = true;
+
+        const groupChks = document.querySelectorAll('.chk-group-filter');
+        groupChks.forEach(c => c.checked = true);
+        const masterChk = document.getElementById('chkGroupSelectAll');
+        if (masterChk) {
+            masterChk.checked = true;
+            masterChk.indeterminate = false;
+        }
+        updateGroupDropdownLabel();
+
         filterExamTable();
     }
 
@@ -661,7 +876,7 @@
         const table = document.getElementById('examScheduleTable');
         if (!table) return;
 
-        const headers = ['S.No', 'Application No', 'Candidate Name', 'Phone No', 'CRM ID', 'Program & Branch', 'Scheduled Date', 'Exam Slot / Timing', 'Status', 'Booking Details'];
+        const headers = ['S.No', 'Application No', 'Candidate Name', 'Phone No', 'CRM ID', 'Program', 'Branch', 'Inter Group', 'Scheduled Date', 'Exam Slot', 'Timing', 'Status', 'Booking Details'];
         const rows = [];
         
         const trs = table.querySelectorAll('tbody tr');
@@ -669,22 +884,25 @@
         trs.forEach(function(tr) {
             if (tr.style.display !== 'none' && !tr.querySelector('td[colspan]')) {
                 const cells = tr.querySelectorAll('td');
-                if (cells.length >= 10) {
+                if (cells.length >= 13) {
                     const appNo = cells[1].innerText.replace(/^[#\s]+/, '').trim();
                     const name = cells[2].innerText.replace(/\s+/g, ' ').trim();
                     const phone = cells[3].innerText.replace(/\s+/g, ' ').trim();
                     const crmId = cells[4].innerText.replace(/\s+/g, ' ').trim();
-                    const progBranch = cells[5].innerText.replace(/\s+/g, ' ').trim();
-                    const schedDate = cells[6].innerText.replace(/\s+/g, ' ').trim();
-                    const slotTiming = cells[7].innerText
+                    const prog = cells[5].innerText.replace(/\s+/g, ' ').trim();
+                    const branch = cells[6].innerText.replace(/\s+/g, ' ').trim();
+                    const interGroup = cells[7].innerText.replace(/\s+/g, ' ').trim();
+                    const schedDate = cells[8].innerText.replace(/\s+/g, ' ').trim();
+                    const examSlot = cells[9].innerText
                         .replace(/[🌅☀️\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '')
                         .replace(/\s+/g, ' ')
                         .trim();
-                    const status = cells[8].innerText
+                    const examTiming = cells[10].innerText.replace(/\s+/g, ' ').trim();
+                    const status = cells[11].innerText
                         .replace(/[✓✔\u{2705}\u{2713}\u{2714}]/gu, '')
                         .replace(/\s+/g, ' ')
                         .trim();
-                    const bookingDetails = cells[9].innerText.replace(/\s+/g, ' ').trim();
+                    const bookingDetails = cells[12].innerText.replace(/\s+/g, ' ').trim();
 
                     rows.push([
                         index++,
@@ -692,9 +910,12 @@
                         name,
                         phone,
                         crmId,
-                        progBranch,
+                        prog,
+                        branch,
+                        interGroup,
                         schedDate,
-                        slotTiming,
+                        examSlot,
+                        examTiming,
                         status,
                         bookingDetails
                     ]);
@@ -723,6 +944,62 @@
         link.click();
         document.body.removeChild(link);
     }
+
+    // Dual Horizontal Scrollbar Sync (Top + Bottom) for Exam Schedule Table
+    (function() {
+        const topScroll = document.getElementById('examTopScroll');
+        const topInner = document.getElementById('examTopScrollInner');
+        const tableScroll = document.getElementById('examTableScroll');
+        const tableEl = document.getElementById('examScheduleTable');
+
+        if (!topScroll || !topInner || !tableScroll || !tableEl) return;
+
+        const syncWidth = function() {
+            const width = tableEl.scrollWidth;
+            topInner.style.width = width + 'px';
+            topScroll.style.display = width > tableScroll.clientWidth ? 'block' : 'none';
+        };
+
+        let activeDriver = null;
+        let driverTimer = null;
+        const lockDriver = function(name) {
+            activeDriver = name;
+            if (driverTimer) clearTimeout(driverTimer);
+            driverTimer = setTimeout(function() { activeDriver = null; }, 180);
+        };
+
+        ['pointerdown', 'mousedown', 'touchstart', 'wheel', 'keydown'].forEach(function(evt) {
+            topScroll.addEventListener(evt, function() { lockDriver('top'); }, { passive: true });
+            tableScroll.addEventListener(evt, function() { lockDriver('table'); }, { passive: true });
+        });
+
+        topScroll.onscroll = function() {
+            if (activeDriver && activeDriver !== 'top') return;
+            lockDriver('top');
+            const target = Math.round(topScroll.scrollLeft);
+            if (Math.abs(tableScroll.scrollLeft - target) >= 2) {
+                tableScroll.scrollLeft = target;
+            }
+        };
+
+        tableScroll.onscroll = function() {
+            if (activeDriver && activeDriver !== 'table') return;
+            lockDriver('table');
+            const target = Math.round(tableScroll.scrollLeft);
+            if (Math.abs(topScroll.scrollLeft - target) >= 2) {
+                topScroll.scrollLeft = target;
+            }
+        };
+
+        syncWidth();
+        if (typeof ResizeObserver !== 'undefined') {
+            const ro = new ResizeObserver(syncWidth);
+            ro.observe(tableScroll);
+            ro.observe(tableEl);
+        } else {
+            window.addEventListener('resize', syncWidth);
+        }
+    })();
 </script>
 </body>
 </html>

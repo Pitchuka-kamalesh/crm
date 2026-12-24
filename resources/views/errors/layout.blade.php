@@ -415,12 +415,13 @@
         @if(auth()->check())
             @php
                 $currentUser = auth()->user();
-                $userNameRaw = $currentUser?->name ?: ($currentUser?->usercode ?: 'User');
+                $userNameRaw = $currentUser?->name ?: ($currentUser?->usercode ?: ($currentUser?->email ?: 'User'));
                 $userInitial = strtoupper(substr(trim($userNameRaw), 0, 1));
                 $userNameDisplay = strtoupper($userNameRaw);
                 $activeRoleName = method_exists($currentUser, 'getActiveRoleName')
                     ? $currentUser->getActiveRoleName()
-                    : ($currentUser->role_label ?? 'Employee');
+                    : ($currentUser->role_label ?? ($currentUser->role_name ?? ($currentUser->role ?? 'Employee')));
+                $logoutUrl = Route::has('logout') ? route('logout') : url('/logout');
             @endphp
             <!-- User Profile & Quick Logout Action Widget (Matches Topbar Header) -->
             <div class="user-header-actions-group" title="Signed in as {{ $userNameDisplay }} ({{ $activeRoleName }})">
@@ -431,7 +432,7 @@
                         <span class="user-role-sub">{{ $activeRoleName }}</span>
                     </div>
                 </div>
-                <a href="{{ route('logout') }}" class="topbar-quick-logout-btn" title="Sign Out of Portal" aria-label="Sign Out">
+                <a href="{{ $logoutUrl }}" class="topbar-quick-logout-btn" title="Sign Out of Portal" aria-label="Sign Out">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
                         <polyline points="16 17 21 12 16 7"/>
@@ -440,7 +441,7 @@
                 </a>
             </div>
         @else
-            <a href="{{ route('login') }}" class="btn-login-pill" title="Sign In to Portal">
+            <a href="{{ Route::has('login') ? route('login') : url('/login') }}" class="btn-login-pill" title="Sign In to Portal">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
                     <polyline points="10 17 15 12 10 7"/>
@@ -458,14 +459,14 @@
     </div>
 </div>
 
-<script>
+<!-- <script>
     function toggleDetails() {
         var el = document.getElementById('detailsContent');
         if (el) {
             el.classList.toggle('open');
         }
     }
-</script>
+</script> -->
 
 </body>
 </html>

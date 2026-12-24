@@ -2232,14 +2232,11 @@
                     </h1>
                     <span class="welcome-pill">
                         <span class="welcome-dot"></span>
-                        <span>Academic Year 2027</span>
+                         <span> For any admission-related queries, please contact: Office: +91 863 2344700 | Mobile: 7799 427 427</span>
                     </span>
                 </div>
                 <p class="welcome-subtitle">
                     {{ $programName ?: 'B.Tech - Bachelor of Technology' }} @if($branchName)({{ $branchName }})@endif &bull; {{ $campusName ?: 'Vadlamudi Campus' }}
-                </p>
-                <p style="font-size: 0.78rem; color: #64748b; margin: 3px 0 0 0; line-height: 1.35;">
-                    info@vignan.ac.in &bull; 0863-2344700 / 701
                 </p>
             </div>
 
@@ -2435,38 +2432,9 @@
                                             <input type="radio" name="category" value="ST" {{ ($personalInfo?->caste_category === 'ST') ? 'checked' : '' }} required>
                                             <span>ST</span>
                                         </label>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Row 3: Referee By -->
-                            @php
-                                $savedRefs = array_map('trim', explode(',', $personalInfo?->referedby ?? 'via advertisement'));
-                            @endphp
-                            <div style="margin-top: 1rem;">
-                                <div class="mockup-field-group">
-                                    <label class="mockup-label">Referee By:</label>
-                                    <div class="mockup-radio-grid" style="margin-top: 0.35rem;">
-                                        <label class="mockup-radio-label">
-                                            <input type="checkbox" name="referee_by[]" value="via advertisement" {{ in_array('via advertisement', $savedRefs) ? 'checked' : '' }}>
-                                            <span>via advertisement</span>
-                                        </label>
-                                        <label class="mockup-radio-label">
-                                            <input type="checkbox" name="referee_by[]" value="via @google search(by own)" {{ (in_array('via @google search(by own)', $savedRefs) || in_array('via @by own', $savedRefs)) ? 'checked' : '' }}>
-                                            <span>via @google search(by own)</span>
-                                        </label>
-                                        <label class="mockup-radio-label">
-                                            <input type="checkbox" name="referee_by[]" value="via Emp vtstr" {{ in_array('via Emp vtstr', $savedRefs) ? 'checked' : '' }} onchange="toggleEmpCode()">
-                                            <span>via Emp vtstr</span>
-                                        </label>
-                                        <label class="mockup-radio-label">
-                                            <input type="checkbox" name="referee_by[]" value="via Conseller / Telecaller" {{ in_array('via Conseller / Telecaller', $savedRefs) ? 'checked' : '' }} onchange="toggleEmpCode()">
-                                            <span>via Conseller / Telecaller</span>
-                                        </label>
-                                    </div>
-                                    <div id="ref-empcode-wrap" style="display: {{ (in_array('via Emp vtstr', $savedRefs) || in_array('via Conseller / Telecaller', $savedRefs)) ? 'block' : 'none' }}; margin-top: 0.45rem;">
-                                        <input type="text" name="referee_empcode" class="mockup-input" value="{{ $personalInfo?->referedempcode }}" placeholder="Enter Employee / Counselor Code (optional)">
-                                    </div>
+                                    
+                                    
+                                                                        </div>
                                 </div>
                             </div>
 
@@ -2474,14 +2442,22 @@
                             <div class="mockup-subbox" style="margin-top: 1.25rem;">
                                 <h4 class="mockup-subbox-title">Address</h4>
                                 <div class="mockup-field-row-3">
+
+
+
+
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Country: <span style="color:#ef4444;">*</span></label>
                                         <select name="country" id="geo-country-select" class="mockup-select" onchange="onCountryChange(this.value)" required>
                                             @foreach($countries as $c)
-                                                @php
+                                               
+                                            
+                                            @php
                                                     $targetCountry = $personalInfo?->country ?: ($defaultCountry ?? 'India');
                                                     $isCountrySel = ($targetCountry == $c->country_name || $targetCountry == $c->country_id);
                                                 @endphp
+
+                                                
                                                 <option value="{{ $c->country_id }}" data-name="{{ $c->country_name }}" {{ $isCountrySel ? 'selected' : '' }}>
                                                     {{ $c->country_name }}
                                                 </option>
@@ -2501,6 +2477,8 @@
                                                     {{ $s->state_name }}
                                                 </option>
                                             @endforeach
+
+
                                         </select>
                                     </div>
                                     <div class="mockup-field-group">
@@ -2548,27 +2526,20 @@
                                         <span class="btn-label-mobile">Save &amp; Proceed to Stage 2 &rarr;</span>
                                     </button>
                                 @endif
-                            </div>
+                           
+                           
+                                                    </div>
                         </form>
 
                         <script>
-                            function toggleEmpCode() {
-                                const wrap = document.getElementById('ref-empcode-wrap');
-                                const emp = document.querySelector('input[value="via Emp vtstr"]')?.checked;
-                                const cou = document.querySelector('input[value="via Conseller / Telecaller"]')?.checked;
-                                if (wrap) wrap.style.display = (emp || cou) ? 'block' : 'none';
-                            }
-
                             const allStatesData = @json($states);
                             const allDistrictsData = @json($districts);
 
                             function onCountryChange(countryId) {
-                                const stateSelect = document.getElementById('geo-state-select');
-                                if (!stateSelect) return;
-                                const currentSelectedState = stateSelect.value;
-                                stateSelect.innerHTML = '<option value="">-- Select State --</option>';
-                                allStatesData.forEach(function(s) {
-                                    if (!countryId || s.country_id == countryId) {
+
+
+
+
                                         const opt = document.createElement('option');
                                         opt.value = s.state_id;
                                         opt.textContent = s.state_name;
@@ -2751,7 +2722,7 @@
                                 <div class="mockup-field-row-3" style="margin-top: 0.85rem; align-items: start;">
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Year:</label>
-                                        <input type="number" name="passing_year" id="tenth_passed_year" class="mockup-input" value="{{ $academicDetails?->tenth_passed_year }}" placeholder="Passing Year (e.g. 2024)" min="2000" max="2030">
+                                        <input type="number" name="passing_year" id="tenth_passed_year" class="mockup-input" value="{{ $academicDetails?->tenth_passed_year }}" placeholder="Passing Year (e.g. 2024)" min="1925" max="2030">
                                     </div>
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Hall Ticket number:</label>
@@ -2869,7 +2840,7 @@
                                 <div class="mockup-field-row-3" style="margin-top: 0.85rem; align-items: start;">
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Year: <span class="req-inter" style="color:#ef4444;">*</span></label>
-                                        <input type="number" name="inter_year" id="inter_year" class="mockup-input" value="{{ $academicDetails?->pu2_passed_year }}" placeholder="e.g. 2026" min="2000" max="2030">
+                                        <input type="number" name="inter_year" id="inter_year" class="mockup-input" value="{{ $academicDetails?->pu2_passed_year }}" placeholder="e.g. 2026" min="1925" max="2030">
                                     </div>
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Hall Ticket number:</label>
@@ -2921,6 +2892,31 @@
                                         <label class="mockup-label">Percentage (%): <span class="req-inter" style="color:#ef4444;">*</span> <span id="span-pu2-cutoff" style="font-size:0.75rem; font-weight:700; color:#dc2626; {{ in_array($degreeLevel ?? '', ['mtech', 'phd']) ? 'display:none;' : '' }}">(&ge; 60%)</span></label>
                                         <input type="number" step="0.01" name="pu2_percentage" id="pu2_percentage" class="mockup-input" value="{{ $academicDetails?->pu2_percentage }}" placeholder="e.g. 96.20" readonly style="background-color: #f1f5f9; cursor: not-allowed; color: #0f172a; font-weight: 700;">
                                         <div id="pu2_pct_warning" style="display: none; font-size: 0.72rem; color: #dc2626; font-weight: 700; margin-top: 3px;">⚠️ 12th percentage must be at least 60% to proceed.</div>
+                                                                        </div>
+                                </div>
+                            </div>
+
+                            <!-- ================= Ph.D. ENTRY QUALIFICATION RADIO (Ph.D. ONLY) ================= -->
+                            @php
+                                $savedPhdEntry = $academicDetails?->phd_entry_type === 'ug' ? 'ug' : 'pg';
+                            @endphp
+                            <div class="mockup-subbox" id="sec-phd-entry-mode" style="display: {{ ($degreeLevel ?? '') === 'phd' ? 'block' : 'none' }}; margin-top: 1rem; border-color: #c4b5fd; background: #f5f3ff;">
+                                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
+                                    <div>
+                                        <h4 class="mockup-subbox-title" style="color: #5b21b6; margin: 0;">
+                                            Ph.D. Admission Entry Route <span style="color:#ef4444;">*</span>
+                                        </h4>
+                                        <div style="font-size: 0.78rem; color: #64748b; margin-top: 2px;">Select whether you are applying for Ph.D. after B.Tech / UG or after PG.</div>
+                                    </div>
+                                    <div style="display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap;">
+                                        <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.86rem; font-weight: 700; color: #1e293b; cursor: pointer;">
+                                            <input type="radio" name="phd_entry_type" id="phd_entry_pg" value="pg" {{ $savedPhdEntry === 'pg' ? 'checked' : '' }} onchange="onPhdEntryTypeChange()" style="width: 16px; height: 16px; accent-color: #6b21a8;">
+                                            <span>Ph.D. from PG</span>
+                                        </label>
+                                        <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.86rem; font-weight: 700; color: #1e293b; cursor: pointer;">
+                                            <input type="radio" name="phd_entry_type" id="phd_entry_ug" value="ug" {{ $savedPhdEntry === 'ug' ? 'checked' : '' }} onchange="onPhdEntryTypeChange()" style="width: 16px; height: 16px; accent-color: #6b21a8;">
+                                            <span>Ph.D. from B.Tech / UG</span>
+                                        </label>
                                     </div>
                                 </div>
                             </div>
@@ -2929,6 +2925,7 @@
                             <div class="mockup-subbox" id="sec-ug-details" style="display: {{ in_array($degreeLevel ?? '', ['mtech', 'phd']) ? 'block' : 'none' }}; margin-top: 1rem; border-color: #93c5fd; background: #f0f7ff;">
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.5rem;">
                                     <h4 class="mockup-subbox-title" style="color: #1e3a8a;">Undergraduate (UG / B.Tech / Degree) Details</h4>
+
                                 </div>
 
                                 <!-- Row 1: College Name / Institute Name & Board (2 Columns) -->
@@ -2985,7 +2982,7 @@
                                 <div class="mockup-field-row-3" style="margin-top: 0.85rem; align-items: start;">
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Year: <span class="req-ug" style="color:#ef4444;">*</span></label>
-                                        <input type="number" name="ug_passed_year" id="ug_passed_year" class="mockup-input" value="{{ $academicDetails?->ug_passed_year }}" placeholder="Passing Year (e.g. 2024)" min="2000" max="2030">
+                                        <input type="number" name="ug_passed_year" id="ug_passed_year" class="mockup-input" value="{{ $academicDetails?->ug_passed_year }}" placeholder="Passing Year (e.g. 2024)" min="1925" max="2030">
                                     </div>
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Registration number: <span class="req-ug" style="color:#ef4444;">*</span></label>
@@ -3024,15 +3021,17 @@
                                 </div>
                             </div>
 
-                            <!-- ================= SUBBOX 4: POSTGRADUATE 1 (PHD ONLY) ================= -->
+                                                     <!-- ================= SUBBOX 4: POSTGRADUATE 1 (PHD ONLY) ================= -->
                             <div class="mockup-subbox" id="sec-pg-details" style="display: {{ ($degreeLevel ?? '') === 'phd' ? 'block' : 'none' }}; margin-top: 1rem; border-color: #d8b4fe; background: #faf5ff;">
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.5rem;">
                                     <h4 class="mockup-subbox-title" style="color: #6b21a8;">
-                                        Postgraduate 1 (PG1) Details <span style="color:#ef4444;">*</span>
+                                        Postgraduate 1 (PG1) Details <span class="req-pg" style="color:#ef4444;">*</span>
+                                        <span id="pg1-optional-badge" style="display: none; font-size: 0.75rem; font-weight: 600; color: #64748b; margin-left: 0.4rem;">(Optional for Ph.D. from B.Tech / UG)</span>
                                     </h4>
                                 </div>
 
                                 <!-- Row 1: College Name / Institute Name & Board (2 Columns) -->
+
                                 <div class="mockup-field-row-2">
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">College Name / Institute Name: <span class="req-pg" style="color:#ef4444;">*</span></label>
@@ -3086,7 +3085,7 @@
                                 <div class="mockup-field-row-4" style="margin-top: 0.85rem; align-items: start;">
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Year: <span class="req-pg" style="color:#ef4444;">*</span></label>
-                                        <input type="number" name="pg_passed_year" id="pg_passed_year" class="mockup-input" value="{{ $academicDetails?->pg_passed_year }}" placeholder="Passing Year (e.g. 2024)" min="2000" max="2030">
+                                        <input type="number" name="pg_passed_year" id="pg_passed_year" class="mockup-input" value="{{ $academicDetails?->pg_passed_year }}" placeholder="Passing Year (e.g. 2024)" min="1925" max="2030">
                                     </div>
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Registration number: <span class="req-pg" style="color:#ef4444;">*</span></label>
@@ -3224,7 +3223,7 @@
                                 <div class="mockup-field-row-4" style="margin-top: 0.85rem; align-items: start;">
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Year:</label>
-                                        <input type="number" name="pg2_passed_year" id="pg2_passed_year" class="mockup-input" value="{{ $academicDetails?->pg2_passed_year }}" placeholder="Passing Year (e.g. 2026)" min="2000" max="2030">
+                                        <input type="number" name="pg2_passed_year" id="pg2_passed_year" class="mockup-input" value="{{ $academicDetails?->pg2_passed_year }}" placeholder="Passing Year (e.g. 2026)" min="1925" max="2030">
                                     </div>
                                     <div class="mockup-field-group">
                                         <label class="mockup-label">Registration number:</label>
@@ -3460,18 +3459,40 @@
                                                 el.setCustomValidity('');
                                             }
                                         }
-                                    }
+                                                                   }
                                 });
+                            }
+
+                            function onPhdEntryTypeChange() {
+                                const level = document.getElementById('degree_level_input')?.value || '';
+                                const isPhdLevel = level === 'phd';
+                                const entryUg = document.getElementById('phd_entry_ug')?.checked;
+                                const pgOptional = isPhdLevel && entryUg;
+
+                                document.querySelectorAll('.req-pg').forEach(function(el) {
+                                    el.style.display = pgOptional ? 'none' : '';
+                                });
+                                const optBadge = document.getElementById('pg1-optional-badge');
+                                if (optBadge) {
+                                    optBadge.style.display = pgOptional ? 'inline' : 'none';
+                                }
+                                if (isPhdLevel) {
+                                    setFieldsRequired(pg1Fields, !entryUg);
+                                }
                             }
 
                             function setDegreeLevel(level) {
                                 const hiddenInput = document.getElementById('degree_level_input');
                                 if (hiddenInput) hiddenInput.value = level;
 
+                                const phdEntrySec = document.getElementById('sec-phd-entry-mode');
+                                if (phdEntrySec) phdEntrySec.style.display = (level === 'phd') ? 'block' : 'none';
+
                                 const ugSec = document.getElementById('sec-ug-details');
                                 const pgSec = document.getElementById('sec-pg-details');
                                 const pg2Sec = document.getElementById('sec-pg2-details');
                                 const firstYearRadioWrapper = document.getElementById('radio-wrapper-first-year');
+
                                 const firstYearRadio = document.getElementById('radio-subset-first-year');
                                 const secondYearRadio = document.getElementById('radio-subset-second-year');
                                 const optUgFinalYear = document.getElementById('opt-ug-final-year');
@@ -3513,15 +3534,16 @@
                                     if (optUgFinalYear) optUgFinalYear.style.display = 'none';
                                     const ugStatusSel = document.getElementById('ug_current_status');
                                     if (ugStatusSel && ugStatusSel.value === 'Final Year') ugStatusSel.value = 'Completed';
-                                    if (spanCutoff) spanCutoff.style.display = 'none';
+                                                                    if (spanCutoff) spanCutoff.style.display = 'none';
 
                                     setFieldsRequired(interFields, false);
                                     setFieldsRequired(ugFields, true);
-                                    setFieldsRequired(pg1Fields, true);
+                                    onPhdEntryTypeChange();
                                 } else {
                                     // UG (btech): 10th, Intermediate (1st year / 2nd year option). UG, PG1, PG2 hidden.
                                     if (ugSec) ugSec.style.display = 'none';
                                     if (pgSec) pgSec.style.display = 'none';
+
                                     if (pg2Sec) pg2Sec.style.display = 'none';
                                     if (firstYearRadioWrapper) firstYearRadioWrapper.style.removeProperty('display');
                                     if (firstYearRadio) {
@@ -3775,11 +3797,11 @@
                                 let fields = [];
                                 if (isUg || isPg) {
                                     fields = fields.concat(interFields);
-                                }
+                              }
                                 if (isPg || isPhd) {
                                     fields = fields.concat(ugFields);
                                 }
-                                if (isPhd) {
+                                if (isPhd && !document.getElementById('phd_entry_ug')?.checked) {
                                     fields = fields.concat(pg1Fields);
                                 }
                                 return fields;
@@ -4048,7 +4070,7 @@
                                 'icon' => '📜',
                                 'title' => '10th SSC Marks Memo',
                                 'sub' => 'Class X original certificate or DigiLocker attested copy',
-                                'levels' => 'btech mtech phd',
+                                'levels' => 'mtech phd',
                                 'is_common' => false,
                                 'is_required' => false,
                             ],
@@ -4056,7 +4078,7 @@
                                 'icon' => '📑',
                                 'title' => '12th Intermediate / Diploma Memo',
                                 'sub' => 'Short memo or internet copy with principal attestation',
-                                'levels' => 'btech mtech phd',
+                                'levels' => 'mtech phd',
                                 'is_common' => false,
                                 'is_required' => false,
                             ],
@@ -4122,7 +4144,7 @@
                                 'icon' => '💼',
                                 'title' => 'Work Experience Letter / Certificate',
                                 'sub' => 'Service certificate or work experience letter (Optional)',
-                                'levels' => 'btech mtech phd',
+                                'levels' => 'phd',
                                 'is_common' => false,
                                 'is_required' => false,
                             ],
@@ -4146,7 +4168,7 @@
                                 'icon' => '🏛️',
                                 'title' => 'Transfer Certificate (TC)',
                                 'sub' => 'Original TC from last attended Junior College / School',
-                                'levels' => 'btech mtech phd',
+                                'levels' => 'mtech phd',
                                 'is_common' => true,
                                 'is_required' => false,
                             ],
@@ -4154,7 +4176,7 @@
                                 'icon' => '📋',
                                 'title' => 'Study & Conduct Certificate',
                                 'sub' => 'Bonafide certificate covering Class VI to Qualifying Exam',
-                                'levels' => 'btech mtech phd',
+                                'levels' => 'mtech phd',
                                 'is_common' => true,
                                 'is_required' => false,
                             ],
@@ -4186,11 +4208,11 @@
                                             $isLevelMatch = false;
                                         }
                                     }
-                                @endphp
+                                 @endphp
                                 <div class="kyc-doc-card doc-stream-item"
                                      data-doc-key="{{ $docKey }}"
                                      data-levels="{{ $docMeta['levels'] }}"
-                                     data-required="{{ $docMeta['is_required'] ? '1' : '0' }}"
+                                     data-required="{{ ($docMeta['is_required'] && !(in_array($docKey, ['pg1_cmm', 'pg1_pc'], true) && ($academicDetails?->phd_entry_type ?? 'pg') === 'ug')) ? '1' : '0' }}"
                                      id="doc-card-{{ $docKey }}"
                                      style="{{ $isLevelMatch ? 'display: flex;' : 'display: none;' }} flex-direction: column; justify-content: space-between; min-height: 155px;">
                                     <div class="kyc-doc-top">
@@ -4216,28 +4238,42 @@
                                     <div>
                                         <h4 class="kyc-doc-title">
                                             {{ $docMeta['title'] }}
-                                            @if($docMeta['is_required'] || !empty($docMeta['is_pg1_group']))
+                                           
+                                                                                      @if($docMeta['is_required'] || !empty($docMeta['is_pg1_group']))
                                                 <span style="color: #dc2626;" title="Mandatory field">*</span>
                                             @endif
                                         </h4>
-                                        <p class="kyc-doc-sub">{{ $docMeta['sub'] }}</p>
+                                        <p class="kyc-doc-sub">
+                                            {{ $docMeta['sub'] }}
+                                            @if($docKey === 'photo')
+                                                <span style="display:block; color:#1d4ed8; font-weight:700; margin-top:2px;">Allowed: PNG, JPG, JPEG, WEBP; Max 200 KB</span>
+                                            @endif
+                                        </p>
                                     </div>
                                     @if($docFile)
                                         <div style="font-size:0.8rem; color:#059669; font-weight:700; display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.4rem; background: #ecfdf5; padding: 0.4rem 0.6rem; border-radius: 6px; border: 1px solid #a7f3d0;">
                                             <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📄 {{ $docFile['filename'] }}</span>
+ 
+              
+
                                             <a href="{{ $docFile['url'] }}" target="_blank" style="color:#1d4ed8; text-decoration:underline; flex-shrink:0;">View / Download</a>
                                         </div>
                                     @endif
                                     @if(!$isPaid)
-                                        <div id="file-feedback-{{ $docKey }}" style="display: none; font-size: 0.74rem; font-weight: 700; color: #15803d; margin-bottom: 0.35rem;"></div>
+                                        
+                                    
+                                                                           <div id="file-feedback-{{ $docKey }}" style="display: none; font-size: 0.74rem; font-weight: 700; color: #15803d; margin-bottom: 0.35rem;"></div>
                                         <input type="file"
                                                name="docs[{{ $docKey }}]"
                                                id="file-input-{{ $docKey }}"
-                                               accept=".pdf,.jpg,.jpeg,.png"
+                                               accept="{{ $docKey === 'photo' ? '.png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif' : '.pdf,.jpg,.jpeg,.png' }}"
                                                class="field-input doc-file-input"
                                                style="padding:0.4rem; font-size:0.75rem;"
                                                onchange="handleDocFileChange(this, '{{ $docKey }}')">
                                     @elseif(!$docFile)
+
+
+
                                         <div style="font-size: 0.76rem; color: #94a3b8; font-style: italic; margin-top: 0.25rem;">
                                             No document uploaded
                                         </div>
@@ -4310,24 +4346,32 @@
                                 return;
                             }
 
-                            const file = input.files[0];
-                            const allowed = ['pdf', 'jpg', 'jpeg', 'png'];
+                           
+                           const file = input.files[0];
+                            const isPhoto = key === 'photo';
+                            const allowed = isPhoto ? ['png', 'jpg', 'jpeg', 'webp'] : ['pdf', 'jpg', 'jpeg', 'png'];
                             const ext = file.name.split('.').pop().toLowerCase();
-                            const maxSize = 5 * 1024 * 1024; // 5MB
+                            const maxSize = isPhoto ? (200 * 1024) : (5 * 1024 * 1024); // 200KB for photo, 5MB for other docs
 
                             if (!allowed.includes(ext)) {
-                                alert('Invalid file format. Please upload a PDF, JPG, JPEG, or PNG file.');
+                                alert(isPhoto
+                                    ? 'Invalid photo format. Please upload a PNG, JPG, JPEG, WEBP image.'
+                                    : 'Invalid file format. Please upload a PDF, JPG, JPEG, or PNG file.');
                                 input.value = '';
                                 if (feedback) feedback.style.display = 'none';
                                 return;
                             }
 
                             if (file.size > maxSize) {
-                                alert('File size exceeds the 5MB limit. Please upload a smaller file.');
+                                alert(isPhoto
+                                    ? 'Photo size exceeds the 200 KB limit. Please upload an image under 200 KB.'
+                                    : 'File size exceeds the 5MB limit. Please upload a smaller file.');
                                 input.value = '';
                                 if (feedback) feedback.style.display = 'none';
                                 return;
                             }
+
+
 
                             if (feedback) {
                                 feedback.style.display = 'block';
@@ -4352,7 +4396,7 @@
                                         const pg1DocType = '{{ $academicDetails?->pg1_doc_type ?? "BOTH" }}';
                                         const hasCmm = Boolean({{ !empty($uploadedDocs['pg1_cmm']) ? 'true' : 'false' }}) || (document.getElementById('file-input-pg1_cmm')?.files?.length > 0);
                                         const hasPc = Boolean({{ !empty($uploadedDocs['pg1_pc']) ? 'true' : 'false' }}) || (document.getElementById('file-input-pg1_pc')?.files?.length > 0);
-
+                                        
                                         if ((pg1DocType === 'CMM' || pg1DocType === 'BOTH') && !hasCmm) {
                                             e.preventDefault();
                                             const cmmCard = document.getElementById('doc-card-pg1_cmm');
@@ -4438,6 +4482,16 @@
                             @php
                                 $studentAppliNo = $crmStudent?->applinano ?? $user?->usercode ?? (string) session('student_applino', '');
                                 $feeBreakdown = \App\Services\CouponService::calculateFeeBreakdown($studentAppliNo, \App\Services\CouponService::DEFAULT_ADMISSION_FEE);
+                                $isPhdFee = ($degreeLevel ?? '') === 'phd' || !empty($feeBreakdown['is_phd']);
+                                if ($isPhdFee) {
+                                    $feeBreakdown['def_coupon'] = '';
+                                    $feeBreakdown['def_coupon_name'] = '';
+                                    $feeBreakdown['def_discount'] = 0.00;
+                                    $feeBreakdown['per_coupon'] = '';
+                                    $feeBreakdown['per_discount'] = 0.00;
+                                    $feeBreakdown['total_discount'] = 0.00;
+                                    $feeBreakdown['net_payable'] = $feeBreakdown['base_fee'];
+                                }
                             @endphp
                             <div style="margin-bottom: 0.65rem; text-align: left;">
                                 <h4 style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin: 0;">Application Fee Payment</h4>
@@ -4449,30 +4503,42 @@
                                 <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #475569; margin-bottom: 0.3rem;">
                                     <span>Base Admission Fee:</span>
                                     <strong style="color: #0f172a;">₹ {{ number_format($feeBreakdown['base_fee'], 2) }}</strong>
-                                </div>
+                                                                </div>
 
                                 @if($feeBreakdown['def_discount'] > 0)
                                     <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: #059669; margin-bottom: 0.25rem;">
-                                        <span>Early Bird Concession ({{ $feeBreakdown['def_coupon'] }}):</span>
+                                        <span>{{ !empty($feeBreakdown['def_coupon_name']) ? $feeBreakdown['def_coupon_name'] : 'Default Concession' }}@if(!empty($feeBreakdown['def_coupon'])) ({{ $feeBreakdown['def_coupon'] }})@endif:</span>
                                         <strong style="color: #059669;">- ₹ {{ number_format($feeBreakdown['def_discount'], 2) }}</strong>
                                     </div>
                                 @endif
 
                                 @if($feeBreakdown['per_discount'] > 0)
-                                    <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: #059669; margin-bottom: 0.25rem;">
-                                        <span>Personal Concession ({{ $feeBreakdown['per_coupon'] }}):</span>
-                                        <strong style="color: #059669;">- ₹ {{ number_format($feeBreakdown['per_discount'], 2) }}</strong>
+                                    @php
+                                        $isCounsellerPer = strtoupper(trim((string) ($feeBreakdown['per_coupon_type'] ?? ''))) === 'COUNSELLER';
+                                        $cnsId = $feeBreakdown['counseller_id'] ?? null;
+                                    @endphp
+                                    <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: {{ $isCounsellerPer ? '#4338ca' : '#059669' }}; margin-bottom: 0.25rem; gap: 0.5rem;">
+                                        <span>
+                                            @if($isCounsellerPer)
+                                                Counseller Concession ({{ $feeBreakdown['per_coupon'] }}@if(!empty($cnsId)) • Counseller ID: <strong>{{ $cnsId }}</strong>@endif):
+                                            @else
+                                                Personal Concession ({{ $feeBreakdown['per_coupon'] }}):
+                                            @endif
+                                        </span>
+                                        <strong style="color: {{ $isCounsellerPer ? '#4338ca' : '#059669' }}; white-space: nowrap;">- ₹ {{ number_format($feeBreakdown['per_discount'], 2) }}</strong>
                                     </div>
                                 @endif
 
-                                <div style="display: flex; justify-content: space-between; font-size: 0.76rem; color: #047857; margin-bottom: 0.3rem; background: #ecfdf5; padding: 3px 6px; border-radius: 6px;">
-                                    <span style="font-weight: 600;">Total Concession Deducted:</span>
-                                    <strong style="color: #047857;">- ₹ <span id="dispTotalConcessionVal">{{ number_format($feeBreakdown['total_discount'], 2) }}</span></strong>
-                                </div>
+                                @if(!empty($isPhdFee))
+                                    <div style="font-size: 0.75rem; color: #9a3412; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 6px; padding: 0.35rem 0.6rem; margin-bottom: 0.3rem; font-weight: 600;">
+                                        Coupons are not applicable for Ph.D candidates.
+                                    </div>
+                                @endif
 
                                 <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: #64748b; margin-bottom: 0.25rem;">
                                     <span>Payment Mode:</span>
                                     <span style="font-weight: 600; color: #059669;">{{ $feeBreakdown['net_payable'] <= 0 ? 'Coupon 100% Concession' : 'Online Admission Settlement' }}</span>
+
                                 </div>
                                 <div style="display: flex; justify-content: space-between; font-size: 0.82rem; color: #64748b; padding-top: 0.35rem; border-top: 1px dashed #cbd5e1; align-items: center;">
                                     <span style="font-weight: 700; font-size: 0.86rem; color: #0f172a;">Total Payable:</span>
@@ -4628,14 +4694,90 @@
                                         </span>
                                     @endif
                                 </label>
-                                <input type="date"
-                                       id="stage5ExamDateInput"
-                                       name="examdate"
-                                       class="field-input"
-                                       min="{{ $minExamDate }}"
-                                       value="{{ $defaultDate }}"
-                                       {{ $isSlotLocked ? 'readonly style=background-color:#f1f5f9;cursor:not-allowed;pointer-events:none;color:#475569;' : '' }}
-                                       required>
+                                @php
+                                    $lockedNoExamDates = \Modules\Crm\Models\NoExamDay::where('exam_date', '>=', $minExamDate)
+                                        ->orderBy('exam_date')
+                                        ->pluck('exam_date')
+                                        ->map(fn ($d) => \Carbon\Carbon::parse($d)->toDateString())
+                                        ->values()
+                                        ->all();
+                                    $initialExamDate = $defaultDate;
+                                    if (!$hasBookedSlot && in_array($initialExamDate, $lockedNoExamDates, true)) {
+                                        $probe = \Carbon\Carbon::parse($minExamDate);
+                                        for ($i = 0; $i < 90; $i++) {
+                                            if (!in_array($probe->toDateString(), $lockedNoExamDates, true)) {
+                                                $initialExamDate = $probe->toDateString();
+                                                break;
+                                            }
+                                            $probe->addDay();
+                                        }
+                                    }
+                                @endphp
+                                <div style="position: relative; display: flex; align-items: center;">
+                                    <input type="{{ $isSlotLocked ? 'date' : 'text' }}"
+                                           id="stage5ExamDateInput"
+                                           name="examdate"
+                                           class="field-input"
+                                           min="{{ $minExamDate }}"
+                                           value="{{ $initialExamDate }}"
+                                           {{ $isSlotLocked ? 'readonly style=background-color:#f1f5f9;cursor:not-allowed;pointer-events:none;color:#475569;' : 'autocomplete=off style=cursor:pointer;background-color:#ffffff;padding-right:2.5rem;' }}
+                                           required>
+                                    @if(!$isSlotLocked)
+                                        <button type="button"
+                                                id="stage5ExamDateToggle"
+                                                title="Open Calendar"
+                                                style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: transparent; border: none; padding: 4px; cursor: pointer; color: #475569; display: inline-flex; align-items: center; justify-content: center; z-index: 2;">
+                                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                                            </svg>
+                                        </button>
+                                    @endif
+                                </div>
+                                @if(!$isSlotLocked)
+                                    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+                                    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+                                    <script>
+                                        (function() {
+                                            const lockedDates = @json($lockedNoExamDates);
+                                            const dtInput = document.getElementById('stage5ExamDateInput');
+                                            const toggleBtn = document.getElementById('stage5ExamDateToggle');
+                                            if (!dtInput) return;
+                                            if (typeof flatpickr === 'function') {
+                                                const fp = flatpickr(dtInput, {
+                                                    minDate: @json($minExamDate),
+                                                    defaultDate: @json($initialExamDate),
+                                                    disable: lockedDates,
+                                                    dateFormat: 'Y-m-d',
+                                                    altInput: true,
+                                                    altFormat: 'd-m-Y',
+                                                    altInputClass: 'field-input',
+                                                    disableMobile: true
+                                                });
+                                                if (fp.altInput) {
+                                                    fp.altInput.style.cursor = 'pointer';
+                                                    fp.altInput.style.backgroundColor = '#ffffff';
+                                                    fp.altInput.style.paddingRight = '2.5rem';
+                                                }
+                                                if (toggleBtn) {
+                                                    toggleBtn.addEventListener('click', function() {
+                                                        fp.open();
+                                                    });
+                                                }
+                                            } else {
+                                                dtInput.type = 'date';
+                                                if (toggleBtn) toggleBtn.style.display = 'none';
+                                                dtInput.addEventListener('change', function() {
+                                                    if (lockedDates.includes(this.value)) {
+                                                        this.value = '';
+                                                    }
+                                                });
+                                            }
+                                        })();
+                                    </script>
+                                @endif
                                 @if($isSlotLocked)
                                     <input type="hidden" name="examdate" value="{{ $defaultDate }}">
                                     <div style="margin-top: 6px; font-size: 0.76rem; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 6px 10px; display: flex; align-items: center; gap: 6px;">
@@ -4676,23 +4818,18 @@
                                 @if($isSlotLocked)
                                     <input type="hidden" name="exam_slot" value="{{ $currentSlot }}">
                                 @endif
-                                <div style="margin-top: 6px; font-size: 0.76rem; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 6px 10px;">
-                                    <div style="display: flex; align-items: center; gap: 6px;">
-                                        <span>✓</span>
-                                        <span id="slotLiveStatus">
-                                            @php
-                                                $displaySlot = str_replace(['S1 ', 'S2 '], ['Slot 1 ', 'Slot 2 '], $currentSlot);
-                                            @endphp
-                                            @if($isSlotLocked)
-                                                Confirmed slot: <strong>{{ $displaySlot }}</strong> (Standard 2-hour CBT entrance test session). Slot selection is locked.
-                                            @else
-                                                Current slot: <strong>{{ $displaySlot }}</strong> (Standard 2-hour CBT entrance test session).
-                                            @endif
-                                        </span>
-                                    </div>
-                                    <div style="margin-top: 4px; margin-left: 18px; font-size: 0.74rem; color: #047857; font-weight: 600;">
-                                        Exam is at university, It is a computer based test
-                                    </div>
+                                <div style="margin-top: 6px; font-size: 0.76rem; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 6px 10px; display: flex; align-items: center; gap: 6px;">
+                                    <span>✓</span>
+                                    <span id="slotLiveStatus">
+                                        @php
+                                            $displaySlot = str_replace(['S1 ', 'S2 '], ['Slot 1 ', 'Slot 2 '], $currentSlot);
+                                        @endphp
+                                        @if($isSlotLocked)
+                                            Confirmed slot: <strong>{{ $displaySlot }}</strong> (Standard 2-hour CBT entrance test session). Slot selection is locked.
+                                        @else
+                                            Current slot: <strong>{{ $displaySlot }}</strong> (Standard 2-hour CBT entrance test session).
+                                        @endif
+                                    </span>
                                 </div>
                             </div>
                         </div>
@@ -4995,7 +5132,7 @@
                                 <div class="grid">
                                     <label class="f full"><span class="req">{{ $isPhd ? 'Name of the specialization in Ph.D. programme' : 'Programme & Specialization / Branch' }}</span><input type="text" name="spec" value="{{ $student->branch !== '-' ? $student->branch : ($student->program !== '-' ? $student->program : '-') }}" readonly></label>
                                     <label class="f"><span>VSAT ID</span><input type="text" name="vsat" value="{{ $student->student_id ?: '-' }}" readonly></label>
-                                    <label class="f"><span>{{ $isPhd ? 'Research area' : 'Allotted Program' }}</span><input type="text" name="area" value="{{ $student->program !== '-' ? $student->program : ($student->branch !== '-' ? $student->branch : '-') }}" readonly></label>
+                                    <label class="f"><span>{{ $isPhd ? 'Research area' : 'Applied Program' }}</span><input type="text" name="area" value="{{ $student->program !== '-' ? $student->program : ($student->branch !== '-' ? $student->branch : '-') }}" readonly></label>
                                     <div class="f full">
                                         <span class="lbl req">Campus preference</span>
                                         <div class="opts">
@@ -5109,7 +5246,7 @@
                                         <div class="tw">
                                             <table>
                                                 <thead>
-                                                    <tr><th>Admission status</th><th>Fee payment status</th><th>Allotted programme &amp; branch</th><th>Campus &amp; quota</th></tr>
+                                                    <tr><th>Admission status</th><th>Fee payment status</th><th>Applied programme &amp; branch</th><th>Campus &amp; quota</th></tr>
                                                 </thead>
                                                 <tbody>
                                                     <tr>
@@ -5184,19 +5321,19 @@
                             </div>
 @else
 <!-- Form Header Banner -->
-                            <table style="width: 100%; border-collapse: collapse; background: #1DA1F2; border-bottom: 4px solid #2E5A97;">
+                            <table style="width: 100%; border-collapse: collapse; background: #0F2A4A; border-bottom: 4px solid #1E7BD8;">
                             <tr>
                                 <td style="padding: 18px 24px; vertical-align: top; width: 50%;">
                                     <div style="background: #ffffff; border-radius: 8px; padding: 6px 12px; display: inline-block;">
-                                        <img src="{{ $formLogo }}" alt="Vignan's Logo" style="height: 60px; max-width: 190px; object-fit: contain; display: block;">
+                                        <img src="{{ $formLogo }}" alt="Vignan's Logo" style="height: 56px; max-width: 220px; object-fit: contain; display: block;">
                                     </div>
-                                    <div style="color: #F0F9FF; font-size: 9px; padding-top: 8px;">
+                                    <div style="color: #A9BCD6; font-size: 9px; padding-top: 8px;">
                                         Application date: {{ $appStudent->applied_at ?? now()->format('d/m/Y') }} &nbsp;|&nbsp; admissions.vignan.ac.in
                                     </div>
                                 </td>
                                 <td style="padding: 18px 24px; vertical-align: top; width: 50%; text-align: right;">
                                     <div style="color: #ffffff; font-size: 20px; font-weight: 800; letter-spacing: 0.5px;">APPLICATION FORM</div>
-                                    <div style="color: #F0F9FF; font-size: 11px; line-height: 1.5; margin-top: 4px;">
+                                    <div style="color: #A9BCD6; font-size: 11px; line-height: 1.5; margin-top: 4px;">
                                         University Admission Application<br>
                                         Please read all details carefully before signing
                                     </div>
@@ -5241,7 +5378,7 @@
                             <!-- Allotment & Examination Schedule Bar -->
                             <div style="background: #ffffff; border: 1px solid #E3E8EF; border-radius: 10px; padding: 10px 14px; margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
                                 <div>
-                                    <div style="font-size: 9px; font-weight: 700; color: #6B778A; text-transform: uppercase;">Allotted Program</div>
+                                    <div style="font-size: 9px; font-weight: 700; color: #6B778A; text-transform: uppercase;">Applied Program</div>
                                     <div style="font-size: 11.5px; font-weight: 800; color: #0F2A4A; margin-top: 2px;">
                                         {{ $appStudent->program ?: ($programName ?: 'B.Tech - Bachelor of Technology') }}
                                     </div>
@@ -5250,11 +5387,11 @@
                                     @endif
                                 </div>
                                 <div>
-                                    <div style="font-size: 9px; font-weight: 700; color: #6B778A; text-transform: uppercase;">Allotted Campus</div>
+                                    <div style="font-size: 9px; font-weight: 700; color: #6B778A; text-transform: uppercase;">Applied Campus</div>
                                     <div style="font-size: 11.5px; font-weight: 800; color: #0F2A4A; margin-top: 2px;">
                                         {{ $appStudent->campus ?: ($campusName ?: 'Vignan Main Campus (Vadlamudi)') }}
                                     </div>
-                                    <div style="font-size: 10px; color: #12875B; font-weight: 700;">Provisional Allotment Confirmed</div>
+                                    
                                 </div>
                                 @if(($degreeLevel ?? '') !== 'phd')
                                 <div>
@@ -5594,13 +5731,13 @@
                         $stage3SlotsConfig = [
                             'marksheet10' => [
                                 'title' => '10th SSC Marks Memo',
-                                'levels' => ['btech', 'mtech', 'phd'],
+                                'levels' => ['mtech', 'phd'],
                                 'required' => false,
                                 'desc' => 'Class X secondary academic certificate',
                             ],
                             'marksheet12' => [
                                 'title' => '12th Intermediate / Diploma Memo',
-                                'levels' => ['btech', 'mtech', 'phd'],
+                                'levels' => ['mtech', 'phd'],
                                 'required' => false,
                                 'desc' => 'Class XII / Intermediate (10+2) marks memo',
                             ],
@@ -5642,7 +5779,7 @@
                             ],
                             'experience' => [
                                 'title' => 'Work Experience Letter / Certificate',
-                                'levels' => ['btech', 'mtech', 'phd'],
+                                'levels' => ['phd'],
                                 'required' => false,
                                 'desc' => 'Service certificate or work experience letter',
                             ],
@@ -5660,13 +5797,13 @@
                             ],
                             'tc' => [
                                 'title' => 'Transfer Certificate (TC)',
-                                'levels' => ['btech', 'mtech', 'phd'],
+                                'levels' => ['mtech', 'phd'],
                                 'required' => false,
                                 'desc' => 'Transfer certificate issued by last attended institution',
                             ],
                             'study_conduct' => [
                                 'title' => 'Study & Conduct Certificate',
-                                'levels' => ['btech', 'mtech', 'phd'],
+                                'levels' => ['mtech', 'phd'],
                                 'required' => false,
                                 'desc' => 'Bonafide and study conduct certificate',
                             ],
@@ -5925,17 +6062,28 @@
                             <div style="display:flex; align-items:center; gap:0.75rem;">
                                 
                                 <div>
-                                    <h4 style="margin:0; font-size:1rem; font-weight:800; color:#1e3a8a;">V-SAT University Entrance Examination</h4>
+                                     <h4 style="margin:0; font-size:1rem; font-weight:800; color:#1e3a8a;">V-SAT University Entrance Examination</h4>
                                     <span style="font-size:0.8rem; color:#475569;">Application No: <strong>#{{ $appNo }}</strong> &bull; Candidate: <strong>{{ $displayName }}</strong></span>
                                 </div>
                             </div>
-                            <span class="meta-badge {{ $isStage7Done ? 'meta-badge-success' : 'meta-badge-info' }}" style="font-size:0.85rem; padding:0.4rem 0.85rem;">
-                                {{ $crmStudent?->std_status ?: 'Provisional Admission Registered' }}
-                            </span>
+                            <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                                @if($isPhd)
+                                    <a href="{{ asset('syllabus/phd-syllabus.pdf') }}" target="_blank" style="display:inline-flex; align-items:center; gap:0.35rem; background:#ffffff; color:#1e3a8a; border:1.5px solid #93c5fd; text-decoration:none; font-size:0.8rem; font-weight:700; padding:0.38rem 0.78rem; border-radius:999px;">
+                                        <span>📄 View Syllabus</span>
+                                    </a>
+                                    <a href="{{ asset('syllabus/phd-syllabus.pdf') }}" download="PhD_Syllabus.pdf" style="display:inline-flex; align-items:center; gap:0.35rem; background:#1e3a8a; color:#ffffff; border:1.5px solid #1e3a8a; text-decoration:none; font-size:0.8rem; font-weight:700; padding:0.38rem 0.78rem; border-radius:999px;">
+                                        <span>📥 Download Syllabus</span>
+                                    </a>
+                                @endif
+                                <span class="meta-badge {{ $isStage7Done ? 'meta-badge-success' : 'meta-badge-info' }}" style="font-size:0.85rem; padding:0.4rem 0.85rem;">
+                                    {{ $crmStudent?->std_status ?: 'Provisional Admission Registered' }}
+                                </span>
+                            </div>
                         </div>
 
                         <!-- Dynamic Metrics Grid from Database -->
                         <div class="form-grid-3">
+
                             <div class="stage7-metric-card" style="background:#fff; border-radius:10px; padding:0.9rem; border:1px solid #e2e8f0; text-align:center;">
                                 <div style="font-size:0.75rem; font-weight:700; color:#64748b; text-transform:uppercase;">Registered Program</div>
                                 <div style="font-size:1.15rem; font-weight:800; color:#2563eb; margin-top:0.25rem;">
@@ -5953,7 +6101,7 @@
                             <div class="stage7-metric-card" style="background:#fff; border-radius:10px; padding:0.9rem; border:1px solid #e2e8f0; text-align:center;">
                                 <div style="font-size:0.75rem; font-weight:700; color:#64748b; text-transform:uppercase;">Admission Status</div>
                                 <div style="font-size:1.15rem; font-weight:800; color:#16a34a; margin-top:0.25rem;">
-                                    {{ ($crmStudent?->stage4 === 'paid' || $crmStudent?->stage1 === 'paid') ? 'Fee Verified' : 'In Progress' }}
+                                    {{ ($crmStudent?->stage1 === 'paid') ? 'Fee Verified' : 'In Progress' }}
                                 </div>
                                 <span style="font-size:0.75rem; color:#15803d; font-weight:600;">Stage 7 of {{ count($stages) }} Verified</span>
                             </div>

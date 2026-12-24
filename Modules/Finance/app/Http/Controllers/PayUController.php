@@ -82,15 +82,21 @@ class PayUController extends Controller
         PayDetail::firstOrCreate(['txncrmid' => $txnid], [
             'feeid'             => (PayDetail::max('feeid') ?? 0) + 1,
             'applino'           => $applino,
-            'feepayable'        => (float) ($breakdown['base_fee'] ?? CouponService::DEFAULT_ADMISSION_FEE),
+            
+             'feepayable'        => (float) ($breakdown['base_fee'] ?? CouponService::DEFAULT_ADMISSION_FEE),
             'defcoupon'         => $defCoupon,
             'defcouponamount'   => (float) ($breakdown['def_discount'] ?? 0),
             'percoupon'         => $perCoupon,
+            'percoupon_type'    => $breakdown['per_coupon_type'] ?? null,
             'percouponamount'   => (float) ($breakdown['per_discount'] ?? 0),
+            'counseller_id'     => $breakdown['counseller_id'] ?? null,
             'totalcouponamount' => (float) ($breakdown['total_discount'] ?? 0),
             'paidamount'        => 0.00,
             'paytype'           => 'PayU (Initiated)',
             'txndatetime'       => now(),
+
+
+
             'txnstatus'         => 'initiated',
             'txnremark'         => 'Initiated checkout',
             'log_userid'        => $applino,
@@ -228,25 +234,38 @@ class PayUController extends Controller
         return URL::temporarySignedRoute('payu.receipt', now()->addMinutes(30), ['txnid' => $txnid], absolute: false);
     }
 
+   
     private function renderReceipt(string $applino, PayDetail $payDetail): View
     {
         $student = CrmStudentRegistration::with(['program', 'branch'])->where('applinano', $applino)->first();
         $receipt = ReceiptDetail::where('applino', $applino)->orderByDesc('id')->first();
+        $isPhdCandidate = CouponService::isPhdStudent($applino, $student);
+        $personalCouponRow = $isPhdCandidate ? null : \Modules\Finance\Models\CouponInfoPersonal::where('applino', $applino)->orderByDesc('id')->first();
+        $defCouponName = $payDetail->defcoupon
+            ? (\App\Models\CouponInfo::where('couponsno', $payDetail->defcoupon)->orderByDesc('id')->value('couponname') ?: 'Default Concession')
+            : 'Default Concession';
 
         return view('payments.receipt', [
-            'user'        => Auth::user() ?? $student,
-            'student'     => $student,
-            'applino'     => $applino,
-            'crmId'       => $student?->crmid ?: \App\Services\CrmIdService::getOrGenerateByAppli($applino),
-            'programName' => $student?->program?->program_short_name ?? 'B.Tech',
-            'payDetail'   => $payDetail,
-            'receipt'     => $receipt,
-            'baseFee'     => (float) ($payDetail->feepayable ?? 0),
-            'defDiscount' => (float) ($payDetail->defcouponamount ?? 0),
-            'perDiscount' => (float) ($payDetail->percouponamount ?? 0),
-            'paidAmount'  => (float) ($payDetail->paidamount ?? 0),
+            'user'          => Auth::user() ?? $student,
+            'student'       => $student,
+            'applino'       => $applino,
+            'crmId'         => $student?->crmid ?: \App\Services\CrmIdService::getOrGenerateByAppli($applino),
+            'programName'   => $student?->program?->program_short_name ?? 'B.Tech',
+            'payDetail'     => $payDetail,
+            'receipt'       => $receipt,
+            'baseFee'       => (float) ($payDetail->feepayable ?? 0),
+            'defDiscount'   => (float) ($payDetail->defcouponamount ?? 0),
+            'perDiscount'   => (float) ($payDetail->percouponamount ?? 0),
+            'paidAmount'    => (float) ($payDetail->paidamount ?? 0),
+            'defCouponName' => $defCouponName,
+            'perCouponType' => $payDetail->percoupon_type ?? $personalCouponRow?->coupontype ?? null,
+            'counsellerId'  => $payDetail->counseller_id ?? $personalCouponRow?->counseller_id ?? null,
         ]);
     }
+
+
+
+    
 
     private function recordSuccessfulPayment(
         Request $request,
@@ -268,15 +287,21 @@ class PayUController extends Controller
 
         // 1. Update / create PayDetail
         $payAttrs = [
-            'feepayable'        => $baseFee,
+           
+        
+                'feepayable'        => $baseFee,
             'defcoupon'         => $defCoupon,
             'defcouponamount'   => $defDiscount,
             'percoupon'         => $perCoupon,
+            'percoupon_type'    => $breakdown['per_coupon_type'] ?? null,
             'percouponamount'   => $perDiscount,
+            'counseller_id'     => $breakdown['counseller_id'] ?? null,
             'totalcouponamount' => $totalDiscount,
             'paidamount'        => $amount,
             'paytype'           => $payType,
             'txnpayuid'         => $mihpayid,
+
+
             'txnstatus'         => 'success',
             'txnremark'         => $txnRemark,
             'log_timestamp'     => now(),
@@ -293,15 +318,18 @@ class PayUController extends Controller
                 'txncrmid'      => $txnid,
                 'log_userid'    => $applino,
                 'log_ipaddress' => $request->ip(),
-            ]));
+           
+                            ]));
         }
 
         // 2. Coupon usage
-        CouponService::recordCouponUsage($defCoupon, $perCoupon);
+        CouponService::recordCouponUsage($defCoupon, $perCoupon, $applino);
 
         // 3. Receipt
         $receiptNo = 'REC-' . date('Y') . '-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
         ReceiptDetail::create([
+
+        
             'id'                => (ReceiptDetail::max('id') ?? 0) + 1,
             'applino'           => $applino,
             'receiptno'         => $receiptNo,
@@ -320,38 +348,7 @@ class PayUController extends Controller
         // 4. Student stage — never auto-create an admitted student
         $studentReg = CrmStudentRegistration::where('applinano', $applino)->first();
         if ($studentReg) {
-            $studentReg->update(['stage4' => 'paid', 'log_timestamp' => now()]);
-
-            // Trigger WhatsApp & SMS payment confirmation and slot booking reminder
-            try {
-                $cleanPhone = substr(preg_replace('/\D/', '', $studentReg->phoneno ?? ''), -10);
-                if ($cleanPhone && strlen($cleanPhone) === 10) {
-                    $stdName = $studentReg->name ?: 'Student';
-                    $amountFmt = number_format($amount, 2);
-                    $stageMsg = "Dear {$stdName} (App ID: {$applino}), your application fee payment of Rs. {$amountFmt} is received successfully (Txn: {$txnid})! Please log in to book your V-SAT exam slot: https://vucrm.vumoodle.in/";
-
-                    if (class_exists(\Modules\Sms\Services\WhatsAppService::class)) {
-                        app(\Modules\Sms\Services\WhatsAppService::class)->sendStageUpdate(
-                            phone: $cleanPhone,
-                            stageMessage: $stageMsg,
-                            candidateName: $stdName,
-                            applicationId: $applino,
-                            ip: $request->ip()
-                        );
-                    }
-
-                    if (class_exists(\Modules\Sms\Services\SmsService::class)) {
-                        app(\Modules\Sms\Services\SmsService::class)->sendStageSms(
-                            phone: $cleanPhone,
-                            message: $stageMsg,
-                            name: $stdName,
-                            applicationNo: $applino
-                        );
-                    }
-                }
-            } catch (\Throwable $pe) {
-                Log::warning('[PayU] Payment confirmation message dispatch error: ' . $pe->getMessage());
-            }
+            $studentReg->update(['stage1' => 'paid', 'stage4' => 'paid', 'log_timestamp' => now()]);
         } else {
             Log::error('[PayU] Paid but no registration', ['applino' => $applino, 'txnid' => $txnid]);
         }

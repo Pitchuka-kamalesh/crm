@@ -115,4 +115,17 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Automated Daily CRM Report Settings
+    |--------------------------------------------------------------------------
+    */
+
+    'daily_report' => [
+        'enabled' => filter_var(env('MAIL_DAILY_REPORT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'to' => env('MAIL_DAILY_REPORT_TO', 'hemanthvucha1@gmail.com'),
+        'time' => env('MAIL_DAILY_REPORT_TIME', '17:00'),
+        'timezone' => env('MAIL_DAILY_REPORT_TIMEZONE', 'Asia/Kolkata'),
+    ],
+
 ];

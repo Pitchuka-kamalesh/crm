@@ -589,15 +589,32 @@ class LoginController extends Controller
             return route('dashboards.index');
         }
 
-        // 2. CRM DEAN (role_id 3) & CRM Incharge (role_id 2) -> Student Data Enquiries
-        if ($roleId === 2 || $roleId === 3) {
+                // 2. CRM DEAN (role_id 3) -> Dean Executive Dashboard
+        if ($roleId === 3) {
+            return route('dean.dashboard');
+        }
+
+        // CRM Incharge (role_id 2) & PhD Incharge (role_id 7) -> Student Data Enquiries
+        if ($roleId === 2 || $roleId === 7) {
             return route('crm.stddata');
         }
 
-        // 3. Tele Caller (role_id 4) -> Leads Dashboard
+        // DEO / Jr. Assistant (role_id 6) -> Student Search
+        if ($roleId === 6) {
+            return route('crm.stdsearch');
+        }
+
+
+              // 3. Tele Caller (role_id 4) -> Leads Dashboard
         if ($roleId === 4) {
             return route('leads.index');
         }
+
+        // 3b. Bulk Counsellor (role_id 8) -> Bulk Leads Allotted Dashboard
+        if ($roleId === 8) {
+            return route('bulkleads.allotted');
+        }
+
 
         // 4. Employee / Admin (role_id 1 or user_type 2)
         if ($user->user_type === 2 || $roleId === 1) {
@@ -640,11 +657,15 @@ class LoginController extends Controller
         $roleName = $role ? $role->role_name : 'Role ' . $roleId;
 
         $targetUrl = match ($roleId) {
-            2, 3 => route('crm.stddata'),
+            3 => route('dean.dashboard'),
+            1, 2, 7 => route('crm.stddata'),
+            6 => route('crm.stdsearch'),
             4 => route('leads.index'),
-            1 => route('crm.stddata'),
-            default => route('dashboards.index'),
+            8 => route('bulkleads.allotted'),
+            5 => route('dashboards.index'),
+            default => route('crm.stddata'),
         };
+   
 
         return redirect($targetUrl)->with('status', "Switched active view to: {$roleName}");
     }

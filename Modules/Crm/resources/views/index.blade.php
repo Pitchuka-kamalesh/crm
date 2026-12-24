@@ -434,27 +434,127 @@
                         </div>
                     </div>
 
-                    <div class="table-responsive">
+                    <style>
+                        .crm-top-scroll {
+                            overflow-x: auto;
+                            overflow-y: hidden;
+                            width: 100%;
+                            background: #f8fafc;
+                            border: 1px solid #e2e8f0;
+                            border-bottom: none;
+                            border-radius: 10px 10px 0 0;
+                            scrollbar-width: auto;
+                            scrollbar-color: #64748b #e2e8f0;
+                        }
+                        .crm-table-scroll {
+                            overflow: auto;
+                            max-height: 68vh;
+                            width: 100%;
+                            position: relative;
+                            border: 1px solid #e2e8f0;
+                            border-radius: 0 0 10px 10px;
+                            scrollbar-width: auto;
+                            scrollbar-color: #64748b #e2e8f0;
+                        }
+                        .crm-top-scroll::-webkit-scrollbar,
+                        .crm-table-scroll::-webkit-scrollbar {
+                            height: 16px;
+                            width: 14px;
+                        }
+                        .crm-top-scroll::-webkit-scrollbar-track,
+                        .crm-table-scroll::-webkit-scrollbar-track {
+                            background: #e2e8f0;
+                            border-radius: 8px;
+                        }
+                        .crm-top-scroll::-webkit-scrollbar-thumb,
+                        .crm-table-scroll::-webkit-scrollbar-thumb {
+                            background: #64748b;
+                            border-radius: 8px;
+                            border: 3px solid #e2e8f0;
+                        }
+                        .crm-top-scroll::-webkit-scrollbar-thumb:hover,
+                        .crm-table-scroll::-webkit-scrollbar-thumb:hover {
+                            background: #334155;
+                        }
+                        #registerListTable thead th {
+                            position: sticky;
+                            top: 0;
+                            z-index: 15;
+                            background: #f8fafc;
+                            box-shadow: inset 0 -1px 0 #e2e8f0;
+                        }
+                        #registerListTable th.sticky-appno-col {
+                            position: sticky;
+                            left: 0;
+                            top: 0;
+                            z-index: 30;
+                            background: #f8fafc;
+                            border-right: 1px solid #e2e8f0;
+                            box-shadow: 2px 0 6px rgba(15, 23, 42, 0.06);
+                        }
+                        #registerListTable td.sticky-appno-col {
+                            position: sticky;
+                            left: 0;
+                            z-index: 10;
+                            background: #ffffff;
+                            border-right: 1px solid #e2e8f0;
+                            box-shadow: 2px 0 6px rgba(15, 23, 42, 0.04);
+                        }
+                        #registerListTable tbody tr:hover td.sticky-appno-col {
+                            background: #f8fafc;
+                        }
+                        [data-theme-mode="dark"] .crm-top-scroll,
+                        [data-theme-mode="dark"] #registerListTable thead th,
+                        [data-theme-mode="dark"] #registerListTable th.sticky-appno-col {
+                            background: #0f172a;
+                            border-color: #1e293b;
+                        }
+                        [data-theme-mode="dark"] .crm-table-scroll {
+                            border-color: #1e293b;
+                        }
+                        [data-theme-mode="dark"] #registerListTable td.sticky-appno-col {
+                            background: #0b1120;
+                            border-right-color: #1e293b;
+                        }
+                        [data-theme-mode="dark"] .crm-top-scroll::-webkit-scrollbar-track,
+                        [data-theme-mode="dark"] .crm-table-scroll::-webkit-scrollbar-track {
+                            background: #0f172a;
+                        }
+                        [data-theme-mode="dark"] .crm-top-scroll::-webkit-scrollbar-thumb,
+                        [data-theme-mode="dark"] .crm-table-scroll::-webkit-scrollbar-thumb {
+                            background: #475569;
+                            border: 3px solid #0f172a;
+                        }
+                    </style>
+
+                    <div id="registerTopScroll" class="crm-top-scroll" style="display: none;">
+                        <div id="registerTopScrollInner" style="height: 1px;"></div>
+                    </div>
+
+                    <div class="crm-table-scroll" id="registerTableScroll">
                         <table class="crm-table" id="registerListTable">
                             <thead>
                                 <tr>
-                                    <th style="white-space: nowrap;">App No</th>
+                                    <th class="sticky-appno-col" style="white-space: nowrap;">App No</th>
                                     <th style="white-space: nowrap;">CRM ID</th>
                                     <th style="white-space: nowrap;">Ph No</th>
-                                    <th style="text-align: center; white-space: nowrap;">Personal info</th>
-                                    <th style="text-align: center; white-space: nowrap;">Academic info</th>
-                                    <th style="text-align: center; white-space: nowrap;">Documents</th>
+                                   <th style="text-align: center; white-space: nowrap;">Pers</th>
+                                    <th style="text-align: center; white-space: nowrap;">Acad</th>
+                                    <th style="text-align: center; white-space: nowrap;">Docs</th>
                                     <th style="text-align: center; white-space: nowrap;">Fee</th>
+                                    @if(!\Modules\Auth\Services\RoleService::isPhdIncharge($roleId ?? 0))
                                     <th style="text-align: center; white-space: nowrap;">Exam Slot</th>
+                                    @endif
                                     <th style="text-align: center; white-space: nowrap;">Preview</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @php
                                     $renderStagePill = function(string $pillClass, string $text, string $type, string $appliNo, string $stageKey, bool $isTracking): string {
-                                        $cursorStyle = $isTracking ? 'cursor: pointer; transition: transform 0.15s ease;' : '';
-                                        $hoverAttr = $isTracking ? 'onmouseover="this.style.transform=\'scale(1.06)\'" onmouseout="this.style.transform=\'scale(1)\'" onclick="openStudentStageModal(\'' . e($appliNo) . '\', \'' . e($stageKey) . '\')" title="Click to view details"' : '';
-                                        return '<span class="tracking-pill ' . e($pillClass) . '" style="' . $cursorStyle . '" ' . $hoverAttr . '>' . e($text) . '</span>';
+                                        $cursorStyle = $isTracking ? 'cursor: pointer;' : '';
+                                        $titleLabel = $type === 'done' ? 'Completed' : 'Pending (NA)';
+                                        $hoverAttr = $isTracking ? 'onclick="openStudentStageModal(\'' . e($appliNo) . '\', \'' . e($stageKey) . '\')" title="' . e($titleLabel) . ' — Click to view details"' : 'title="' . e($titleLabel) . '"';
+                                        return '<span class="tracking-pill ' . e($pillClass) . '" style="' . $cursorStyle . ' font-size: 0.92rem; padding: 3px 10px;" ' . $hoverAttr . '>' . e($text) . '</span>';
                                     };
                                 @endphp
                                 @forelse($allStudents as $std)
@@ -485,19 +585,19 @@
                                         // 1. Personal info (stage1)
                                         $isS1Done = in_array($s1, ['completed', 'paid', 'approved', 'done']) || (!empty($std->personalInfo) && !empty($std->personalInfo->gender));
                                         $st1Pill = $isS1Done ? 'pill-done' : 'pill-na';
-                                        $st1Text = $isS1Done ? 'Completed' : 'NA';
+                                        $st1Text = $isS1Done ? '✅' : '⌛';
                                         $st1Type = $isS1Done ? 'done' : 'na';
 
                                         // 2. Academic info (stage2)
                                         $isS2Done = in_array($s2, ['completed', 'approved', 'done']) || (!empty($std->academicDetails) && (!empty($std->academicDetails->tenth_school_name) || !empty($std->academicDetails->pu2_college_name)));
                                         $st2Pill = $isS2Done ? 'pill-done' : 'pill-na';
-                                        $st2Text = $isS2Done ? 'Completed' : 'NA';
+                                        $st2Text = $isS2Done ? '✅' : '⌛';
                                         $st2Type = $isS2Done ? 'done' : 'na';
 
                                         // 3. Documents (stage3)
                                         $isS3Done = in_array($s3, ['completed', 'approved', 'done']) || !empty($std->uploads);
                                         $st3Pill = $isS3Done ? 'pill-done' : 'pill-na';
-                                        $st3Text = $isS3Done ? 'Completed' : 'NA';
+                                        $st3Text = $isS3Done ? '✅' : '⌛';
                                         $st3Type = $isS3Done ? 'done' : 'na';
 
                                         // 4. Fee (stage4)
@@ -505,15 +605,33 @@
                                             || ($std->payDetail && ($std->payDetail->txnstatus === 'success' || (float)($std->payDetail->paidamount ?? 0) > 0))
                                             || !empty($std->receipt);
                                         $st4Pill = $hasPaidRecord ? 'pill-done' : 'pill-na';
-                                        $st4Text = $hasPaidRecord ? 'Completed' : 'NA';
+                                        $st4Text = $hasPaidRecord ? '✅' : '⌛';
                                         $st4Type = $hasPaidRecord ? 'done' : 'na';
 
                                         // 5. Exam Slot (stage5)
                                         $progLevel = strtoupper(trim((string)($std->programlevel ?? '')));
-                                        $isPhd = ($progLevel === 'PHD' || str_contains($progLevel, 'DOCTOR') || str_contains(strtoupper($std->program?->program_name ?? ''), 'PHD'));
-                                        $isSlotBooked = $isPhd || in_array($s5, ['completed', 'approved', 'done', 'booked', 'paid']) || !empty($std->examSchedule);
+                                        $progShort = strtoupper(trim((string)($std->program_short_name ?? '')));
+                                        $progName = strtoupper(trim((string)($std->program?->program_name ?? '')));
+                                        $isPhd = (
+                                            $progLevel === 'PHD' ||
+                                            $progLevel === 'DOCTORAL' ||
+                                            str_contains($progLevel, 'DOCTOR') ||
+                                            str_contains($progLevel, 'PHD') ||
+                                            str_contains($progShort, 'PHD') ||
+                                            str_contains($progShort, 'PH.D') ||
+                                            str_contains($progName, 'PH.D') ||
+                                            str_contains($progName, 'PHD') ||
+                                            str_contains($progName, 'DOCTOR')
+                                        );
+
+                                        // For PhD students, exam slot booking does not exist (not applicable -> NA).
+                                        // For other students, check if stage5 is completed/booked/paid or if an exam schedule exists.
+                                        $isSlotBooked = !$isPhd && (
+                                            in_array($s5, ['completed', 'approved', 'done', 'booked', 'paid'])
+                                            || !empty($std->examSchedule)
+                                        );
                                         $st5Pill = $isSlotBooked ? 'pill-done' : 'pill-na';
-                                        $st5Text = $isSlotBooked ? 'Completed' : 'NA';
+                                        $st5Text = $isSlotBooked ? '✅' : '⌛';
                                         $st5Type = $isSlotBooked ? 'done' : 'na';
 
                                         // 1. Personal Details
@@ -527,54 +645,178 @@
                                             'village' => $perInfo?->village ?: 'N/A',
                                             'city' => $perInfo?->city_mandal ?: 'N/A',
                                             'district' => $perInfo?->district ?: 'N/A',
-                                            'state' => $perInfo?->state ?: 'N/A',
+                                            'state' => $perInfo?->state ?: ($std->state?->state_name ?: 'N/A'),
+                                            'country' => $perInfo?->country ?: ($std->country?->country_name ?: 'N/A'),
                                             'pincode' => $perInfo?->pincode ?: 'N/A',
                                             'referredBy' => $perInfo?->referedby ?: 'N/A',
+                                            'referredEmpCode' => $perInfo?->referedempcode ?: 'N/A',
+                                            'termsAccepted' => $perInfo ? ($perInfo->terms_accepted ? 'Yes' : 'No') : 'N/A',
                                         ];
 
-                                        // 2. Academic Details
+                                        // 2. Academic Details (Complete 10th, 12th/Inter, UG, PG1, PG2)
                                         $acaInfo = $std->academicDetails ?? $std->academic;
+                                        $formatScore = function($earned, $conducted, $pct, $type = null, $rawMarks = null) {
+                                            $parts = [];
+                                            if (!empty($earned) && !empty($conducted)) {
+                                                $parts[] = $earned . ' / ' . $conducted;
+                                            } elseif (!empty($earned)) {
+                                                $parts[] = (string) $earned;
+                                            } elseif (!empty($rawMarks)) {
+                                                $parts[] = (string) $rawMarks;
+                                            }
+                                            if (!empty($pct)) {
+                                                $parts[] = $pct . '%';
+                                            }
+                                            if (!empty($type) && count($parts) > 0) {
+                                                return implode(' • ', $parts) . ' (' . $type . ')';
+                                            }
+                                            return count($parts) > 0 ? implode(' • ', $parts) : 'N/A';
+                                        };
                                         $academicData = [
                                             'isFilled' => !empty($acaInfo),
                                             'tenthSchool' => $acaInfo?->tenth_school_name ?: 'N/A',
                                             'tenthBoard' => $acaInfo?->tenth_study_board ?: 'N/A',
                                             'tenthCity' => $acaInfo?->tenth_school_city ?: 'N/A',
+                                            'tenthDistrict' => $acaInfo?->tenth_school_district ?: 'N/A',
+                                            'tenthState' => $acaInfo?->tenth_school_state ?: 'N/A',
+                                            'tenthRoll' => $acaInfo?->tenth_roll_no ?: 'N/A',
                                             'tenthYear' => $acaInfo?->tenth_passed_year ?: 'N/A',
-                                            'tenthMarks' => $acaInfo?->tenth_marks_earned ?: ($acaInfo?->tenth_percentage ? $acaInfo->tenth_percentage . '%' : 'N/A'),
+                                            'tenthMarks' => $formatScore($acaInfo?->tenth_marks_earned, $acaInfo?->tenth_marks_conducted, $acaInfo?->tenth_percentage, $acaInfo?->tenth_marks_type),
+                                            'tenthStatus' => $acaInfo?->tenth_current_status ?: 'N/A',
+
                                             'interCollege' => $acaInfo?->pu2_college_name ?: 'N/A',
-                                            'interBoard' => $acaInfo?->pu2_study_board ?: 'N/A',
+                                            'interBoard' => $acaInfo?->pu2_study_board ?: ($acaInfo?->pu2_board_of_study ?: 'N/A'),
+                                            'interGroup' => $acaInfo?->pu2_group ?: 'N/A',
                                             'interCity' => $acaInfo?->pu2_college_city ?: 'N/A',
+                                            'interDistrict' => $acaInfo?->pu2_college_district ?: 'N/A',
+                                            'interState' => $acaInfo?->pu2_college_state ?: 'N/A',
+                                            'interLocation' => $acaInfo?->pu2_campus_location ?: 'N/A',
+                                            'interRoll' => $acaInfo?->pu2_roll_no ?: 'N/A',
                                             'interYear' => $acaInfo?->pu2_passed_year ?: 'N/A',
-                                            'interMarks' => $acaInfo?->pu2_marks_earned ?: ($acaInfo?->pu2_percentage ? $acaInfo->pu2_percentage . '%' : 'N/A'),
+                                            'interMarks' => $formatScore($acaInfo?->pu2_marks_earned, $acaInfo?->pu2_marks_conducted, $acaInfo?->pu2_percentage, $acaInfo?->pu2_marks_type, $acaInfo?->pu2_marks),
                                             'interStatus' => $acaInfo?->pu2_current_status ?: 'N/A',
+
                                             'ugCollege' => $acaInfo?->ug_college_name ?: 'N/A',
                                             'ugUniversity' => $acaInfo?->ug_university_board ?: 'N/A',
+                                            'ugCity' => $acaInfo?->ug_college_city ?: 'N/A',
+                                            'ugDistrict' => $acaInfo?->ug_college_district ?: 'N/A',
+                                            'ugState' => $acaInfo?->ug_college_state ?: 'N/A',
+                                            'ugRoll' => $acaInfo?->ug_roll_no ?: 'N/A',
                                             'ugYear' => $acaInfo?->ug_passed_year ?: 'N/A',
-                                            'ugMarks' => $acaInfo?->ug_marks_earned ?: ($acaInfo?->ug_percentage ? $acaInfo->ug_percentage . '%' : 'N/A'),
+                                            'ugMarks' => $formatScore($acaInfo?->ug_marks_earned, $acaInfo?->ug_marks_conducted, $acaInfo?->ug_percentage, $acaInfo?->ug_marks_type, $acaInfo?->ug_marks),
+                                            'ugStatus' => $acaInfo?->ug_current_status ?: 'N/A',
+
+                                            'pgCollege' => $acaInfo?->pg_college_name ?: 'N/A',
+                                            'pgUniversity' => $acaInfo?->pg_university_board ?: 'N/A',
+                                            'pgCity' => $acaInfo?->pg_college_city ?: 'N/A',
+                                            'pgDistrict' => $acaInfo?->pg_college_district ?: 'N/A',
+                                            'pgState' => $acaInfo?->pg_college_state ?: 'N/A',
+                                            'pgStudyType' => $acaInfo?->pg_study_type ?: 'N/A',
+                                            'pgRoll' => $acaInfo?->pg_roll_no ?: 'N/A',
+                                            'pgYear' => $acaInfo?->pg_passed_year ?: 'N/A',
+                                            'pgMarks' => $formatScore($acaInfo?->pg_marks_earned, $acaInfo?->pg_marks_conducted, $acaInfo?->pg_percentage, $acaInfo?->pg_marks_type, $acaInfo?->pg_marks),
+                                            'pgStatus' => $acaInfo?->pg_current_status ?: 'N/A',
+                                            'pg1DocType' => $acaInfo?->pg1_doc_type ?: 'N/A',
+                                            'pg1CmmMemoNo' => $acaInfo?->pg1_cmm_memo_no ?: 'N/A',
+                                            'pg1CmmCgpa' => $acaInfo?->pg1_cmm_cgpa ?: 'N/A',
+                                            'pg1CmmYear' => $acaInfo?->pg1_cmm_year ?: 'N/A',
+                                            'pg1PcOdNo' => $acaInfo?->pg1_pc_od_no ?: 'N/A',
+                                            'pg1PcOdYear' => $acaInfo?->pg1_pc_od_year ?: 'N/A',
+                                            'pg1PcOdStatus' => $acaInfo?->pg1_pc_od_status ?: 'N/A',
+
+                                            'pg2College' => $acaInfo?->pg2_college_name ?: 'N/A',
+                                            'pg2University' => $acaInfo?->pg2_university_board ?: 'N/A',
+                                            'pg2City' => $acaInfo?->pg2_college_city ?: 'N/A',
+                                            'pg2District' => $acaInfo?->pg2_college_district ?: 'N/A',
+                                            'pg2State' => $acaInfo?->pg2_college_state ?: 'N/A',
+                                            'pg2StudyType' => $acaInfo?->pg2_study_type ?: 'N/A',
+                                            'pg2Roll' => $acaInfo?->pg2_roll_no ?: 'N/A',
+                                            'pg2Year' => $acaInfo?->pg2_passed_year ?: 'N/A',
+                                            'pg2Marks' => $formatScore($acaInfo?->pg2_marks_earned, $acaInfo?->pg2_marks_conducted, $acaInfo?->pg2_percentage, $acaInfo?->pg2_marks_type, $acaInfo?->pg2_marks),
+                                            'pg2Status' => $acaInfo?->pg2_current_status ?: 'N/A',
+                                            'pg2DocType' => $acaInfo?->pg2_doc_type ?: 'N/A',
+                                            'pg2CmmMemoNo' => $acaInfo?->pg2_cmm_memo_no ?: 'N/A',
+                                            'pg2CmmCgpa' => $acaInfo?->pg2_cmm_cgpa ?: 'N/A',
+                                            'pg2CmmYear' => $acaInfo?->pg2_cmm_year ?: 'N/A',
+                                            'pg2PcOdNo' => $acaInfo?->pg2_pc_od_no ?: 'N/A',
+                                            'pg2PcOdYear' => $acaInfo?->pg2_pc_od_year ?: 'N/A',
+                                            'pg2PcOdStatus' => $acaInfo?->pg2_pc_od_status ?: 'N/A',
+                                            'undertaking60' => $acaInfo ? ($acaInfo->undertaking_60_pct ? 'Yes' : 'No') : 'N/A',
                                         ];
 
                                         // 3. Payment / Fee Details
+                                        $payDet = $std->payDetail;
+                                        $recDet = $std->receipt;
+                                        $defCoup = $payDet?->defcoupon ?: ($recDet?->defcoupon ?? '');
+                                        $defCoupAmt = (float) ($payDet?->defcouponamount ?? $recDet?->defcouponamount ?? 0);
+                                        $perCoup = $payDet?->percoupon ?: ($recDet?->percoupon ?? '');
+                                        $perCoupAmt = (float) ($payDet?->percouponamount ?? $recDet?->percouponamount ?? 0);
+                                        $perCoupType = $payDet?->percoupon_type ?: '';
+                                        $cnsId = $payDet?->counseller_id ?: '';
+                                        $totalCoupAmt = (float) ($payDet?->totalcouponamount ?? $recDet?->totalcouponamount ?? 0);
+                                        $couponDisplay = collect([$defCoup ?: null, $perCoup ?: null])->filter()->implode(' + ') ?: 'None';
                                         $paymentData = [
                                             'status' => $hasPaidRecord ? 'Paid & Verified' : 'Fee Due / Unpaid',
-                                            'feePayable' => number_format((float)($std->payDetail?->feepayable ?: 1200), 2),
-                                            'amountPaid' => number_format((float)($std->payDetail?->paidamount ?: ($hasPaidRecord ? 1000 : 0)), 2),
-                                            'txnId' => $std->payDetail?->txncrmid ?: ($std->payDetail?->txnpayuid ?: ($std->receipt?->receiptno ?: 'N/A')),
-                                            'payType' => $std->payDetail?->paytype ?: ($std->receipt?->paytype ?: 'Online (PayU Payment Gateway)'),
-                                            'txnDate' => $std->payDetail?->txndatetime ? \Carbon\Carbon::parse($std->payDetail->txndatetime)->format('d M Y, h:i A') : 'N/A',
-                                            'coupon' => $std->payDetail?->defcoupon ?: 'None',
-                                            'couponAmount' => number_format((float)($std->payDetail?->totalcouponamount ?: 0), 2),
+                                            'feePayable' => number_format((float)($payDet?->feepayable ?: 1200), 2),
+                                            'amountPaid' => number_format((float)($payDet?->paidamount ?: ($payDet?->amountpaid ?: ($recDet?->paidamount ?? 0))), 2),
+                                            'txnId' => $payDet?->txncrmid ?: ($payDet?->txnid ?: ($recDet?->receiptno ?: 'N/A')),
+                                            'payuId' => $payDet?->txnpayuid ?: 'N/A',
+                                            'receiptNo' => $recDet?->receiptno ?: 'N/A',
+                                            'payType' => $payDet?->paytype ?: ($recDet?->paytype ?: ($hasPaidRecord ? 'Online (PayU Payment Gateway)' : 'Online Admission Settlement')),
+                                            'txnDate' => $payDet?->txndatetime ? \Carbon\Carbon::parse($payDet->txndatetime)->format('d M Y, h:i A') : ($recDet?->receiptdatetime ? \Carbon\Carbon::parse($recDet->receiptdatetime)->format('d M Y, h:i A') : 'N/A'),
+                                            'coupon' => $couponDisplay,
+                                            'couponAmount' => number_format($totalCoupAmt, 2),
+                                            'defCoupon' => $defCoup ?: 'None',
+                                            'defCouponAmount' => number_format($defCoupAmt, 2),
+                                            'perCoupon' => $perCoup ?: 'None',
+                                            'perCouponType' => $perCoupType ?: 'N/A',
+                                            'perCouponAmount' => number_format($perCoupAmt, 2),
+                                            'counsellerId' => $cnsId ?: 'N/A',
+                                            'txnStatus' => $payDet?->paymentstatus ?: ($payDet?->txnstatus ?: ($hasPaidRecord ? 'success' : 'pending')),
+                                            'txnRemark' => $payDet?->txnremark ?: ($payDet?->txnerror ?: 'N/A'),
                                         ];
 
-                                        // 4. Documents Uploaded Details
+                                        // 4. Documents Uploaded Details (All document columns + public preview URLs)
                                         $docInfo = $std->uploads;
+                                        $buildDocUrl = function($path) {
+                                            $p = trim((string) ($path ?? ''));
+                                            if ($p === '') return '';
+                                            if (str_starts_with($p, 'http://') || str_starts_with($p, 'https://') || str_starts_with($p, '/')) {
+                                                return $p;
+                                            }
+                                            return asset(ltrim($p, '/'));
+                                        };
+                                        $docFields = [
+                                            ['label' => 'Aadhaar Card', 'nameCol' => 'aadhar_file_name', 'pathCol' => 'aadhar_file_path'],
+                                            ['label' => 'Candidate Photo / Passport', 'nameCol' => 'passport_file_name', 'pathCol' => 'passport_file_path'],
+                                            ['label' => '10th Class Memo', 'nameCol' => 'tenth_file_name', 'pathCol' => 'tenth_file_path'],
+                                            ['label' => '12th / Inter Memo', 'nameCol' => 'inter_file_name', 'pathCol' => 'inter_file_path'],
+                                            ['label' => 'UG / B.Tech Memo', 'nameCol' => 'btech_file_name', 'pathCol' => 'btech_file_path'],
+                                            ['label' => 'M.Tech Memo', 'nameCol' => 'mtech_file_name', 'pathCol' => 'mtech_file_path'],
+                                            ['label' => 'PG Certificate', 'nameCol' => 'pg_file_name', 'pathCol' => 'pg_file_path'],
+                                            ['label' => 'PG 1 CMM', 'nameCol' => 'pg1_cmm_file_name', 'pathCol' => 'pg1_cmm_file_path'],
+                                            ['label' => 'PG 1 PC / OD', 'nameCol' => 'pg1_pc_file_name', 'pathCol' => 'pg1_pc_file_path'],
+                                            ['label' => 'PG 2 CMM', 'nameCol' => 'pg2_cmm_file_name', 'pathCol' => 'pg2_cmm_file_path'],
+                                            ['label' => 'PG 2 PC / OD', 'nameCol' => 'pg2_pc_file_name', 'pathCol' => 'pg2_pc_file_path'],
+                                            ['label' => 'Experience Certificate', 'nameCol' => 'experience_file_name', 'pathCol' => 'experience_file_path'],
+                                            ['label' => 'Transfer Certificate', 'nameCol' => 'transfer_file_name', 'pathCol' => 'transfer_file_path'],
+                                            ['label' => 'Study & Conduct Certificate', 'nameCol' => 'study_conduct_file_name', 'pathCol' => 'study_conduct_file_path'],
+                                        ];
+                                        $docItems = [];
+                                        foreach ($docFields as $df) {
+                                            $fName = $docInfo?->{$df['nameCol']} ?? null;
+                                            $fPath = $docInfo?->{$df['pathCol']} ?? null;
+                                            if (!empty($fName) || !empty($fPath)) {
+                                                $docItems[] = [
+                                                    'label' => $df['label'],
+                                                    'name' => $fName ?: basename((string) $fPath),
+                                                    'url' => $buildDocUrl($fPath),
+                                                ];
+                                            }
+                                        }
                                         $docsData = [
-                                            'isUploaded' => !empty($docInfo),
-                                            'tenthDoc' => $docInfo?->tenth_file_name ?: 'Not Uploaded',
-                                            'interDoc' => $docInfo?->inter_file_name ?: 'Not Uploaded',
-                                            'aadharDoc' => $docInfo?->aadhar_file_name ?: 'Not Uploaded',
-                                            'transferDoc' => $docInfo?->transfer_file_name ?: 'Not Uploaded',
-                                            'conductDoc' => $docInfo?->study_conduct_file_name ?: 'Not Uploaded',
-                                            'ugDoc' => $docInfo?->btech_file_name ?: ($docInfo?->pg_file_name ?: 'Not Uploaded'),
+                                            'isUploaded' => !empty($docInfo) && count($docItems) > 0,
+                                            'items' => $docItems,
                                             'uploadDate' => $docInfo?->log_timestamp ? \Carbon\Carbon::parse($docInfo->log_timestamp)->format('d M Y, h:i A') : 'Pending',
                                         ];
 
@@ -582,14 +824,12 @@
                                         $slotInfo = $std->examSchedule;
                                         $slotData = [
                                             'isDone' => !empty($slotInfo) || $isPhd,
-                                            'isBooked' => !empty($slotInfo) || $isPhd,
+                                            'isBooked' => !empty($slotInfo),
+                                            'isPhd' => $isPhd,
                                             'slotName' => $slotInfo?->exam_slot ?: ($isPhd ? 'Exempted (Ph.D Research Candidate)' : 'Pending Booking'),
-                                            'examDate' => $slotInfo?->examdate ? \Carbon\Carbon::parse($slotInfo->examdate)->format('d/m/Y') : ($isPhd ? 'N/A' : 'Pending'),
-                                            'examStatus' => $slotInfo ? 'Qualified' : ($isPhd ? 'Qualified' : 'Pending'),
-                                            'hallTicket' => $slotInfo ? ('HT-' . $appliDisplay) : ($isPhd ? 'Exempted' : 'Pending Schedule'),
-                                            'score' => $slotInfo ? 'Slot Confirmed' : 'Pending',
-                                            'rank' => $slotInfo ? 'Slot Confirmed' : 'Pending',
-                                            'concession' => 'Applicable per V-SAT Merit',
+                                            'examDate' => $slotInfo?->examdate ? \Carbon\Carbon::parse($slotInfo->examdate)->format('d/m/Y') : ($isPhd ? 'Exempted' : 'Pending'),
+                                            'examStatus' => $slotInfo?->exam_status ?: ($isPhd ? 'Exempted (Ph.D)' : 'Pending'),
+                                            'bookedAt' => $slotInfo?->logdatetime ? \Carbon\Carbon::parse($slotInfo->logdatetime)->format('d M Y, h:i A') : 'N/A',
                                         ];
 
                                         // Detailed student payload for interactive stage modal if clicked
@@ -629,7 +869,7 @@
                                         id="student-row-{{ $appliDisplay }}"
                                         data-search="{{ strtolower($appliDisplay . ' ' . $crmIdDisplay . ' ' . $name . ' ' . $phNoDisplay . ' ' . $mobileDisplay) }}"
                                         data-student="{{ json_encode($studentPayload) }}">
-                                        <td>
+                                        <td class="sticky-appno-col" style="white-space: nowrap;">
                                             <strong style="color: #0f172a; font-family: 'JetBrains Mono', monospace; font-size: 0.88rem;">{{ $appliDisplay }}</strong>
                                         </td>
                                         <td>
@@ -664,15 +904,17 @@
                                             </div>
                                         </td>
                                         <td>
-                                            <div style="text-align: center;">
+                                                                                    <div style="text-align: center;">
                                                 {!! $renderStagePill($st4Pill, $st4Text, $st4Type, $appliDisplay, 'fee', $isTrackingPage) !!}
                                             </div>
                                         </td>
+                                        @if(!\Modules\Auth\Services\RoleService::isPhdIncharge($roleId ?? 0))
                                         <td>
                                             <div style="text-align: center;">
                                                 {!! $renderStagePill($st5Pill, $st5Text, $st5Type, $appliDisplay, 'slot', $isTrackingPage) !!}
                                             </div>
                                         </td>
+                                        @endif
                                         <td>
                                             <div style="text-align: center;">
                                                 @if($appliDisplay !== 'NA')
@@ -686,11 +928,11 @@
                                                     <span class="tracking-pill pill-na">NA</span>
                                                 @endif
                                             </div>
-                                        </td>
+                                                                             </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="9" style="text-align: center; padding: 2.5rem; color: #94a3b8;">
+                                        <td colspan="{{ \Modules\Auth\Services\RoleService::isPhdIncharge($roleId ?? 0) ? 8 : 9 }}" style="text-align: center; padding: 2.5rem; color: #94a3b8;">
                                             No student records found in Register List.
                                         </td>
                                     </tr>
@@ -698,6 +940,62 @@
                             </tbody>
                         </table>
                     </div>
+                    <script>
+                        (function() {
+                            const topScroll = document.getElementById('registerTopScroll');
+                            const topInner = document.getElementById('registerTopScrollInner');
+                            const tableScroll = document.getElementById('registerTableScroll');
+                            const tableEl = document.getElementById('registerListTable');
+
+                            if (topScroll && topInner && tableScroll && tableEl) {
+                                const syncWidth = function() {
+                                    const width = tableEl.scrollWidth;
+                                    topInner.style.width = width + 'px';
+                                    topScroll.style.display = width > tableScroll.clientWidth ? 'block' : 'none';
+                                };
+
+                                let activeDriver = null;
+                                let driverTimer = null;
+                                const lockDriver = function(name) {
+                                    activeDriver = name;
+                                    if (driverTimer) clearTimeout(driverTimer);
+                                    driverTimer = setTimeout(function() { activeDriver = null; }, 180);
+                                };
+
+                                ['pointerdown', 'mousedown', 'touchstart', 'wheel', 'keydown'].forEach(function(evt) {
+                                    topScroll.addEventListener(evt, function() { lockDriver('top'); }, { passive: true });
+                                    tableScroll.addEventListener(evt, function() { lockDriver('table'); }, { passive: true });
+                                });
+
+                                topScroll.onscroll = function() {
+                                    if (activeDriver && activeDriver !== 'top') return;
+                                    lockDriver('top');
+                                    const target = Math.round(topScroll.scrollLeft);
+                                    if (Math.abs(tableScroll.scrollLeft - target) >= 2) {
+                                        tableScroll.scrollLeft = target;
+                                    }
+                                };
+
+                                tableScroll.onscroll = function() {
+                                    if (activeDriver && activeDriver !== 'table') return;
+                                    lockDriver('table');
+                                    const target = Math.round(tableScroll.scrollLeft);
+                                    if (Math.abs(topScroll.scrollLeft - target) >= 2) {
+                                        topScroll.scrollLeft = target;
+                                    }
+                                };
+
+                                syncWidth();
+                                if (typeof ResizeObserver !== 'undefined') {
+                                    const ro = new ResizeObserver(syncWidth);
+                                    ro.observe(tableScroll);
+                                    ro.observe(tableEl);
+                                } else {
+                                    window.addEventListener('resize', syncWidth);
+                                }
+                            }
+                        })();
+                    </script>
                     <script>
                         (function() {
                             const input = document.getElementById('registerListSearchInput');
@@ -740,10 +1038,11 @@
                         window.downloadRegisterListCsv = function() {
                             const table = document.getElementById('registerListTable');
                             if (!table) {
-                                alert('Student register table not found.');
+                                                                alert('Student register table not found.');
                                 return;
                             }
 
+                            const isPhdIncharge = {{ \Modules\Auth\Services\RoleService::isPhdIncharge($roleId ?? 0) ? 'true' : 'false' }};
                             const headers = [
                                 'App No',
                                 'CRM ID',
@@ -752,11 +1051,12 @@
                                 'Academic info',
                                 'Documents',
                                 'Fee',
-                                'Exam Slot',
+                                ...(isPhdIncharge ? [] : ['Exam Slot']),
                                 'Preview'
                             ];
 
                             const rows = Array.from(table.querySelectorAll('tbody tr.register-track-row'));
+
                             const visibleRows = rows.filter(r => r.style.display !== 'none');
                             const targetRows = visibleRows.length > 0 ? visibleRows : rows;
 
@@ -772,7 +1072,8 @@
                             // Data rows
                             targetRows.forEach(row => {
                                 const cells = row.querySelectorAll('td');
-                                if (cells.length < 9) return;
+                                const minCols = isPhdIncharge ? 8 : 9;
+                                if (cells.length < minCols) return;
 
                                 const appliNo = (cells[0].querySelector('strong')?.textContent || cells[0].textContent || '').trim();
                                 const crmId = (cells[1].textContent || '').trim();
@@ -781,8 +1082,8 @@
                                 const academic = (cells[4].textContent || '').trim();
                                 const docs = (cells[5].textContent || '').trim();
                                 const fee = (cells[6].textContent || '').trim();
-                                const slot = (cells[7].textContent || '').trim();
-                                const preview = (cells[8].textContent || '').trim().replace(/\s+/g, ' ');
+                                const slot = isPhdIncharge ? '' : (cells[7].textContent || '').trim();
+                                const preview = (cells[isPhdIncharge ? 7 : 8].textContent || '').trim().replace(/\s+/g, ' ');
 
                                 const rowData = [
                                     '"' + appliNo.replace(/"/g, '""') + '"',
@@ -792,7 +1093,7 @@
                                     '"' + academic.replace(/"/g, '""') + '"',
                                     '"' + docs.replace(/"/g, '""') + '"',
                                     '"' + fee.replace(/"/g, '""') + '"',
-                                    '"' + slot.replace(/"/g, '""') + '"',
+                                    ...(isPhdIncharge ? [] : ['"' + slot.replace(/"/g, '""') + '"']),
                                     '"' + preview.replace(/"/g, '""') + '"'
                                 ];
 
@@ -863,6 +1164,14 @@
                                     if (def === undefined) def = 'N/A';
                                     return (val !== undefined && val !== null && String(val).trim() !== '') ? val : def;
                                 };
+                                const escHtml = function(str) {
+                                    return String(str ?? '')
+                                        .replace(/&/g, '&amp;')
+                                        .replace(/</g, '&lt;')
+                                        .replace(/>/g, '&gt;')
+                                        .replace(/"/g, '&quot;')
+                                        .replace(/'/g, '&#39;');
+                                };
 
                                 if (stage === 'registration') {
                                     if (iconEl) iconEl.textContent = '📝';
@@ -915,7 +1224,7 @@
                                     if (titleEl) titleEl.textContent = 'Payment Details';
                                     if (footerNoteEl) footerNoteEl.textContent = 'Fee payment and transaction verification particulars.';
                                     const pay = student.payment || {};
-                                    const isPaid = (pay.status || '').toLowerCase().includes('paid');
+                                    const isPaid = !String(pay.status || '').toLowerCase().includes('unpaid') && /\bpaid\b/i.test(String(pay.status || ''));
                                     const statusBadge = isPaid 
                                         ? `<span class="badge-paid">✓ ${safe(pay.status, 'Paid & Verified')}</span>` 
                                         : `<span class="badge-fee-due">✕ ${safe(pay.status, 'Fee Due / Unpaid')}</span>`;
@@ -928,6 +1237,10 @@
                                                     <span class="card-val font-mono" style="color: #1e40af; font-weight: 700;">${safe(student.appliNo)}</span>
                                                 </div>
                                                 <div class="stage-info-card">
+                                                    <span class="card-lbl">CRM ID</span>
+                                                    <span class="card-val font-mono" style="color: #4338ca; font-weight: 700;">${safe(student.crmid)}</span>
+                                                </div>
+                                                <div class="stage-info-card">
                                                     <span class="card-lbl">Student Full Name</span>
                                                     <span class="card-val" style="font-weight: 700;">${safe(student.name)}</span>
                                                 </div>
@@ -936,7 +1249,7 @@
                                                     <span class="card-val">${statusBadge}</span>
                                                 </div>
                                                 <div class="stage-info-card">
-                                                    <span class="card-lbl">Fee Payable</span>
+                                                    <span class="card-lbl">Base Fee Payable</span>
                                                     <span class="card-val font-mono" style="font-weight: 700; color: #0f172a;">₹ ${safe(pay.feePayable, '1,200.00')}</span>
                                                 </div>
                                                 <div class="stage-info-card">
@@ -944,8 +1257,24 @@
                                                     <span class="card-val font-mono" style="font-weight: 700; color: ${isPaid ? '#15803d' : '#b91c1c'};">₹ ${safe(pay.amountPaid, '0.00')}</span>
                                                 </div>
                                                 <div class="stage-info-card">
+                                                    <span class="card-lbl">Default Coupon</span>
+                                                    <span class="card-val font-mono" style="color: #059669; font-weight: 700;">${safe(pay.defCoupon, 'None')} (-₹ ${safe(pay.defCouponAmount, '0.00')})</span>
+                                                </div>
+                                                <div class="stage-info-card">
+                                                    <span class="card-lbl">Personal / Counseller Coupon</span>
+                                                    <span class="card-val font-mono" style="color: #4338ca; font-weight: 700;">${safe(pay.perCoupon, 'None')} (-₹ ${safe(pay.perCouponAmount, '0.00')})${pay.counsellerId && pay.counsellerId !== 'N/A' ? ` • ID: ${safe(pay.counsellerId)}` : ''}</span>
+                                                </div>
+                                                <div class="stage-info-card">
+                                                    <span class="card-lbl">Total Coupon Deduction</span>
+                                                    <span class="card-val font-mono" style="color: #059669; font-weight: 700;">₹ ${safe(pay.couponAmount, '0.00')}</span>
+                                                </div>
+                                                <div class="stage-info-card">
                                                     <span class="card-lbl">Transaction Reference</span>
                                                     <span class="card-val font-mono" style="color: #4338ca;">${safe(pay.txnId)}</span>
+                                                </div>
+                                                <div class="stage-info-card">
+                                                    <span class="card-lbl">PayU Reference / Receipt No</span>
+                                                    <span class="card-val font-mono">${safe(pay.payuId)} / ${safe(pay.receiptNo)}</span>
                                                 </div>
                                                 <div class="stage-info-card">
                                                     <span class="card-lbl">Payment Method</span>
@@ -956,16 +1285,16 @@
                                                     <span class="card-val">${safe(pay.txnDate)}</span>
                                                 </div>
                                                 <div class="stage-info-card">
-                                                    <span class="card-lbl">Applied Coupon</span>
-                                                    <span class="card-val font-mono" style="color: #059669; font-weight: 700;">${safe(pay.coupon, 'None')} (₹ ${safe(pay.couponAmount, '0.00')})</span>
+                                                    <span class="card-lbl">Gateway Status / Remark</span>
+                                                    <span class="card-val">${safe(pay.txnStatus)} ${pay.txnRemark && pay.txnRemark !== 'N/A' ? `(${safe(pay.txnRemark)})` : ''}</span>
                                                 </div>
                                             </div>
                                         `;
                                     }
                                 } else if (stage === 'personal') {
                                     if (iconEl) iconEl.textContent = '👤';
-                                    if (titleEl) titleEl.textContent = 'Personal Details';
-                                    if (footerNoteEl) footerNoteEl.textContent = 'Candidate family, identity, and residential particulars.';
+                                    if (titleEl) titleEl.textContent = 'Personal & Registration Details';
+                                    if (footerNoteEl) footerNoteEl.textContent = 'Complete candidate registration, family, identity, and residential particulars.';
                                     const per = student.personal || {};
 
                                     if (body) {
@@ -976,8 +1305,32 @@
                                                     <span class="card-val font-mono" style="color: #1e40af; font-weight: 700;">${safe(student.appliNo)}</span>
                                                 </div>
                                                 <div class="stage-info-card">
+                                                    <span class="card-lbl">CRM ID</span>
+                                                    <span class="card-val font-mono" style="color: #4338ca; font-weight: 700;">${safe(student.crmid)}</span>
+                                                </div>
+                                                <div class="stage-info-card">
                                                     <span class="card-lbl">Student Full Name</span>
                                                     <span class="card-val" style="font-weight: 700;">${safe(student.name)}</span>
+                                                </div>
+                                                <div class="stage-info-card">
+                                                    <span class="card-lbl">Mobile Number</span>
+                                                    <span class="card-val font-mono">+91 ${safe(student.phone)}</span>
+                                                </div>
+                                                <div class="stage-info-card">
+                                                    <span class="card-lbl">Email ID</span>
+                                                    <span class="card-val">${safe(student.email)}</span>
+                                                </div>
+                                                <div class="stage-info-card">
+                                                    <span class="card-lbl">Campus</span>
+                                                    <span class="card-val">${safe(student.campus)}</span>
+                                                </div>
+                                                <div class="stage-info-card">
+                                                    <span class="card-lbl">Program & Branch</span>
+                                                    <span class="card-val">${safe(student.programLevel)} • ${safe(student.program)} (${safe(student.branch)})</span>
+                                                </div>
+                                                <div class="stage-info-card">
+                                                    <span class="card-lbl">Registration Date</span>
+                                                    <span class="card-val">${safe(student.regDate)}</span>
                                                 </div>
                                                 <div class="stage-info-card">
                                                     <span class="card-lbl">Father / Guardian Name</span>
@@ -1000,28 +1353,36 @@
                                                     <span class="card-val">${safe(per.caste)}</span>
                                                 </div>
                                                 <div class="stage-info-card">
-                                                    <span class="card-lbl">Village / Street</span>
-                                                    <span class="card-val">${safe(per.village)}</span>
+                                                    <span class="card-lbl">Country</span>
+                                                    <span class="card-val">${safe(per.country, safe(student.country))}</span>
                                                 </div>
                                                 <div class="stage-info-card">
-                                                    <span class="card-lbl">City / Mandal</span>
-                                                    <span class="card-val">${safe(per.city)}</span>
+                                                    <span class="card-lbl">State</span>
+                                                    <span class="card-val">${safe(per.state, safe(student.state))}</span>
                                                 </div>
                                                 <div class="stage-info-card">
                                                     <span class="card-lbl">District</span>
                                                     <span class="card-val">${safe(per.district)}</span>
                                                 </div>
                                                 <div class="stage-info-card">
-                                                    <span class="card-lbl">State</span>
-                                                    <span class="card-val">${safe(per.state)}</span>
+                                                    <span class="card-lbl">City / Mandal</span>
+                                                    <span class="card-val">${safe(per.city)}</span>
+                                                </div>
+                                                <div class="stage-info-card">
+                                                    <span class="card-lbl">Village / Street</span>
+                                                    <span class="card-val">${safe(per.village)}</span>
                                                 </div>
                                                 <div class="stage-info-card">
                                                     <span class="card-lbl">PIN Code</span>
                                                     <span class="card-val font-mono">${safe(per.pincode)}</span>
                                                 </div>
+                                                <div class="stage-info-card">
+                                                    <span class="card-lbl">Terms Accepted</span>
+                                                    <span class="card-val">${safe(per.termsAccepted)}</span>
+                                                </div>
                                                 <div class="stage-info-card" style="grid-column: 1 / -1;">
-                                                    <span class="card-lbl">Referred By / Portal Channel</span>
-                                                    <span class="card-val">${safe(per.referredBy)}</span>
+                                                    <span class="card-lbl">Referred By / Employee Code</span>
+                                                    <span class="card-val">${safe(per.referredBy)}${per.referredEmpCode && per.referredEmpCode !== 'N/A' ? ` (${safe(per.referredEmpCode)})` : ''}</span>
                                                 </div>
                                             </div>
                                         `;
@@ -1080,12 +1441,24 @@
                                                                 <span class="card-val">${safe(aca.tenthCity)}</span>
                                                             </div>
                                                             <div class="stage-info-card">
+                                                                <span class="card-lbl">District / State</span>
+                                                                <span class="card-val">${safe(aca.tenthDistrict)} / ${safe(aca.tenthState)}</span>
+                                                            </div>
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">Roll / Hall Ticket No</span>
+                                                                <span class="card-val font-mono">${safe(aca.tenthRoll)}</span>
+                                                            </div>
+                                                            <div class="stage-info-card">
                                                                 <span class="card-lbl">Passing Year</span>
                                                                 <span class="card-val font-mono">${safe(aca.tenthYear)}</span>
                                                             </div>
                                                             <div class="stage-info-card">
                                                                 <span class="card-lbl">Score / CGPA</span>
                                                                 ${tenthScoreVal}
+                                                            </div>
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">Result Status</span>
+                                                                <span class="card-val">${safe(aca.tenthStatus)}</span>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -1107,12 +1480,20 @@
                                                                 <span class="card-val" style="font-weight: 700;">${safe(aca.interCollege)}</span>
                                                             </div>
                                                             <div class="stage-info-card">
-                                                                <span class="card-lbl">Study Board</span>
-                                                                <span class="card-val">${safe(aca.interBoard)}</span>
+                                                                <span class="card-lbl">Study Board / Group</span>
+                                                                <span class="card-val">${safe(aca.interBoard)}${aca.interGroup && aca.interGroup !== 'N/A' ? ` • ${safe(aca.interGroup)}` : ''}</span>
                                                             </div>
                                                             <div class="stage-info-card">
-                                                                <span class="card-lbl">College City</span>
-                                                                <span class="card-val">${safe(aca.interCity)}</span>
+                                                                <span class="card-lbl">College City / Location</span>
+                                                                <span class="card-val">${safe(aca.interCity)}${aca.interLocation && aca.interLocation !== 'N/A' ? ` (${safe(aca.interLocation)})` : ''}</span>
+                                                            </div>
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">District / State</span>
+                                                                <span class="card-val">${safe(aca.interDistrict)} / ${safe(aca.interState)}</span>
+                                                            </div>
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">Roll / Hall Ticket No</span>
+                                                                <span class="card-val font-mono">${safe(aca.interRoll)}</span>
                                                             </div>
                                                             <div class="stage-info-card">
                                                                 <span class="card-lbl">Passing Year</span>
@@ -1131,7 +1512,7 @@
                                                 </div>
 
                                                 ${aca.ugCollege && aca.ugCollege !== 'N/A' ? `
-                                                <!-- Undergraduate Degree Section (for PG Candidates) -->
+                                                <!-- Undergraduate Degree Section (for PG & PhD Candidates) -->
                                                 <div class="academic-card-block">
                                                     <div class="academic-card-header">
                                                         <span style="display: flex; align-items: center; gap: 8px;">
@@ -1151,6 +1532,14 @@
                                                                 <span class="card-val">${safe(aca.ugUniversity)}</span>
                                                             </div>
                                                             <div class="stage-info-card">
+                                                                <span class="card-lbl">City / District / State</span>
+                                                                <span class="card-val">${safe(aca.ugCity)} • ${safe(aca.ugDistrict)} • ${safe(aca.ugState)}</span>
+                                                            </div>
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">Roll / Reg Number</span>
+                                                                <span class="card-val font-mono">${safe(aca.ugRoll)}</span>
+                                                            </div>
+                                                            <div class="stage-info-card">
                                                                 <span class="card-lbl">Passing Year</span>
                                                                 <span class="card-val font-mono">${safe(aca.ugYear)}</span>
                                                             </div>
@@ -1158,8 +1547,123 @@
                                                                 <span class="card-lbl">Score / CGPA</span>
                                                                 <span class="card-val font-mono" style="color: #15803d; font-weight: 700;">${safe(aca.ugMarks)}</span>
                                                             </div>
+                                                            ${aca.ugStatus && aca.ugStatus !== 'N/A' ? `
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">Result Status</span>
+                                                                <span class="card-val">${safe(aca.ugStatus)}</span>
+                                                            </div>
+                                                            ` : ''}
                                                         </div>
                                                     </div>
+                                                </div>
+                                                ` : ''}
+
+                                                ${aca.pgCollege && aca.pgCollege !== 'N/A' ? `
+                                                <!-- Postgraduate (PG 1) Degree Section (for PhD Candidates) -->
+                                                <div class="academic-card-block" style="margin-top: 1rem;">
+                                                    <div class="academic-card-header">
+                                                        <span style="display: flex; align-items: center; gap: 8px;">
+                                                            <span>🏛️</span>
+                                                            <span>Postgraduate (PG / Master's 1) Degree Particulars</span>
+                                                        </span>
+                                                        <span class="badge-paid">${safe(aca.pgMarks)}</span>
+                                                    </div>
+                                                    <div style="padding: 1rem 1.15rem;">
+                                                        <div class="stage-info-grid">
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">PG College Name</span>
+                                                                <span class="card-val" style="font-weight: 700;">${safe(aca.pgCollege)}</span>
+                                                            </div>
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">University / Board</span>
+                                                                <span class="card-val">${safe(aca.pgUniversity)}</span>
+                                                            </div>
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">City / District / State</span>
+                                                                <span class="card-val">${safe(aca.pgCity)} • ${safe(aca.pgDistrict)} • ${safe(aca.pgState)}</span>
+                                                            </div>
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">Study Type / Passing Year</span>
+                                                                <span class="card-val font-mono">${safe(aca.pgStudyType)} • ${safe(aca.pgYear)}</span>
+                                                            </div>
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">Score / CGPA</span>
+                                                                <span class="card-val font-mono" style="color: #15803d; font-weight: 700;">${safe(aca.pgMarks)}</span>
+                                                            </div>
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">Roll / Reg Number</span>
+                                                                <span class="card-val font-mono">${safe(aca.pgRoll)}</span>
+                                                            </div>
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">Result Status</span>
+                                                                <span class="card-val">${safe(aca.pgStatus)}</span>
+                                                            </div>
+                                                            ${aca.pg1DocType && aca.pg1DocType !== 'N/A' ? `
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">Doc Type / CMM (No • CGPA • Year)</span>
+                                                                <span class="card-val font-mono">${safe(aca.pg1DocType)} | ${safe(aca.pg1CmmMemoNo)} • ${safe(aca.pg1CmmCgpa)} • ${safe(aca.pg1CmmYear)}</span>
+                                                            </div>
+                                                            ` : ''}
+                                                            ${aca.pg1PcOdNo && aca.pg1PcOdNo !== 'N/A' ? `
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">PC / OD (No • Year • Status)</span>
+                                                                <span class="card-val font-mono">${safe(aca.pg1PcOdNo)} • ${safe(aca.pg1PcOdYear)} • ${safe(aca.pg1PcOdStatus)}</span>
+                                                            </div>
+                                                            ` : ''}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                ` : ''}
+
+                                                ${aca.pg2College && aca.pg2College !== 'N/A' ? `
+                                                <!-- Postgraduate (PG 2) Degree Section -->
+                                                <div class="academic-card-block" style="margin-top: 1rem;">
+                                                    <div class="academic-card-header">
+                                                        <span style="display: flex; align-items: center; gap: 8px;">
+                                                            <span>🏛️</span>
+                                                            <span>Additional Postgraduate (PG 2) Particulars</span>
+                                                        </span>
+                                                        <span class="badge-paid">${safe(aca.pg2Marks)}</span>
+                                                    </div>
+                                                    <div style="padding: 1rem 1.15rem;">
+                                                        <div class="stage-info-grid">
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">PG 2 College Name</span>
+                                                                <span class="card-val" style="font-weight: 700;">${safe(aca.pg2College)}</span>
+                                                            </div>
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">University / Board</span>
+                                                                <span class="card-val">${safe(aca.pg2University)}</span>
+                                                            </div>
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">City / District / State</span>
+                                                                <span class="card-val">${safe(aca.pg2City)} • ${safe(aca.pg2District)} • ${safe(aca.pg2State)}</span>
+                                                            </div>
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">Study Type / Passing Year</span>
+                                                                <span class="card-val font-mono">${safe(aca.pg2StudyType)} • ${safe(aca.pg2Year)}</span>
+                                                            </div>
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">Score / CGPA</span>
+                                                                <span class="card-val font-mono" style="color: #15803d; font-weight: 700;">${safe(aca.pg2Marks)}</span>
+                                                            </div>
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">Roll / Reg Number</span>
+                                                                <span class="card-val font-mono">${safe(aca.pg2Roll)}</span>
+                                                            </div>
+                                                            <div class="stage-info-card">
+                                                                <span class="card-lbl">Result Status</span>
+                                                                <span class="card-val">${safe(aca.pg2Status)}</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                ` : ''}
+
+                                                ${aca.undertaking60 && aca.undertaking60 !== 'N/A' ? `
+                                                <div class="stage-info-card">
+                                                    <span class="card-lbl">60% Minimum Marks Undertaking Accepted</span>
+                                                    <span class="card-val font-mono">${safe(aca.undertaking60)}</span>
                                                 </div>
                                                 ` : ''}
                                             </div>
@@ -1167,10 +1671,38 @@
                                     }
                                 } else if (stage === 'application' || stage === 'docs') {
                                     if (iconEl) iconEl.textContent = '📁';
-                                    if (titleEl) titleEl.textContent = 'Uploaded Documents & Certificates';
-                                    if (footerNoteEl) footerNoteEl.textContent = 'Candidate verified certificate and document uploads.';
+                                    if (titleEl) titleEl.textContent = 'Uploaded Documents & Live Preview';
+                                    if (footerNoteEl) footerNoteEl.textContent = 'Click Preview on any uploaded certificate or photo to inspect it inline.';
                                     const doc = student.docs || student.application || {};
-                                    const isUploaded = doc.isUploaded === true;
+                                    const items = Array.isArray(doc.items) ? doc.items : [];
+                                    const isUploaded = doc.isUploaded === true && items.length > 0;
+
+                                    const docCardsHtml = isUploaded
+                                        ? items.map((item) => `
+                                            <div class="stage-info-card" style="display:flex; flex-direction:column; gap:6px;">
+                                                <span class="card-lbl">${escHtml(item.label)}</span>
+                                                <span class="card-val" style="font-size:0.8rem; word-break:break-word;">
+                                                    <span class="badge-paid">✓ ${escHtml(item.name)}</span>
+                                                </span>
+                                                ${item.url ? `
+                                                    <div style="display:flex; gap:6px; margin-top:4px; flex-wrap:wrap;">
+                                                        <button type="button"
+                                                                data-url="${escHtml(item.url)}"
+                                                                data-label="${escHtml(item.label)}"
+                                                                data-name="${escHtml(item.name)}"
+                                                                onclick="previewCrmDocument(this.dataset.url, this.dataset.label, this.dataset.name)"
+                                                                style="padding: 4px 10px; font-size: 0.74rem; font-weight: 700; background: #1e40af; color: #ffffff; border: none; border-radius: 6px; cursor: pointer;">
+                                                            👁️ Preview
+                                                        </button>
+                                                        <a href="${escHtml(item.url)}" target="_blank" rel="noopener noreferrer"
+                                                           style="padding: 4px 10px; font-size: 0.74rem; font-weight: 700; background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 6px; text-decoration: none;">
+                                                            ↗ Open
+                                                        </a>
+                                                    </div>
+                                                ` : '<span style="font-size:0.74rem; color:#94a3b8;">File path missing</span>'}
+                                            </div>
+                                        `).join('')
+                                        : `<div class="stage-info-card" style="grid-column: 1 / -1;"><span class="card-val" style="color: #94a3b8;">No documents uploaded by this candidate yet.</span></div>`;
 
                                     if (body) {
                                         body.innerHTML = `
@@ -1184,26 +1716,10 @@
                                                     <span class="card-val" style="font-weight: 700;">${safe(student.name)}</span>
                                                 </div>
                                                 <div class="stage-info-card">
-                                                    <span class="card-lbl">10th Class Memo</span>
-                                                    <span class="card-val">${doc.tenthDoc && doc.tenthDoc !== 'Not Uploaded' ? '<span class="badge-paid">✓ ' + safe(doc.tenthDoc) + '</span>' : '<span style="color: #94a3b8;">Not Uploaded</span>'}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">12th / Inter Memo</span>
-                                                    <span class="card-val">${doc.interDoc && doc.interDoc !== 'Not Uploaded' ? '<span class="badge-paid">✓ ' + safe(doc.interDoc) + '</span>' : '<span style="color: #94a3b8;">Not Uploaded</span>'}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Aadhar Card</span>
-                                                    <span class="card-val">${doc.aadharDoc && doc.aadharDoc !== 'Not Uploaded' ? '<span class="badge-paid">✓ ' + safe(doc.aadharDoc) + '</span>' : '<span style="color: #94a3b8;">Not Uploaded</span>'}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Transfer Certificate</span>
-                                                    <span class="card-val">${doc.transferDoc && doc.transferDoc !== 'Not Uploaded' ? '<span class="badge-paid">✓ ' + safe(doc.transferDoc) + '</span>' : '<span style="color: #94a3b8;">Not Uploaded</span>'}</span>
-                                                </div>
-                                                <div class="stage-info-card">
                                                     <span class="card-lbl">Upload Status</span>
                                                     <span class="card-val">
                                                         ${isUploaded 
-                                                            ? '<span class="badge-paid">✓ Uploaded & Completed</span>' 
+                                                            ? `<span class="badge-paid">✓ ${items.length} Document(s) Uploaded</span>` 
                                                             : '<span class="badge-fee-due">⏳ Documents Pending</span>'}
                                                     </span>
                                                 </div>
@@ -1211,6 +1727,17 @@
                                                     <span class="card-lbl">Upload Date & Time</span>
                                                     <span class="card-val">${safe(doc.uploadDate, 'Pending')}</span>
                                                 </div>
+                                                ${docCardsHtml}
+                                            </div>
+                                            <div id="crmDocPreviewPane" style="display:none; margin-top: 1rem; border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc; overflow: hidden;">
+                                                <div style="display:flex; align-items:center; justify-content:space-between; padding: 0.65rem 1rem; background: #e2e8f0; border-bottom: 1px solid #cbd5e1;">
+                                                    <strong id="crmDocPreviewTitle" style="font-size: 0.85rem; color: #0f172a;">Document Preview</strong>
+                                                    <div style="display:flex; gap:8px; align-items:center;">
+                                                        <a id="crmDocPreviewOpenLink" href="#" target="_blank" rel="noopener noreferrer" style="font-size: 0.78rem; font-weight: 700; color: #1e40af; text-decoration: none;">↗ Open Full</a>
+                                                        <button type="button" onclick="document.getElementById('crmDocPreviewPane').style.display='none'" style="background: #ffffff; border: 1px solid #94a3b8; border-radius: 6px; padding: 2px 8px; font-size: 0.75rem; font-weight: 700; cursor: pointer;">✕ Close</button>
+                                                    </div>
+                                                </div>
+                                                <div id="crmDocPreviewContent" style="padding: 1rem; text-align: center; background: #ffffff;"></div>
                                             </div>
                                         `;
                                     }
@@ -1246,12 +1773,16 @@
                                                     <span class="card-val font-mono">${safe(slot.examDate, 'Pending')}</span>
                                                 </div>
                                                 <div class="stage-info-card">
-                                                    <span class="card-lbl">Booking Status</span>
+                                                    <span class="card-lbl">Exam / Booking Status</span>
                                                     <span class="card-val">
                                                         ${isDone 
-                                                            ? '<span class="badge-paid">✓ Booked / Confirmed</span>' 
+                                                            ? `<span class="badge-paid">✓ ${safe(slot.examStatus, 'Booked / Confirmed')}</span>` 
                                                             : '<span class="badge-fee-due">⏳ Slot Pending</span>'}
                                                     </span>
+                                                </div>
+                                                <div class="stage-info-card">
+                                                    <span class="card-lbl">Slot Booked At</span>
+                                                    <span class="card-val">${safe(slot.bookedAt)}</span>
                                                 </div>
                                             </div>
                                         `;
@@ -1586,65 +2117,16 @@
             @elseif(($activeTab ?? '') === 'couponinfo')
                 <!-- TAB: COUPON INFO (PAYMENT & COUPON TRACKING) -->
 
-                <!-- 1. EARLY BIRD COUPON TIERS STATUS STRIP (finance.couponinfo) -->
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
-                    @php
-                        $tiers = [
-                            ['code' => '27EARLYB100', 'name' => 'Tier 1 (First 100 Members)', 'range' => '0 - 100', 'total' => 100, 'discount' => 5000],
-                            ['code' => '27EARLYB200', 'name' => 'Tier 2 (Next 200 Members)', 'range' => '100 - 300', 'total' => 200, 'discount' => 3000],
-                            ['code' => '27EARLYB500', 'name' => 'Tier 3 (Next 500 Members)', 'range' => '300 - 800', 'total' => 500, 'discount' => 2000],
-                            ['code' => '27EARLYB50',  'name' => 'Tier 4 (Reserve 50 Members)', 'range' => '800 - 850', 'total' => 50, 'discount' => 1000],
-                        ];
-                    @endphp
-
-                    @foreach($tiers as $t)
-                        @php
-                            $batchObj = $couponBatches->firstWhere('couponsno', $t['code']);
-                            $curr = $batchObj ? $batchObj->coupcurrcount : 0;
-                            $tot = $batchObj ? $batchObj->coupcount : $t['total'];
-                            $isComplete = ($curr >= $tot);
-                            $isActive = !$isComplete && ($loop->first || ($tiers[$loop->index - 1] ?? null) && ($couponBatches->firstWhere('couponsno', $tiers[$loop->index - 1]['code'])->coupcurrcount ?? 0) >= ($couponBatches->firstWhere('couponsno', $tiers[$loop->index - 1]['code'])->coupcount ?? 1));
-                        @endphp
-                        <div style="background: #ffffff; border: 1.5px solid {{ $isActive ? '#10b981' : ($isComplete ? '#cbd5e1' : '#e2e8f0') }}; border-radius: 12px; padding: 1rem; position: relative; box-shadow: {{ $isActive ? '0 4px 12px rgba(16, 185, 129, 0.15)' : 'none' }};">
-                            @if($isActive)
-                                <span style="position: absolute; top: 8px; right: 8px; background: #10b981; color: #fff; font-size: 0.68rem; font-weight: 700; padding: 2px 6px; border-radius: 4px;">● ACTIVE</span>
-                            @elseif($isComplete)
-                                <span style="position: absolute; top: 8px; right: 8px; background: #94a3b8; color: #fff; font-size: 0.68rem; font-weight: 700; padding: 2px 6px; border-radius: 4px;">COMPLETED</span>
-                            @else
-                                <span style="position: absolute; top: 8px; right: 8px; background: #e2e8f0; color: #64748b; font-size: 0.68rem; font-weight: 700; padding: 2px 6px; border-radius: 4px;">UPCOMING</span>
-                            @endif
-
-                            <div style="font-size: 0.75rem; color: #64748b; font-weight: 700; text-transform: uppercase;">{{ $t['name'] }}</div>
-                            <div style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin: 4px 0; font-family: 'JetBrains Mono', monospace;">{{ $t['code'] }}</div>
-                            <div style="font-size: 0.8rem; color: #059669; font-weight: 700; margin-bottom: 6px;">- ₹ {{ number_format($t['discount']) }} Concession</div>
-                            
-                            <!-- Progress Bar -->
-                            <div style="height: 6px; background: #f1f5f9; border-radius: 999px; overflow: hidden; margin-top: 6px;">
-                                <div style="height: 100%; width: {{ $tot > 0 ? min(100, round(($curr / $tot) * 100)) : 0 }}%; background: {{ $isComplete ? '#94a3b8' : '#10b981' }};"></div>
-                            </div>
-                            <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: #64748b; margin-top: 4px;">
-                                <span>Claimed: <strong>{{ $curr }}</strong> / {{ $tot }}</span>
-                                <span>Members: {{ $t['range'] }}</span>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-
                 <!-- 2. COUPON MANAGEMENT & APPLICANTS LEDGER -->
                 <div class="content-card">
                     <div class="card-header-bar" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
                         <div>
                             <div class="card-title" style="display: flex; align-items: center; gap: 7px;">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--theme-accent, #2563eb);"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="13" y1="5" x2="13" y2="19" stroke-dasharray="2"/></svg>
-                                <span>Coupon Management &amp; Fee Concessions Ledger (finance.couponinfo)</span>
+                                <span>Student Personal Coupon Generation</span>
                             </div>
-                            <div class="card-subtitle">Manage Default Early Bird Tiers (up to 800 members) and Personal Coupons (Derived from 8 Digits of Application No + P1 Suffix, e.g. 27000005P1)</div>
+                            <div class="card-subtitle">Manage candidate personal fee concessions (stored in finance.couponinfo_personal)</div>
                         </div>
-                        <button type="button" class="btn-action-sm btn-verify" onclick="openPersonalCouponModal()" style="height: 40px; padding: 0 1.25rem; font-size: 0.85rem; font-weight: 700; color: #ffffff; border: none; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="13" y1="5" x2="13" y2="19" stroke-dasharray="2"/></svg>
-                            <span>Generate Personal Coupon (e.g. 27000005P1)</span>
-                        </button>
                     </div>
                     <!-- Search Toolbar with Live Search -->
                     <div style="padding: 1.25rem 1.5rem; background: #ffffff; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
@@ -1658,10 +2140,18 @@
                             </button>
                         </div>
 
+                        @php
+                            $activeDefObj = $activeDefaultCoupon ?? \App\Services\CouponService::getActiveDefaultCoupon();
+                            $activeDefCode = $activeDefObj?->couponsno ?? 'None';
+                            $activeDefDisc = $activeDefObj ? (float) $activeDefObj->discountamount : 0.00;
+                            $maxPerRemaining = max(0, 1200 - $activeDefDisc);
+                        @endphp
                         <div class="tracking-legend">
                             <span class="legend-item"><span class="legend-dot dot-done"></span> Paid &amp; Verified</span>
-                            <span class="legend-item" style="color: #059669; font-weight: 700;">Default Coupon: 27EARLYB100 (-₹ 500)</span>
-                            <span class="legend-item" style="color: #6366f1; font-weight: 700;">Personal: 261106333P1 (-₹ 500)</span>
+                            <span class="legend-item" style="color: #059669; font-weight: 700;">
+                                Default Coupon: {{ $activeDefCode }}@if($activeDefDisc > 0) (-₹ {{ number_format($activeDefDisc, 0) }})@endif
+                            </span>
+                            <span class="legend-item" style="color: #6366f1; font-weight: 700;">Personal / Counseller Coupon</span>
                         </div>
                     </div>
 
@@ -1681,13 +2171,22 @@
                             <tbody>
                                 @forelse($allStudents as $idx => $std)
                                     @php
+                                        // Exclude PhD / Doctoral students safeguard
+                                        $progLvl = strtoupper(trim((string)($std->programlevel ?? '')));
+                                        $stdCrmIdCheck = strtoupper(trim((string)($std->crmid ?? '')));
+                                        $pNameCheck = strtoupper(trim((string)($std->program?->program_name ?? '')));
+                                        $pShortCheck = strtoupper(trim((string)($std->program?->program_short_name ?? '')));
+                                        if (str_contains($progLvl, 'PHD') || str_contains($progLvl, 'DOCTOR') || str_starts_with($stdCrmIdCheck, 'PHD') || str_contains($pNameCheck, 'PHD') || str_contains($pShortCheck, 'PHD') || str_contains($pNameCheck, 'DOCTOR')) {
+                                            continue;
+                                        }
+
                                         $appliNo = $std->application_no ?? $std->applinano ?? ('20' . str_pad($idx + 10001, 8, '0', STR_PAD_LEFT));
                                         $expectedPersonalCode = \App\Services\CouponService::formatPersonalCouponCode($appliNo);
                                         $last7 = strlen($appliNo) >= 7 ? substr($appliNo, -7) : $appliNo;
                                         $last8 = strlen($appliNo) >= 8 ? substr($appliNo, -8) : $appliNo;
-                                        $candidateName = $std->student_name ?? $std->name ?? 'Candidate';
-                                        $phone = $std->mobile ?? $std->phoneno ?? '';
-                                        $email = $std->personal_email ?? $std->emailid ?? ($phone ? $phone . '@student.vignan.ac.in' : 'student@vignan.ac.in');
+                                        $candidateName = $std->personalInfo?->name ?? $std->student_name ?? $std->name ?? 'Candidate';
+                                        $phone = $std->personalInfo?->phoneno ?? $std->mobile ?? $std->phoneno ?? '';
+                                        $email = $std->personalInfo?->emailid ?? $std->personal_email ?? $std->emailid ?? ($phone ? $phone . '@student.vignan.ac.in' : 'student@vignan.ac.in');
                                         $programName = $std->program?->program_short_name ?? $std->program?->program_name ?? $std->programlevel ?? $std->branch?->branch_short_name ?? 'B.Tech';
                                         $stdCrmId = $std->crmid ?: \App\Services\CrmIdService::getOrGenerateByAppli($appliNo);
                                         $regulation = $std->regulation ?? 'R25';
@@ -1696,23 +2195,50 @@
 
                                         // Lookup real payment details or calculate
                                         $payRecord = $payDetails->get($appliNo);
-                                        $persCouponObj = $personalCoupons->get($appliNo)
+                                        $receiptRecord = isset($receiptDetails) ? $receiptDetails->get($appliNo) : null;
+                                        if (!$receiptRecord && method_exists($std, 'receipt')) {
+                                            $receiptRecord = $std->receipt;
+                                        }
+
+                                        $persCouponObj = ($personalCouponsByAppli->get($appliNo) ?? null)
+                                            ?? $personalCoupons->firstWhere('applino', $appliNo)
                                             ?? $personalCoupons->firstWhere('couponsno', $expectedPersonalCode)
                                             ?? $personalCoupons->first(fn($c) => !empty($c->couponsno) && str_contains($c->couponsno, $last7))
                                             ?? $personalCoupons->firstWhere('couponsno', $last8);
 
-                                        $defaultCoupon = $payRecord?->defcoupon ?? '27EARLYB100';
-                                        $defaultDiscount = (float) ($payRecord?->defcouponamount ?? 500.00);
+                                        $defaultCoupon = $payRecord?->defcoupon ?: ($activeDefCode !== 'None' ? $activeDefCode : 'None');
+                                        $defaultDiscount = (float) ($payRecord?->defcouponamount ?? $activeDefDisc);
 
                                         $personalCoupon = $payRecord?->percoupon ?? ($persCouponObj ? $persCouponObj->couponsno : null);
                                         $personalDiscount = (float) ($payRecord?->percouponamount ?? ($persCouponObj ? $persCouponObj->discountamount : 0.00));
+                                        $perCouponType = strtoupper(trim((string) ($payRecord?->percoupon_type ?? ($persCouponObj?->coupontype ?? ($personalCoupon ? 'PERSONAL' : '')))));
+                                        $perCounsellerId = (string) ($payRecord?->counseller_id ?? ($perCouponType === 'COUNSELLER' ? ($persCouponObj?->counseller_id ?: $persCouponObj?->log_userid) : ''));
 
                                         $baseFee = (float) ($payRecord?->feepayable ?? 1200.00);
                                         $totalDiscount = min($baseFee, $defaultDiscount + $personalDiscount);
                                         $paidAmount = $payRecord?->paidamount ?? max(0, $baseFee - $totalDiscount);
 
-                                        $isPaid = ($std->stage1 === 'paid' || ($payRecord && $payRecord->txnstatus === 'success'));
-                                        $receiptNo = 'REC-2026-' . str_pad($idx + 101, 5, '0', STR_PAD_LEFT);
+                                        $hasReceipt = !empty($receiptRecord);
+                                        $isPaid = $hasReceipt || ($payRecord && (strtolower((string)$payRecord->txnstatus) === 'success' || (float)($payRecord->paidamount ?? 0) > 0)) || in_array(strtolower((string)$std->stage4), ['paid', 'completed']) || ($std->stage1 === 'paid');
+
+                                        if ($receiptRecord) {
+                                            $receiptNo = $receiptRecord->receiptno;
+                                            $baseFee = (float)($receiptRecord->feepayable ?? $baseFee);
+                                            if ((float)($receiptRecord->defcouponamount ?? 0) > 0) {
+                                                $defaultDiscount = (float)$receiptRecord->defcouponamount;
+                                            }
+                                            if ((float)($receiptRecord->percouponamount ?? 0) > 0) {
+                                                $personalDiscount = (float)$receiptRecord->percouponamount;
+                                            }
+                                            $totalDiscount = min($baseFee, $defaultDiscount + $personalDiscount);
+                                            $paidAmount = max(0, $baseFee - $totalDiscount);
+                                            $paymentMode = $receiptRecord->paytype ?: ($payRecord?->paytype ?? 'Online (PayU)');
+                                            $dateTimeFormatted = $receiptRecord->receiptdatetime ? \Carbon\Carbon::parse($receiptRecord->receiptdatetime)->format('d M Y, h:i A') : ($receiptRecord->txndatetime ? \Carbon\Carbon::parse($receiptRecord->txndatetime)->format('d M Y, h:i A') : $dateTimeFormatted);
+                                        } else {
+                                            $receiptNo = 'REC-2026-' . str_pad($idx + 101, 5, '0', STR_PAD_LEFT);
+                                            $paymentMode = $payRecord?->paytype ?? 'PayU Online Gateway';
+                                        }
+
                                         $transactionId = $payRecord?->txncrmid ?? ('TXN-VU-' . strtoupper(substr(sha1($appliNo), 0, 10)));
                                         $bankRef = $payRecord?->txnpayuid ?? ('PAY_' . strtoupper(substr(md5($appliNo . 'vignan'), 0, 10)));
 
@@ -1731,11 +2257,11 @@
                                             'base_fee' => number_format($baseFee, 2),
                                             'default_coupon' => $defaultCoupon,
                                             'default_discount' => number_format($defaultDiscount, 2),
-                                            'personal_coupon' => $personalCoupon ?: 'None Assigned',
+                                            'personal_coupon' => $personalCoupon ? ($perCouponType === 'COUNSELLER' && $perCounsellerId ? "{$personalCoupon} (Counseller ID: {$perCounsellerId})" : $personalCoupon) : 'None Assigned',
                                             'personal_discount' => number_format($personalDiscount, 2),
                                             'total_discount' => number_format($totalDiscount, 2),
                                             'paid_amount' => number_format($paidAmount, 2),
-                                            'payment_mode' => $payRecord?->paytype ?? 'PayU Online Gateway',
+                                            'payment_mode' => $paymentMode,
                                             'status' => $isPaid ? 'PAID / SUCCESSFUL' : 'PENDING',
                                         ];
                                     @endphp
@@ -1749,8 +2275,11 @@
                                             <div style="font-size: 0.70rem; color: #94a3b8;">Code: <code>{{ $expectedPersonalCode }}</code></div>
                                         </td>
                                         <td>
-                                            @if($isPaid)
-                                                 <span class="badge-status badge-paid">✓ Paid (PayU)</span>
+                                            @if($hasReceipt || $isPaid)
+                                                <span class="badge-status badge-paid">✓ Paid</span>
+                                                @if(!empty($receiptRecord?->receiptno))
+                                                    <div style="font-size: 0.68rem; color: #059669; font-weight: 600; font-family: 'JetBrains Mono', monospace; margin-top: 2px;">{{ $receiptRecord->receiptno }}</div>
+                                                @endif
                                             @else
                                                 <span class="badge-status" style="background: #fef3c7; color: #d97706; border: 1px solid #fde68a;">Pending</span>
                                             @endif
@@ -1765,6 +2294,11 @@
                                                     {{ $personalCoupon }}
                                                 </span>
                                                 <div style="font-size: 0.72rem; color: #6366f1; font-weight: 700; margin-top: 0.2rem;">- ₹ {{ number_format($personalDiscount, 0) }}</div>
+                                                @if(($perCouponType ?? '') === 'COUNSELLER' && !empty($perCounsellerId))
+                                                    <div style="font-size: 0.68rem; color: #4338ca; font-weight: 700; margin-top: 2px; font-family: 'JetBrains Mono', monospace;">
+                                                        Counseller ID: {{ $perCounsellerId }}
+                                                    </div>
+                                                @endif
                                             @else
                                                 <button type="button" 
                                                         onclick="openPersonalCouponModal('{{ $appliNo }}', '{{ $expectedPersonalCode }}')"
@@ -1783,22 +2317,24 @@
                                         </td>
                                         <td style="text-align: center;">
                                             <div style="display: flex; gap: 6px; justify-content: center;">
-                                                <button type="button" 
-                                                        class="btn-action-sm btn-verify" 
-                                                        onclick="openPaymentWizard(this)" 
-                                                        data-payload="{{ base64_encode(json_encode($paymentPayload)) }}"
-                                                        title="View Official Payment Receipt"
-                                                        style="height: 32px; padding: 0 12px; font-size: 0.82rem; font-weight: 700; background: #1e40af; color: #ffffff; border: none; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; box-shadow: 0 2px 4px rgba(30, 64, 175, 0.2);">
-                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-                                                    <span>Receipt</span>
-                                                </button>
-                                                @if(!$personalCoupon)
+                                                @if($hasReceipt || $isPaid)
                                                     <button type="button" 
-                                                            class="btn-action-sm" 
+                                                            class="btn-action-sm btn-verify" 
+                                                            onclick="openPaymentWizard(this)" 
+                                                            data-payload="{{ base64_encode(json_encode($paymentPayload)) }}"
+                                                            title="View Official Payment Receipt"
+                                                            style="height: 32px; padding: 0 14px; font-size: 0.82rem; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                                                        <span>Receipt</span>
+                                                    </button>
+                                                @else
+                                                    <button type="button" 
+                                                            class="btn-action-sm btn-verify" 
                                                             onclick="openPersonalCouponModal('{{ $appliNo }}', '{{ $expectedPersonalCode }}', '{{ $std->crmid ?? \App\Services\CrmIdService::getOrGenerateByAppli($appliNo) }}', '{{ addslashes($candidateName) }}', '{{ $programName }}')"
-                                                            style="height: 32px; width: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: #e0e7ff; color: #4338ca; border: 1px solid #c7d2fe; border-radius: 6px; cursor: pointer;"
-                                                            title="Generate Personal Coupon">
-                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="13" y1="5" x2="13" y2="19" stroke-dasharray="2"/></svg>
+                                                            title="Generate Personal Coupon"
+                                                            style="height: 32px; padding: 0 14px; font-size: 0.82rem; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="13" y1="5" x2="13" y2="19" stroke-dasharray="2"/></svg>
+                                                        <span>Coupon</span>
                                                     </button>
                                                 @endif
                                             </div>
@@ -1864,24 +2400,24 @@
                                             Concession / Discount Amount (₹) *
                                         </label>
                                         <span style="font-size: 0.72rem; color: #059669; font-weight: 700; background: #ecfdf5; padding: 2px 8px; border-radius: 6px;">
-                                            Max Remaining: ₹700 (Fee ₹1,200 - EarlyBird ₹500)
+                                            Max Remaining: ₹{{ number_format($maxPerRemaining, 0) }} (Fee ₹1,200 - Default ₹{{ number_format($activeDefDisc, 0) }})
                                         </span>
                                     </div>
                                     <input type="number" 
                                            id="modalDiscountAmount"
                                            name="discount_amount" 
                                            class="form-input" 
-                                           placeholder="e.g. 500" 
-                                           value="500" 
+                                           placeholder="e.g. {{ (int) min(500, $maxPerRemaining) }}" 
+                                           value="{{ (int) min(500, $maxPerRemaining) }}" 
                                            min="50" 
-                                           max="700" 
+                                           max="{{ (int) $maxPerRemaining }}" 
                                            step="50" 
                                            required 
                                            style="width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; font-weight: 700; color: #059669;">
                                 </div>
 
                                 <div style="font-size: 0.78rem; color: #64748b; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px dashed #cbd5e1;">
-                                    ℹ️ Admission Fee: <strong>₹1,200</strong>. Active default coupon (<code>27EARLYB100</code>) provides <strong>-₹500</strong> concession. Remaining balance is <strong>₹700</strong>. The personal concession is cross-checked against this remaining amount so the student's net payable cannot be negative.
+                                    ℹ️ Admission Fee: <strong>₹1,200</strong>. Active default coupon (<code>{{ $activeDefCode }}</code>) provides <strong>-₹{{ number_format($activeDefDisc, 0) }}</strong> concession. Remaining balance is <strong>₹{{ number_format($maxPerRemaining, 0) }}</strong>. The personal concession is cross-checked against this remaining amount so the student's net payable cannot be negative.
                                 </div>
                             </div>
 
@@ -2032,7 +2568,7 @@
                         setTxt('wizProgram', data.program || 'B.Tech');
                         setTxt('wizRegulation', 'Academic Batch 2026-2027');
                         setTxt('wizBaseFee', data.base_fee || '1,200.00');
-                        setTxt('wizDefaultCoupon', data.default_coupon || '27EARLYB100');
+                        setTxt('wizDefaultCoupon', data.default_coupon || 'None');
                         setTxt('wizDefaultDiscount', data.default_discount || '500.00');
                         setTxt('wizPersonalCoupon', (data.personal_coupon && data.personal_coupon !== 'None Assigned') ? data.personal_coupon : 'None Assigned');
                         setTxt('wizPersonalDiscount', data.personal_discount || '0.00');
@@ -2043,7 +2579,7 @@
 
                         const statusEl = document.getElementById('wizStatus');
                         if (statusEl) {
-                            const isPaid = (data.status && data.status.toUpperCase().includes('PAID'));
+                            const isPaid = Boolean(data.status && !data.status.toUpperCase().includes('UNPAID') && /\bPAID\b/i.test(data.status));
                             statusEl.textContent = isPaid ? '✓ PAID / VERIFIED' : 'PENDING';
                             statusEl.className = isPaid ? 'badge-status badge-paid' : 'badge-status';
                             statusEl.style.background = isPaid ? '#ecfdf5' : '#fef3c7';
@@ -4198,11 +4734,11 @@
                     </tr>
                     <tr class="discount-row">
                         <td>
-                            <strong>Institutional Early Bird Waiver</strong>
-                            <div class="breakdown-sub">VFSTR 2026 Open Campus Early Incentive</div>
+                            <strong>Default Institutional Concession</strong>
+                            <div class="breakdown-sub">Active default coupon from Discount Coupon Master</div>
                         </td>
-                        <td><span class="coupon-tag-badge" id="wizDefaultCoupon">27EARLYB100</span></td>
-                        <td style="text-align: right; color: #059669; font-weight: 700;">- ₹ <span id="wizDefaultDiscount">500.00</span></td>
+                        <td><span class="coupon-tag-badge" id="wizDefaultCoupon">None</span></td>
+                        <td style="text-align: right; color: #059669; font-weight: 700;">- ₹ <span id="wizDefaultDiscount">0.00</span></td>
                     </tr>
                     <tr class="discount-row">
                         <td>
@@ -4749,6 +5285,29 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     } catch (e) {}
 });
+
+window.previewCrmDocument = function(url, label, fileName) {
+    const pane = document.getElementById('crmDocPreviewPane');
+    const titleEl = document.getElementById('crmDocPreviewTitle');
+    const openLink = document.getElementById('crmDocPreviewOpenLink');
+    const contentEl = document.getElementById('crmDocPreviewContent');
+    if (!pane || !contentEl || !url) return;
+
+    if (titleEl) titleEl.textContent = (label || 'Document') + (fileName ? ' — ' + fileName : '');
+    if (openLink) openLink.href = url;
+
+    const cleanUrl = url.split('?')[0].toLowerCase();
+    if (/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/.test(cleanUrl)) {
+        contentEl.innerHTML = `<img src="${url}" alt="${label || 'Preview'}" style="max-width: 100%; max-height: 440px; border-radius: 8px; box-shadow: 0 2px 10px rgba(15,23,42,0.12); object-fit: contain;">`;
+    } else if (/\.pdf$/.test(cleanUrl)) {
+        contentEl.innerHTML = `<iframe src="${url}" style="width: 100%; height: 460px; border: 1px solid #cbd5e1; border-radius: 8px;"></iframe>`;
+    } else {
+        contentEl.innerHTML = `<div style="padding: 1.5rem; color: #475569;">Preview is not supported inline for this file type. <a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #1e40af; font-weight: 700;">Click here to open/download</a>.</div>`;
+    }
+
+    pane.style.display = 'block';
+    pane.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+};
 </script>
 </body>
 </html>

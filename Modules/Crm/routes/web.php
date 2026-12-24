@@ -7,8 +7,13 @@ use Modules\Crm\Http\Controllers\TelecallerKpiController;
 use Modules\Crm\Http\Controllers\LeadsKpiController;
 use Modules\Crm\Http\Controllers\DiscountCouponController;
 use Modules\Crm\Http\Controllers\ErrorKpiController;
+use Modules\Crm\Http\Controllers\ExamSlotsController;
+use Modules\Crm\Http\Controllers\DeanDashboardController;
+use Modules\Crm\Http\Controllers\RoleUploadController;
 
-Route::middleware(['auth', 'role:1,2,3'])->group(function () {
+
+
+Route::middleware(['auth', 'role:4,2,3,6,7,8'])->group(function () {
     // CRM Navigation & Enquiries
     Route::get('/crm', [CrmController::class, 'index'])->name('crm.alias');
     Route::get('/crms', [CrmController::class, 'index'])->name('crm.index');
@@ -39,11 +44,47 @@ Route::middleware(['auth', 'role:1,2,3'])->group(function () {
     // KPI & Analytics Dashboards
     Route::get('/kpi', [StudentKpiController::class, 'index'])->name('kpi.index');
     Route::get('/kpi/index', [StudentKpiController::class, 'index']);
+    
+    
     Route::get('/kpi/studentkpi', [StudentKpiController::class, 'index'])->name('kpi.studentkpi');
     Route::get('/kpi/studentkpi/export', [StudentKpiController::class, 'export'])->name('kpi.studentkpi.export');
     Route::get('/kpi/telecallerkpi', [TelecallerKpiController::class, 'index'])->name('kpi.telecallerkpi');
     Route::get('/kpi/leadskpi', [LeadsKpiController::class, 'index'])->name('kpi.leadskpi');
-    Route::get('/kpi/errors', [ErrorKpiController::class, 'index'])->name('kpi.errors');
+
+
+
+   Route::get('/kpi/errors', [ErrorKpiController::class, 'index'])->name('kpi.errors');
     Route::get('/kpi/errors/export', [ErrorKpiController::class, 'export'])->name('kpi.errors.export');
-    Route::post('/kpi/errors/clear', [ErrorKpiController::class, 'clearLogs'])->name('kpi.errors.clear');
+      Route::post('/kpi/errors/clear', [ErrorKpiController::class, 'clearLogs'])->name('kpi.errors.clear');
+});
+
+// Exam Slots Calendar View (/exam/Emp-slots)
+Route::middleware(['auth', 'role:4,6'])->group(function () {
+    Route::get('/exam/Emp-slots', [ExamSlotsController::class, 'index'])->name('exam.empslots');
+    Route::get('/exam/emp-slots', [ExamSlotsController::class, 'index']);
+    Route::post('/exam/Emp-slots/save', [ExamSlotsController::class, 'saveSlot'])->name('exam.empslots.save');
+    Route::post('/exam/Emp-slots/send-sms', [ExamSlotsController::class, 'sendTomorrowSms'])->name('exam.empslots.sendSms');
+});
+
+// No Exam Day Lock Calendar (DEO role_id = 6)
+Route::middleware(['auth', 'role:6'])->group(function () {
+    Route::get('/exam/no-exam-day', [ExamSlotsController::class, 'noExamDay'])->name('exam.noExamDay');
+    Route::post('/exam/no-exam-day/lock', [ExamSlotsController::class, 'lockNoExamDay'])->name('exam.noExamDay.lock');
+    Route::get('/exam/no-exam-day/students', [ExamSlotsController::class, 'noExamDayStudents'])->name('exam.noExamDay.students');
+});
+
+// Upload Staff & Roles (role_id = 1, 2)
+Route::middleware(['auth', 'role:1,2'])->group(function () {
+    Route::get('/crm/role-upload', [RoleUploadController::class, 'index'])->name('crm.roleUpload');
+    Route::post('/crm/role-upload/create', [RoleUploadController::class, 'storeSingle'])->name('crm.roleUpload.create');
+    Route::post('/crm/role-upload/bulk', [RoleUploadController::class, 'storeBulk'])->name('crm.roleUpload.bulk');
+    Route::get('/crm/role-upload/sample', [RoleUploadController::class, 'downloadSample'])->name('crm.roleUpload.sample');
+});
+
+// Dean Executive Dashboard (role_id = 3)
+Route::middleware(['auth', 'role:1,2,3'])->group(function () {
+    Route::get('/dean/dashboard', [DeanDashboardController::class, 'deanDashboard'])->name('dean.dashboard');
+    Route::get('/Dashoard/Dashoard', [DeanDashboardController::class, 'deanDashboard']);
+    Route::get('/Dashoard/dashoard', [DeanDashboardController::class, 'deanDashboard']);
+    Route::get('/Dashboard/Dashoard', [DeanDashboardController::class, 'deanDashboard']);
 });

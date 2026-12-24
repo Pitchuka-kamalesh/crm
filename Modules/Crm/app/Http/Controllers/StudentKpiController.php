@@ -57,43 +57,50 @@ class StudentKpiController extends Controller
         })->pluck('applino')->map(fn($v) => (string)$v);
 
         $rdPaid = ReceiptDetail::pluck('applino')->map(fn($v) => (string)$v);
-        $verifiedPaidAppNos = $pdPaid->merge($rdPaid)->unique()->filter()->values();
+       
+       
+               $verifiedPaidAppNos = $pdPaid->merge($rdPaid)->unique()->filter()->values();
 
         // 2. Conversion funnel metrics across the 5 student onboarding stages:
         // Stage 1 (Personal Profile) -> Stage 2 (Academic Info) -> Stage 3 (Document Upload) -> Stage 4 (Fee Payment) -> Stage 5 (Exam Slot Booking)
-        $totalApplicants = CrmStudentRegistration::count();
+        $baseScoped = fn() => CrmStudentRegistration::forRole($roleId);
+        $totalApplicants = $baseScoped()->count();
         $kpiTotal = max(1, $totalApplicants);
 
         // Stage 1: Personal Profile
-        $kpiStage1Profile = CrmStudentRegistration::where(function ($q) {
+        $kpiStage1Profile = $baseScoped()->where(function ($q) {
             $q->whereIn(DB::raw('LOWER(TRIM(stage1))'), ['completed', 'approved', 'done'])
               ->orWhereHas('personalInfo');
         })->count();
 
         // Stage 2: Academic Info
-        $kpiStage2Academic = CrmStudentRegistration::where(function ($q) {
+        $kpiStage2Academic = $baseScoped()->where(function ($q) {
             $q->whereIn(DB::raw('LOWER(TRIM(stage2))'), ['completed', 'approved', 'done'])
               ->orWhereHas('academicDetails');
         })->count();
 
         // Stage 3: Document Uploads
-        $kpiStage3Docs = CrmStudentRegistration::where(function ($q) {
+        $kpiStage3Docs = $baseScoped()->where(function ($q) {
             $q->whereIn(DB::raw('LOWER(TRIM(stage3))'), ['completed', 'approved', 'done'])
               ->orWhereHas('uploads');
         })->count();
 
         // Stage 4: Fee Payment
-        $kpiStage4Fee = CrmStudentRegistration::where(function ($q) use ($verifiedPaidAppNos) {
+        $kpiStage4Fee = $baseScoped()->where(function ($q) use ($verifiedPaidAppNos) {
             $q->whereIn(DB::raw('LOWER(TRIM(stage4))'), ['paid', 'completed'])
               ->orWhere('stage1', 'paid')
               ->orWhereIn('applinano', $verifiedPaidAppNos);
         })->count();
 
         // Stage 5: Exam Slot Booking
-        $kpiStage5Slot = CrmStudentRegistration::where(function ($q) {
+        $kpiStage5Slot = $baseScoped()->where(function ($q) {
             $q->whereIn(DB::raw('LOWER(TRIM(stage5))'), ['completed', 'approved', 'done'])
               ->orWhereHas('examSchedule');
         })->count();
+
+
+
+
 
         // Compatibility aliases for views & tests
         $kpiStage1Done = $kpiStage1Profile;
@@ -101,15 +108,19 @@ class StudentKpiController extends Controller
         $kpiStage3Done = $kpiStage3Docs;
         $kpiStage4Done = $kpiStage4Fee;
         $kpiStage4Paid = $kpiStage4Fee;
-        $kpiStage1Paid = $kpiStage4Fee;
+        
+                $kpiStage1Paid = $kpiStage4Fee;
         $kpiStage5Done = $kpiStage5Slot;
 
         // 3. Top branch distribution using Eloquent model with master.branches join
-        $branchDistribution = CrmStudentRegistration::query()
+        $branchDistribution = CrmStudentRegistration::forRole($roleId, 'crm.student_registration.programid')
             ->leftJoin('master.branches as b', 'crm.student_registration.branchid', '=', 'b.branch_id')
             ->select(
                 DB::raw("COALESCE(b.branch_long_name, b.branch_short_name, 'General Engineering') as branch_name"),
                 DB::raw('count(*) as count')
+
+      
+
             )
             ->groupBy(DB::raw("COALESCE(b.branch_long_name, b.branch_short_name, 'General Engineering')"))
             ->orderByDesc('count')
@@ -130,7 +141,7 @@ class StudentKpiController extends Controller
             'receipt',
             'uploads',
             'examSchedule',
-        ]);
+        ])->forRole($roleId);
 
         if ($search !== '') {
             $studentsQuery->where(function ($q) use ($search) {
@@ -168,10 +179,11 @@ class StudentKpiController extends Controller
             };
         }
 
+      
         $students = $studentsQuery->latest('log_timestamp')->paginate(20)->withQueryString();
 
         // Additional counts for dashboard header
-        $totalPrograms = Program::count();
+        $totalPrograms = Program::forRole($roleId)->count();
         $totalBranches = Branch::count();
         $totalCampuses = Campus::count();
         $allBranches = Branch::orderBy('branch_short_name')->get();
@@ -233,7 +245,7 @@ class StudentKpiController extends Controller
             'payDetail',
             'receipt',
             'examSchedule',
-        ]);
+        ])->forRole($roleId);
 
         if ($search !== '') {
             $studentsQuery->where(function ($q) use ($search) {

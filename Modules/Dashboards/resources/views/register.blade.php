@@ -24,15 +24,16 @@
             --brand-blue: #2563eb;
             --brand-blue-hover: #1d4ed8;
             --text-dark: #0f172a;
-            --text-muted: #64748b;
+                        --text-muted: #64748b;
             --border-light: #cbd5e1;
             --bg-body: #f8fafc;
         }
-
+ 
         html {
             overflow-x: hidden;
             width: 100%;
             max-width: 100vw;
+
         }
 
         body {
@@ -1171,9 +1172,9 @@
                     </span>
                 </div>
 
-                <!-- 2a. select campus (Single Row) -->
+               <!-- 2a. select campus (Single Row) -->
                 <div class="form-row-single">
-                    <select name="campus_id" required class="select-field">
+                    <select name="campus_id" id="campus_select" required class="select-field" onchange="onCampusChange()">
                         <option value="">select campus</option>
                         @foreach($campuses as $campus)
                             <option value="{{ $campus->campus_id }}" {{ old('campus_id', 1) == $campus->campus_id ? 'selected' : '' }}>
@@ -1233,19 +1234,23 @@
 
                 <!-- 4. select program | select Branch (from wireframe) -->
                 <div class="form-row-2col">
-                    <select name="progid" id="course_select" required class="select-field" onchange="updateBranches(this.value)">
+                   
+                 <select name="progid" id="course_select" required class="select-field" onchange="updateBranches(this.value)">
                         <option value="">select program</option>
                         @php
                             $defaultLevel = old('program_level', 'UG');
+                            $defaultCampusId = (string) old('campus_id', 1);
                             $initFilterLevels = ($defaultLevel === 'Doctoral') ? ['PhD', 'Doctoral'] : [$defaultLevel];
                         @endphp
                         @foreach($programs as $prog)
-                            @if(in_array($prog->program_level, $initFilterLevels))
-                                <option value="{{ $prog->program_id }}" data-level="{{ $prog->program_level }}" {{ old('progid') == $prog->program_id ? 'selected' : '' }}>
+                            @if(in_array($prog->program_level, $initFilterLevels) && ($defaultCampusId === '' || (string) ($prog->campus_id ?? '') === $defaultCampusId))
+                                <option value="{{ $prog->program_id }}" data-level="{{ $prog->program_level }}" data-campus="{{ $prog->campus_id }}" {{ old('progid') == $prog->program_id ? 'selected' : '' }}>
                                     {{ $prog->program_short_name }} - {{ $prog->program_long_name }}
                                 </option>
                             @endif
                         @endforeach
+
+
                     </select>
 
                     <select name="branch_id" id="branch_select" required class="select-field">
@@ -1278,15 +1283,55 @@
                            name="email" 
                            value="{{ old('email') }}" 
                            required 
-                           placeholder="Email ID" 
+                          
+                          
+                                                    placeholder="Email ID" 
                            class="input-text-field">
                 </div>
 
-                <!-- 6. Consent & Authorization -->
+                <!-- 6. Referee By (Mandatory) -->
+                @php
+                    $oldRefs = (array) old('referee_by', []);
+                @endphp
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 0.85rem 1rem;">
+                    <label style="display: block; font-size: 0.84rem; font-weight: 700; color: #0f172a; margin-bottom: 0.5rem;">
+                        Referee By: <span style="color: #ef4444;">*</span>
+                    </label>
+                    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 0.85rem;">
+                        <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.83rem; font-weight: 600; color: #334155; cursor: pointer;">
+                            <input type="checkbox" name="referee_by[]" value="via advertisement" class="referee-by-cb" {{ in_array('via advertisement', $oldRefs) ? 'checked' : '' }} style="width: 16px; height: 16px; accent-color: #2563eb;" onchange="onRefereeByChange()">
+                            <span>via advertisement</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.83rem; font-weight: 600; color: #334155; cursor: pointer;">
+                            <input type="checkbox" name="referee_by[]" value="via @google search(by own)" class="referee-by-cb" {{ in_array('via @google search(by own)', $oldRefs) ? 'checked' : '' }} style="width: 16px; height: 16px; accent-color: #2563eb;" onchange="onRefereeByChange()">
+                            <span>via @google search(by own)</span>
+                        </label>
+                     <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.83rem; font-weight: 600; color: #334155; cursor: pointer;">
+                            <input type="checkbox" name="referee_by[]" value="via Conseller / Telecaller" class="referee-by-cb" {{ in_array('via Conseller / Telecaller', $oldRefs) ? 'checked' : '' }} style="width: 16px; height: 16px; accent-color: #2563eb;" onchange="onRefereeByChange()">
+                            <span>via Conseller / Emp vtstr</span>
+                        </label>
+                    </div>
+                                  
+                    
+                    <div id="reg-empcode-wrap" style="display: {{ (in_array('via Emp vtstr', $oldRefs) || in_array('via Conseller / Telecaller', $oldRefs)) ? 'block' : 'none' }}; margin-top: 0.65rem;">
+                        <input type="text"
+                               name="referee_empcode"
+                               id="reg_referee_empcode"
+                               value="{{ old('referee_empcode') }}"
+                               placeholder="Enter Employee / Counseller Code"
+                               class="input-text-field"
+                               style="width: 100%;">
+                    </div>
+                </div>
+
+                <!-- 7. Consent & Authorization -->
                 <div style="display: flex; align-items: center; gap: 0.65rem; padding: 0.35rem 0.2rem;">
                     <input type="checkbox" name="ableto" id="ableto" value="1" checked required style="width: 18px; height: 18px; accent-color: #2563eb; cursor: pointer;">
                     <label for="ableto" style="font-size: 0.88rem; font-weight: 600; color: #1e293b; cursor: pointer;">
                         I authorize Vignan University to contact me &amp; use my data
+
+
+
                     </label>
                 </div>
 
@@ -1310,22 +1355,38 @@
         const allStates    = @json($states);
         const allDistricts = @json($districts);
 
+       function onCampusChange() {
+            const currentLevel = document.getElementById('input_program_level')?.value || 'UG';
+            const activeBtn = document.querySelector('.level-pill-btn.pill-active');
+            selectProgramLevel(currentLevel, activeBtn, false);
+        }
+
         function selectProgramLevel(level, btnEl, preserveVal = false) {
             document.querySelectorAll('.level-pill-btn').forEach(b => b.classList.remove('pill-active'));
             const targetBtn = btnEl ? (btnEl.closest('.level-pill-btn') || btnEl) : Array.from(document.querySelectorAll('.level-pill-btn')).find(b => b.textContent.toLowerCase().includes(level.toLowerCase()));
             if (targetBtn) targetBtn.classList.add('pill-active');
+
             document.getElementById('input_program_level').value = level;
 
-            const courseSelect = document.getElementById('course_select');
+                     const courseSelect = document.getElementById('course_select');
             const previousCourseVal = preserveVal ? courseSelect.value : '';
             courseSelect.innerHTML = '<option value="">select program</option>';
 
+            const selectedCampusId = String(document.getElementById('campus_select')?.value || '');
             const filterLevel = (level === 'Doctoral') ? ['PhD', 'Doctoral'] : [level];
-            const filtered = allPrograms.filter(p => filterLevel.includes(p.program_level));
+            const filtered = allPrograms.filter(p => {
+                if (!filterLevel.includes(p.program_level)) return false;
+                if (!selectedCampusId) return true;
+                return String(p.campus_id ?? '') === selectedCampusId;
+            });
 
             filtered.forEach(p => {
                 const opt = document.createElement('option');
                 opt.value = p.program_id;
+
+
+
+
                 opt.textContent = `${p.program_short_name} - ${p.program_long_name}`;
                 courseSelect.appendChild(opt);
             });
@@ -1583,14 +1644,44 @@
                     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
                     if (!email || !email.value.trim() || !emailRegex.test(email.value.trim())) {
                         e.preventDefault();
-                        showClientError('Please enter a valid email address (e.g., student@example.com).', email);
+                       
+                       
+                                                showClientError('Please enter a valid email address (e.g., student@example.com).', email);
                         return false;
                     }
+
+                    const refereeChecked = Array.from(document.querySelectorAll('.referee-by-cb:checked')).map(el => el.value);
+                    if (refereeChecked.length === 0) {
+                        e.preventDefault();
+                        showClientError('Please select at least one Referee By option.', document.querySelector('.referee-by-cb'));
+                        return false;
+                    }
+
+                    const needsCounseller = refereeChecked.includes('via Conseller / Telecaller');
+                    const needsEmployee = refereeChecked.includes('via Emp vtstr');
+                    if (needsCounseller || needsEmployee) {
+                        
+                    
+                                            const empInput = document.getElementById('reg_referee_empcode');
+                        const codeVal = (empInput?.value || '').trim();
+                        if (!codeVal) {
+                            e.preventDefault();
+                            showClientError('Please enter an Employee / Counseller Code.', empInput);
+                            return false;
+                        }
+                    }
+
+
+
+
 
                     const consent = document.getElementById('ableto');
                     if (consent && !consent.checked) {
                         e.preventDefault();
                         showClientError('Please check the authorization box to proceed.', consent);
+
+
+
                         return false;
                     }
 
@@ -1605,14 +1696,35 @@
                         btn.style.opacity = '0.7';
                         btn.innerHTML = '<span>Saving Registration...</span>';
                     }
-                });
+              
+              
+                               });
             }
         });
+
+        
+                function onRefereeByChange() {
+            const checked = Array.from(document.querySelectorAll('.referee-by-cb:checked')).map(el => el.value);
+            const wrap = document.getElementById('reg-empcode-wrap');
+            const needsCode = checked.includes('via Emp vtstr') || checked.includes('via Conseller / Telecaller');
+            if (wrap) wrap.style.display = needsCode ? 'block' : 'none';
+            if (!needsCode) {
+                const inp = document.getElementById('reg_referee_empcode');
+                if (inp) inp.value = '';
+            }
+        }
+
+
+
+
 
         // ========================================================
         // Modern Custom Dropdown UI Engine
         // ========================================================
         function initCustomSelects() {
+
+
+
             document.querySelectorAll('select.select-field').forEach(selectEl => {
                 if (selectEl.dataset.customInit) {
                     syncCustomSelect(selectEl);

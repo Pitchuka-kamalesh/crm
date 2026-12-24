@@ -182,6 +182,10 @@ class User extends Authenticatable
             } catch (\Throwable $e) {}
         }
 
+        if (!empty($this->role_id) && in_array((int) $this->role_id, $allowedRoleIds, true)) {
+            return (int) $this->role_id;
+        }
+
         if (!empty($allowedRoleIds)) {
             return (int) $allowedRoleIds[0];
         }

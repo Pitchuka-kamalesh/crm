@@ -10,6 +10,7 @@ use Modules\Finance\Models\PayDetail;
 use Modules\Finance\Models\ReceiptDetail;
 use Modules\Auth\Models\MenuAccessRole;
 use Modules\Auth\Models\Role;
+use Modules\Auth\Services\RoleService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -53,11 +54,18 @@ class FinanceController extends Controller
             ->merge($receiptDetails->keys())
             ->unique()
             ->filter()
+           
+           
             ->values()
             ->toArray();
 
         try {
-            $explicitPaid = CrmStudentRegistration::where('stage1', 'paid')->pluck('applinano')->toArray();
+            $explicitPaid = CrmStudentRegistration::forRole($roleId)
+                ->where(function ($q) {
+                    $q->where('stage1', 'paid')->orWhere('stage4', 'paid');
+                })
+                ->pluck('applinano')
+                ->toArray();
             $paidAppliNos = array_values(array_unique(array_merge($paidAppliNos, $explicitPaid)));
         } catch (\Throwable $e) {}
 
@@ -66,55 +74,62 @@ class FinanceController extends Controller
         if (!empty($paidAppliNos)) {
             try {
                 $paidStudents = CrmStudentRegistration::with(['program', 'branch'])
+                    ->forRole($roleId)
                     ->whereIn('applinano', $paidAppliNos)
                     ->get();
             } catch (\Throwable $e) {}
 
-            if ($paidStudents->isEmpty()) {
+            if ($paidStudents->isEmpty() && !RoleService::isPhdIncharge($roleId)) {
                 try {
                     $paidStudents = StudentRegistration::whereIn('application_no', $paidAppliNos)->get();
                 } catch (\Throwable $e) {}
             }
         }
 
-        // Include any transaction in payDetails or receiptDetails that might not be in student registrations
+        // Include any transaction in payDetails or receiptDetails that might not be in student registrations (skip for Role 7 PhD scope)
         $knownAppNos = $paidStudents->map(fn($s) => (string)($s->applinano ?? $s->application_no ?? ''))->filter()->toArray();
-        foreach ($payDetails as $applino => $pay) {
-            $applino = (string)$applino;
-            if (!in_array($applino, $knownAppNos, true)) {
-                $paidStudents->push((object)[
-                    'applinano' => $applino,
-                    'name' => 'Candidate ' . $applino,
-                    'phoneno' => null,
-                    'mobile' => null,
-                    'phone' => null,
-                    'program' => null,
-                    'branch' => null,
-                    'stage1' => 'paid',
-                    'log_timestamp' => $pay->txndatetime ?? $pay->log_timestamp,
-                ]);
-                $knownAppNos[] = $applino;
+        if (!RoleService::isPhdIncharge($roleId)) {
+            foreach ($payDetails as $applino => $pay) {
+                $applino = (string)$applino;
+                if (!in_array($applino, $knownAppNos, true)) {
+                    $paidStudents->push((object)[
+                        'applinano' => $applino,
+                        'name' => 'Candidate ' . $applino,
+                        'phoneno' => null,
+                        'mobile' => null,
+                        'phone' => null,
+                        'program' => null,
+                        'branch' => null,
+                        'stage1' => 'paid',
+                        'log_timestamp' => $pay->txndatetime ?? $pay->log_timestamp,
+                    ]);
+                    $knownAppNos[] = $applino;
+                }
             }
-        }
-        foreach ($receiptDetails as $applino => $rec) {
-            $applino = (string)$applino;
-            if (!in_array($applino, $knownAppNos, true)) {
-                $paidStudents->push((object)[
-                    'applinano' => $applino,
-                    'name' => 'Candidate ' . $applino,
-                    'phoneno' => null,
-                    'mobile' => null,
-                    'phone' => null,
-                    'program' => null,
-                    'branch' => null,
-                    'stage1' => 'paid',
-                    'log_timestamp' => $rec->receiptdatetime ?? $rec->txndatetime ?? $rec->log_timestamp,
-                ]);
-                $knownAppNos[] = $applino;
+            foreach ($receiptDetails as $applino => $rec) {
+                $applino = (string)$applino;
+                if (!in_array($applino, $knownAppNos, true)) {
+                    $paidStudents->push((object)[
+                        'applinano' => $applino,
+                        'name' => 'Candidate ' . $applino,
+                        'phoneno' => null,
+                        'mobile' => null,
+                        'phone' => null,
+                        'program' => null,
+                        'branch' => null,
+                        'stage1' => 'paid',
+                        'log_timestamp' => $rec->receiptdatetime ?? $rec->txndatetime ?? $rec->log_timestamp,
+                    ]);
+                    $knownAppNos[] = $applino;
+                }
             }
         }
 
         // Calculate authentic financial totals based ONLY on genuine paid records
+
+
+
+
         $totalRevenue = 0.0;
         $totalAppFeesCollected = 0.0;
         $totalAdmFeesCollected = 0.0;
@@ -142,13 +157,18 @@ class FinanceController extends Controller
             }
         }
 
+     
+    
         $totalPaidStudents = $paidStudents->count();
 
         // Available roles for preview switcher (strictly user's assigned roles from DB)
-        $userAssigned = $user ? \App\Services\RoleService::getAssignedRoles($user->usercode) : [];
+        $userAssigned = $user ? RoleService::getAssignedRoles($user->usercode) : [];
         $availableRoles = !empty($userAssigned)
             ? collect($userAssigned)->map(fn($r) => (object)['role_id' => (int)$r['role_id'], 'role_name' => $r['role_name']])
             : Role::where('role_id', $roleId)->get();
+
+
+
 
         // Role-based assigned menus from master.menu_access_roles (with crm fallback)
         $roleMenus = MenuAccessRole::forRole($roleId);

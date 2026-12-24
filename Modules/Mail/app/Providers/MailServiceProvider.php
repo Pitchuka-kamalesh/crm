@@ -22,7 +22,9 @@ class MailServiceProvider extends ModuleServiceProvider
      *
      * @var string[]
      */
-    // protected array $commands = [];
+    protected array $commands = [
+        \Modules\Mail\Console\SendDailyCrmReportCommand::class,
+    ];
 
     /**
      * Provider classes to register.

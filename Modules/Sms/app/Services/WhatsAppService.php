@@ -173,6 +173,8 @@ class WhatsAppService
         );
     }
 
+
+    
     /**
      * Send stage / milestone update notification via WhatsApp (SmartPing API).
      */
@@ -182,7 +184,7 @@ class WhatsAppService
         ?string $candidateName = null,
         ?string $applicationId = null,
         ?string $ip = null
-    ): array {
+     ): array {
         $cfg = config('services.smartping');
         $cleanPhone = $this->cleanDestination($phone);
 
@@ -235,7 +237,7 @@ class WhatsAppService
             ip: $ip ?? request()?->ip() ?? '127.0.0.1'
         );
     }
-
+    
     /**
      * Dispatch HTTP POST to SmartPing API and record tracker log.
      */

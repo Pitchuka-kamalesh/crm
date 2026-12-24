@@ -97,7 +97,12 @@ return [
             'prefix_indexes' => true,
             'search_path' => env('DB_SEARCH_PATH', 'public,master,crm,leads,finance,hrms,admissions,academics,examinations,visa'),
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'timezone' => env('DB_TIMEZONE', 'Asia/Kolkata'),
+            
         ],
+
+        
+
 
         'sqlsrv' => [
             'driver' => 'sqlsrv',

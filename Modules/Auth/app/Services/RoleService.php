@@ -8,14 +8,13 @@ use Illuminate\Support\Facades\Log;
 
 class RoleService
 {
-    public static function employeeRoleId(): int
-    {
-        return 1;
-    }
+    public const PHD_INCHARGE_ROLE_ID = 7;
+     public const BULK_COUNSELLOR_ROLE_ID = 8;
+   
 
     public static function defaultStaffRoleId(): int
     {
-        return 1;
+        return 5;
     }
 
     public static function studentRoleId(): int
@@ -23,10 +22,16 @@ class RoleService
         return 5;
     }
 
-    public static function telecallerRoleId(): int
+        public static function telecallerRoleId(): int
     {
         return 4;
     }
+
+    public static function bulkCounsellorRoleId(): int
+    {
+        return self::BULK_COUNSELLOR_ROLE_ID;
+    }
+
 
     public static function inchargeRoleId(): int
     {
@@ -43,10 +48,16 @@ class RoleService
         return (int)$roleId === 5;
     }
 
-    public static function isTelecaller(int $roleId): bool
+       public static function isTelecaller(int $roleId): bool
     {
         return $roleId === 4;
     }
+
+    public static function isBulkCounsellor(int|string|null $roleId): bool
+    {
+        return (int) $roleId === self::BULK_COUNSELLOR_ROLE_ID;
+    }
+
 
     public static function isIncharge(int $roleId): bool
     {
@@ -62,16 +73,25 @@ class RoleService
     {
         return $roleId === 1 || $roleId === 5;
     }
+    
+    public static function isPhdIncharge(int|string|null $roleId): bool
+    {
+        return (int) $roleId === self::PHD_INCHARGE_ROLE_ID;
+    }
+
 
     public static function getRoleBadgeLabel(?int $roleId): string
     {
-        return match ((int)$roleId) {
+              return match ((int)$roleId) {
             3 => 'DEAN',
             2 => 'INCHARGE',
+            7 => 'PHD INCHARGE',
+            8 => 'BULK COUNSELLOR',
             4 => 'TELE CALLER',
             1 => 'EMPLOYEE',
             default => 'STAFF',
         };
+
     }
 
     public static function getAssignedRoles(string $employeeId): array
