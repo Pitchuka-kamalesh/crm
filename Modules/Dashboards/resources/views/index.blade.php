@@ -4694,14 +4694,6 @@
                                         </span>
                                     @endif
                                 </label>
-                                <input type="date"
-                                       id="stage5ExamDateInput"
-                                       name="examdate"
-                                       class="field-input"
-                                       min="{{ $minExamDate }}"
-                                       value="{{ $defaultDate }}"
-                                       {{ $isSlotLocked ? 'readonly style=background-color:#f1f5f9;cursor:not-allowed;pointer-events:none;color:#475569;' : '' }}
-                                       required>
                                 @php
                                     $lockedNoExamDates = \Modules\Crm\Models\NoExamDay::where('exam_date', '>=', $minExamDate)
                                         ->orderBy('exam_date')
@@ -4709,20 +4701,49 @@
                                         ->map(fn ($d) => \Carbon\Carbon::parse($d)->toDateString())
                                         ->values()
                                         ->all();
+                                    $initialExamDate = $defaultDate;
+                                    if (!$hasBookedSlot && in_array($initialExamDate, $lockedNoExamDates, true)) {
+                                        $probe = \Carbon\Carbon::parse($minExamDate);
+                                        for ($i = 0; $i < 90; $i++) {
+                                            if (!in_array($probe->toDateString(), $lockedNoExamDates, true)) {
+                                                $initialExamDate = $probe->toDateString();
+                                                break;
+                                            }
+                                            $probe->addDay();
+                                        }
+                                    }
                                 @endphp
-                                @if(!empty($lockedNoExamDates) && !$isSlotLocked)
-                                    <div style="margin-top: 6px; font-size: 0.75rem; color: #991b1b; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 6px 10px;">
-                                        <strong>🔒 No Exam Days (Unavailable):</strong>
-                                        {{ collect($lockedNoExamDates)->map(fn ($d) => \Carbon\Carbon::parse($d)->format('d M Y'))->implode(', ') }}
-                                    </div>
+                                <input type="{{ $isSlotLocked ? 'date' : 'text' }}"
+                                       id="stage5ExamDateInput"
+                                       name="examdate"
+                                       class="field-input"
+                                       min="{{ $minExamDate }}"
+                                       value="{{ $initialExamDate }}"
+                                       {{ $isSlotLocked ? 'readonly style=background-color:#f1f5f9;cursor:not-allowed;pointer-events:none;color:#475569;' : 'autocomplete=off' }}
+                                       required>
+                                @if(!$isSlotLocked)
+                                    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+                                    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
                                     <script>
                                         (function() {
                                             const lockedDates = @json($lockedNoExamDates);
                                             const dtInput = document.getElementById('stage5ExamDateInput');
-                                            if (dtInput && lockedDates.length) {
+                                            if (!dtInput) return;
+                                            if (typeof flatpickr === 'function') {
+                                                flatpickr(dtInput, {
+                                                    minDate: @json($minExamDate),
+                                                    defaultDate: @json($initialExamDate),
+                                                    disable: lockedDates,
+                                                    dateFormat: 'Y-m-d',
+                                                    altInput: true,
+                                                    altFormat: 'd-m-Y',
+                                                    altInputClass: 'field-input',
+                                                    disableMobile: true
+                                                });
+                                            } else {
+                                                dtInput.type = 'date';
                                                 dtInput.addEventListener('change', function() {
                                                     if (lockedDates.includes(this.value)) {
-                                                        alert('Selected date (' + this.value + ') is locked as a No Exam Day. Please select another date.');
                                                         this.value = '';
                                                     }
                                                 });
