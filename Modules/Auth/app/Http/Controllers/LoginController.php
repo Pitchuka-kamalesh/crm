@@ -599,6 +599,11 @@ class LoginController extends Controller
             return route('crm.stddata');
         }
 
+        // DEO / Jr. Assistant (role_id 6) -> Student Search
+        if ($roleId === 6) {
+            return route('crm.stdsearch');
+        }
+
         // 3. Tele Caller (role_id 4) -> Leads Dashboard
         if ($roleId === 4) {
             return route('leads.index');
@@ -651,10 +656,10 @@ class LoginController extends Controller
 
         $targetUrl = match ($roleId) {
             3 => route('dean.dashboard'),
-            2 => route('crm.stddata'),
+            1, 2, 7 => route('crm.stddata'),
+            6 => route('crm.stdsearch'),
             4 => route('leads.index'),
             8 => route('bulkleads.allotted'),
-            1 => route('crm.stddata'),
             default => route('dashboards.index'),
         };
 
