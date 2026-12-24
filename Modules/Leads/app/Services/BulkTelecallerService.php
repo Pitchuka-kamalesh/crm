@@ -256,7 +256,7 @@ class BulkTelecallerService
                 }
 
                 foreach (array_chunk($tcInsert, 500) as $chunk) {
-                    TelecallerLead::insert($chunk);
+                    TelecallerLead::insertOrIgnore($chunk);
                 }
                 foreach (array_chunk($taskInsert, 500) as $chunk) {
                     TelecallerLeadTask::insert($chunk);

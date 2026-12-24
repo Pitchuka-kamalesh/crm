@@ -238,73 +238,126 @@ class LeadsController extends Controller
                 }
             }
 
-            $bulkAllocatedPhones = $isBulk
-                ? BulkLead::where('empcode', $telecallerEmpCode)->pluck('phoneno')->map(fn ($p) => (string) $p)->all()
-                : [];
+            if ($isBulk) {
+                $bulkQuery = BulkLead::where('empcode', $telecallerEmpCode);
 
-            $allottedQuery = TelecallerLead::where('crm.telecaller_leads.empcode', $telecallerEmpCode)
-                ->when($isBulk, fn ($q) => empty($bulkAllocatedPhones)
-                    ? $q->whereNull('crm.telecaller_leads.phoneno')
-                    : $q->whereIn('crm.telecaller_leads.phoneno', $bulkAllocatedPhones))
-                ->leftJoin('crm.student_registration', function ($join) {
-                    $join->on('crm.student_registration.phoneno', '=', 'crm.telecaller_leads.phoneno');
-                })
-                ->leftJoin('crm.student_personal_info', function ($join) {
-                    $join->on('crm.student_personal_info.phoneno', '=', 'crm.telecaller_leads.phoneno');
-                })
-                ->select([
-                    'crm.telecaller_leads.*',
-                    'crm.student_registration.name as student_name',
-                    'crm.student_registration.applinano as student_applinano',
-                    'crm.student_registration.programlevel as student_program',
-                    'crm.student_registration.stage1 as student_stage1',
-                    'crm.student_registration.stage2 as student_stage2',
-                    'crm.student_registration.stage3 as student_stage3',
-                    'crm.student_registration.stage4 as student_stage4',
-                    'crm.student_registration.stage5 as student_stage5',
-                    'crm.student_registration.remarks as student_remarks',
-                    'crm.student_personal_info.crmid as personal_crmid',
-                ]);
+                if ($searchQuery) {
+                    $bulkQuery->where(function ($q) use ($searchQuery) {
+                        $q->whereRaw("CAST(phoneno AS TEXT) LIKE ?", ["%{$searchQuery}%"])
+                          ->orWhereRaw("CAST(applino AS TEXT) LIKE ?", ["%{$searchQuery}%"]);
+                    });
+                }
 
-            if (RoleService::isPhdIncharge($roleId)) {
-                $allottedQuery->whereIn('crm.student_registration.programid', CrmStudentRegistration::PHD_PROGRAM_IDS);
-            }
+                $leads = $bulkQuery
+                    ->orderByDesc('allocated_at')
+                    ->orderByDesc('log_timestamp')
+                    ->paginate($perPage)
+                    ->withQueryString();
 
-            if ($searchQuery) {
-                $allottedQuery->where(function ($q) use ($searchQuery) {
-                    $q->where('crm.telecaller_leads.phoneno', 'like', "%{$searchQuery}%")
-                      ->orWhere('crm.telecaller_leads.applino', 'like', "%{$searchQuery}%")
-                      ->orWhere('crm.telecaller_leads.crmid', 'like', "%{$searchQuery}%")
-                      ->orWhere('crm.student_registration.name', 'ilike', "%{$searchQuery}%");
-                });
-            }
+                $pagePhonesStr = $leads->getCollection()
+                    ->pluck('phoneno')
+                    ->map(fn ($p) => (string) $p)
+                    ->filter()
+                    ->unique()
+                    ->values()
+                    ->all();
 
-            $leads = $allottedQuery
-                ->orderByDesc('crm.telecaller_leads.assigndatetime')
-                ->orderByDesc('crm.telecaller_leads.log_timestamp')
-                ->paginate($perPage)
-                ->withQueryString();
+                $regByPhone = !empty($pagePhonesStr)
+                    ? CrmStudentRegistration::whereIn('phoneno', $pagePhonesStr)
+                        ->get(['applinano', 'phoneno', 'name', 'programlevel', 'stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'remarks'])
+                        ->keyBy(fn ($r) => (string) $r->phoneno)
+                    : collect();
 
-            $pagePhonesInt = $leads->getCollection()
-                ->pluck('phoneno')
-                ->map(fn ($p) => (int) preg_replace('/\D/', '', (string) $p))
-                ->filter(fn ($p) => $p > 0)
-                ->unique()
-                ->values()
-                ->all();
+                $persByPhone = !empty($pagePhonesStr)
+                    ? \Modules\Dashboards\Models\StudentPersonalInfo::whereIn('phoneno', $pagePhonesStr)
+                        ->get(['phoneno', 'crmid'])
+                        ->keyBy(fn ($p) => (string) $p->phoneno)
+                    : collect();
 
-            if (!empty($pagePhonesInt)) {
-                $leadTimestamps = $leadModel::whereIn('phoneno', $pagePhonesInt)
-                    ->get(['phoneno', 'log_timestamp', 'enquirydate', 'allocated_at'])
-                    ->keyBy(fn ($item) => (string) $item->phoneno);
+                $leads->getCollection()->transform(function ($row) use ($regByPhone, $persByPhone) {
+                    $ph = (string) $row->phoneno;
+                    $reg = $regByPhone->get($ph);
+                    $pers = $persByPhone->get($ph);
 
-                $leads->getCollection()->transform(function ($row) use ($leadTimestamps) {
-                    $match = $leadTimestamps->get((string) $row->phoneno);
-                    $row->lead_log_timestamp = $match?->log_timestamp;
-                    $row->lead_enquirydate = $match?->enquirydate;
-                    $row->lead_allocated_at = $match?->allocated_at;
+                    $row->assigndatetime = $row->allocated_at;
+                    $row->lead_log_timestamp = $row->log_timestamp;
+                    $row->lead_enquirydate = $row->enquirydate;
+                    $row->lead_allocated_at = $row->allocated_at;
+                    $row->student_name = $reg?->name;
+                    $row->student_applinano = $reg?->applinano;
+                    $row->student_program = $reg?->programlevel;
+                    $row->student_stage1 = $reg?->stage1;
+                    $row->student_stage2 = $reg?->stage2;
+                    $row->student_stage3 = $reg?->stage3;
+                    $row->student_stage4 = $reg?->stage4;
+                    $row->student_stage5 = $reg?->stage5;
+                    $row->student_remarks = $reg?->remarks;
+                    $row->personal_crmid = $pers?->crmid;
+                    $row->crmid = $pers?->crmid ?? '0';
                     return $row;
                 });
+            } else {
+                $allottedQuery = TelecallerLead::where('crm.telecaller_leads.empcode', $telecallerEmpCode)
+                    ->leftJoin('crm.student_registration', function ($join) {
+                        $join->on('crm.student_registration.phoneno', '=', 'crm.telecaller_leads.phoneno');
+                    })
+                    ->leftJoin('crm.student_personal_info', function ($join) {
+                        $join->on('crm.student_personal_info.phoneno', '=', 'crm.telecaller_leads.phoneno');
+                    })
+                    ->select([
+                        'crm.telecaller_leads.*',
+                        'crm.student_registration.name as student_name',
+                        'crm.student_registration.applinano as student_applinano',
+                        'crm.student_registration.programlevel as student_program',
+                        'crm.student_registration.stage1 as student_stage1',
+                        'crm.student_registration.stage2 as student_stage2',
+                        'crm.student_registration.stage3 as student_stage3',
+                        'crm.student_registration.stage4 as student_stage4',
+                        'crm.student_registration.stage5 as student_stage5',
+                        'crm.student_registration.remarks as student_remarks',
+                        'crm.student_personal_info.crmid as personal_crmid',
+                    ]);
+
+                if (RoleService::isPhdIncharge($roleId)) {
+                    $allottedQuery->whereIn('crm.student_registration.programid', CrmStudentRegistration::PHD_PROGRAM_IDS);
+                }
+
+                if ($searchQuery) {
+                    $allottedQuery->where(function ($q) use ($searchQuery) {
+                        $q->where('crm.telecaller_leads.phoneno', 'like', "%{$searchQuery}%")
+                          ->orWhere('crm.telecaller_leads.applino', 'like', "%{$searchQuery}%")
+                          ->orWhere('crm.telecaller_leads.crmid', 'like', "%{$searchQuery}%")
+                          ->orWhere('crm.student_registration.name', 'ilike', "%{$searchQuery}%");
+                    });
+                }
+
+                $leads = $allottedQuery
+                    ->orderByDesc('crm.telecaller_leads.assigndatetime')
+                    ->orderByDesc('crm.telecaller_leads.log_timestamp')
+                    ->paginate($perPage)
+                    ->withQueryString();
+
+                $pagePhonesInt = $leads->getCollection()
+                    ->pluck('phoneno')
+                    ->map(fn ($p) => (int) preg_replace('/\D/', '', (string) $p))
+                    ->filter(fn ($p) => $p > 0)
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                if (!empty($pagePhonesInt)) {
+                    $leadTimestamps = $leadModel::whereIn('phoneno', $pagePhonesInt)
+                        ->get(['phoneno', 'log_timestamp', 'enquirydate', 'allocated_at'])
+                        ->keyBy(fn ($item) => (string) $item->phoneno);
+
+                    $leads->getCollection()->transform(function ($row) use ($leadTimestamps) {
+                        $match = $leadTimestamps->get((string) $row->phoneno);
+                        $row->lead_log_timestamp = $match?->log_timestamp;
+                        $row->lead_enquirydate = $match?->enquirydate;
+                        $row->lead_allocated_at = $match?->allocated_at;
+                        return $row;
+                    });
+                }
             }
         } else {
             $allocatedApplis = TelecallerLead::pluck('applino');
