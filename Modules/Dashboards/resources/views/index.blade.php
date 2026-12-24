@@ -4713,14 +4713,29 @@
                                         }
                                     }
                                 @endphp
-                                <input type="{{ $isSlotLocked ? 'date' : 'text' }}"
-                                       id="stage5ExamDateInput"
-                                       name="examdate"
-                                       class="field-input"
-                                       min="{{ $minExamDate }}"
-                                       value="{{ $initialExamDate }}"
-                                       {{ $isSlotLocked ? 'readonly style=background-color:#f1f5f9;cursor:not-allowed;pointer-events:none;color:#475569;' : 'autocomplete=off' }}
-                                       required>
+                                <div style="position: relative; display: flex; align-items: center;">
+                                    <input type="{{ $isSlotLocked ? 'date' : 'text' }}"
+                                           id="stage5ExamDateInput"
+                                           name="examdate"
+                                           class="field-input"
+                                           min="{{ $minExamDate }}"
+                                           value="{{ $initialExamDate }}"
+                                           {{ $isSlotLocked ? 'readonly style=background-color:#f1f5f9;cursor:not-allowed;pointer-events:none;color:#475569;' : 'autocomplete=off style=cursor:pointer;background-color:#ffffff;padding-right:2.5rem;' }}
+                                           required>
+                                    @if(!$isSlotLocked)
+                                        <button type="button"
+                                                id="stage5ExamDateToggle"
+                                                title="Open Calendar"
+                                                style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: transparent; border: none; padding: 4px; cursor: pointer; color: #475569; display: inline-flex; align-items: center; justify-content: center; z-index: 2;">
+                                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                                            </svg>
+                                        </button>
+                                    @endif
+                                </div>
                                 @if(!$isSlotLocked)
                                     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
                                     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
@@ -4728,9 +4743,10 @@
                                         (function() {
                                             const lockedDates = @json($lockedNoExamDates);
                                             const dtInput = document.getElementById('stage5ExamDateInput');
+                                            const toggleBtn = document.getElementById('stage5ExamDateToggle');
                                             if (!dtInput) return;
                                             if (typeof flatpickr === 'function') {
-                                                flatpickr(dtInput, {
+                                                const fp = flatpickr(dtInput, {
                                                     minDate: @json($minExamDate),
                                                     defaultDate: @json($initialExamDate),
                                                     disable: lockedDates,
@@ -4740,8 +4756,19 @@
                                                     altInputClass: 'field-input',
                                                     disableMobile: true
                                                 });
+                                                if (fp.altInput) {
+                                                    fp.altInput.style.cursor = 'pointer';
+                                                    fp.altInput.style.backgroundColor = '#ffffff';
+                                                    fp.altInput.style.paddingRight = '2.5rem';
+                                                }
+                                                if (toggleBtn) {
+                                                    toggleBtn.addEventListener('click', function() {
+                                                        fp.open();
+                                                    });
+                                                }
                                             } else {
                                                 dtInput.type = 'date';
+                                                if (toggleBtn) toggleBtn.style.display = 'none';
                                                 dtInput.addEventListener('change', function() {
                                                     if (lockedDates.includes(this.value)) {
                                                         this.value = '';
