@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Modules\Auth\Services\RoleService;
 use Modules\Crm\Models\EmpExamSlot;
+use Modules\Crm\Models\NoExamDay;
 
 class ExamSlotsController extends Controller
 {
@@ -555,5 +556,132 @@ class ExamSlotsController extends Controller
             'previews' => $previews,
             'message' => $summary,
         ];
+    }
+
+    /**
+     * Display the No Exam Day calendar (/exam/no-exam-day) for DEO.
+     */
+    public function noExamDay(Request $request): View
+    {
+        $user = Auth::user();
+        $roleId = $user ? (int) $user->getActiveRoleId() : 6;
+        $roleName = $user ? $user->role_label : 'DEO';
+
+        $monthParam = trim((string) $request->query('month', now()->format('Y-m')));
+        try {
+            $monthStart = Carbon::createFromFormat('Y-m', $monthParam)->startOfMonth();
+        } catch (\Throwable $e) {
+            $monthStart = now()->startOfMonth();
+        }
+        $monthEnd = $monthStart->copy()->endOfMonth();
+
+        $bookedCounts = [];
+        try {
+            $bookedCounts = ExamSchedule::forRole($roleId)
+                ->whereBetween('examdate', [$monthStart->toDateString(), $monthEnd->toDateString()])
+                ->pluck('examdate')
+                ->map(fn ($d) => Carbon::parse($d)->toDateString())
+                ->countBy()
+                ->all();
+        } catch (\Throwable $e) {}
+
+        $lockedRows = NoExamDay::whereBetween('exam_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
+            ->get()
+            ->keyBy(fn ($r) => Carbon::parse($r->exam_date)->toDateString());
+
+        $totalLockedCount = NoExamDay::count();
+        $monthBookedTotal = array_sum($bookedCounts);
+        $monthLockedCount = $lockedRows->count();
+
+        $userAssigned = $user ? RoleService::getAssignedRoles($user->usercode) : [];
+        $availableRoles = !empty($userAssigned)
+            ? collect($userAssigned)->map(fn ($r) => (object) ['role_id' => (int) $r['role_id'], 'role_name' => $r['role_name']])
+            : \Modules\Auth\Models\Role::where('role_id', $roleId)->get();
+        $roleMenus = \Modules\Auth\Models\MenuAccessRole::forRole($roleId);
+
+        return view('crm::no-exam-day', compact(
+            'user',
+            'roleId',
+            'roleName',
+            'availableRoles',
+            'roleMenus',
+            'monthStart',
+            'monthEnd',
+            'bookedCounts',
+            'lockedRows',
+            'totalLockedCount',
+            'monthBookedTotal',
+            'monthLockedCount'
+        ));
+    }
+
+    /**
+     * Permanently lock a date as a No Exam Day (once locked, cannot be unlocked).
+     */
+    public function lockNoExamDay(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'exam_date' => ['required', 'date'],
+        ]);
+
+        $dateStr = Carbon::parse($validated['exam_date'])->toDateString();
+
+        if (NoExamDay::whereDate('exam_date', $dateStr)->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => Carbon::parse($dateStr)->format('d M Y') . ' is already permanently locked and cannot be unlocked.',
+            ], 422);
+        }
+
+        $user = Auth::user();
+        NoExamDay::create([
+            'exam_date' => $dateStr,
+            'locked_by' => $user?->usercode ?? 'SYSTEM',
+            'locked_ip' => $request->ip() ?: '127.0.0.1',
+            'locked_at' => now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'exam_date' => $dateStr,
+            'message' => Carbon::parse($dateStr)->format('d M Y') . ' is now permanently locked as a No Exam Day.',
+        ]);
+    }
+
+    /**
+     * Return booked students for a given exam date (for the DEO modal).
+     */
+    public function noExamDayStudents(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'date' => ['required', 'date'],
+        ]);
+
+        $dateStr = Carbon::parse($validated['date'])->toDateString();
+
+        $rows = ExamSchedule::with(['student.program', 'student.branch', 'student.personalInfo'])
+            ->whereDate('examdate', $dateStr)
+            ->orderBy('exam_slot')
+            ->orderBy('applino')
+            ->get()
+            ->map(function ($s) {
+                return [
+                    'applino' => (string) ($s->applino ?? '-'),
+                    'crmid' => (string) ($s->crmid ?: ($s->student?->personalInfo?->crmid ?? '-')),
+                    'name' => (string) ($s->student?->name ?? '-'),
+                    'phoneno' => (string) ($s->phoneno ?? '-'),
+                    'exam_slot' => (string) ($s->exam_slot ?? '-'),
+                    'program' => (string) ($s->student?->program?->program_short_name ?? $s->student?->programlevel ?? '-'),
+                    'branch' => (string) ($s->student?->branch?->branch_short_name ?? '-'),
+                ];
+            })
+            ->values();
+
+        return response()->json([
+            'success' => true,
+            'date' => $dateStr,
+            'count' => $rows->count(),
+            'students' => $rows,
+        ]);
     }
 }

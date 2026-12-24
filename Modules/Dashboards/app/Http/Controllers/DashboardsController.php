@@ -1528,6 +1528,15 @@ class DashboardsController extends Controller
                     'exam_slot.required' => 'Please select your preferred exam time slot.',
                 ]);
 
+                $chosenExamDate = \Carbon\Carbon::parse($request->input('examdate'))->toDateString();
+                if (\Modules\Crm\Models\NoExamDay::whereDate('exam_date', $chosenExamDate)->exists()) {
+                    return redirect()->back()
+                        ->withInput()
+                        ->withErrors([
+                            'examdate' => 'Selected date (' . \Carbon\Carbon::parse($chosenExamDate)->format('d M Y') . ') is locked as a No Exam Day. Please choose another date.',
+                        ]);
+                }
+
                 if ($crmStudent) {
                     $examCrmId = CrmIdService::generateForStudent($crmStudent);
 

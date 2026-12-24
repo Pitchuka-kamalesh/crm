@@ -65,6 +65,13 @@ Route::middleware(['auth', 'role:4,6'])->group(function () {
     Route::post('/exam/Emp-slots/send-sms', [ExamSlotsController::class, 'sendTomorrowSms'])->name('exam.empslots.sendSms');
 });
 
+// No Exam Day Lock Calendar (DEO role_id = 6)
+Route::middleware(['auth', 'role:6'])->group(function () {
+    Route::get('/exam/no-exam-day', [ExamSlotsController::class, 'noExamDay'])->name('exam.noExamDay');
+    Route::post('/exam/no-exam-day/lock', [ExamSlotsController::class, 'lockNoExamDay'])->name('exam.noExamDay.lock');
+    Route::get('/exam/no-exam-day/students', [ExamSlotsController::class, 'noExamDayStudents'])->name('exam.noExamDay.students');
+});
+
 Route::middleware(['auth', 'role:1,2,3,4,7'])->group(function () {
     Route::post('/crm/calls/initiate', [CallController::class, 'initiate'])->name('calls.initiate');
     Route::get('/crm/calls/{call}', [CallController::class, 'show'])->name('calls.show');

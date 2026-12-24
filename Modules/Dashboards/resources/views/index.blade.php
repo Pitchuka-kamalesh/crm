@@ -4702,6 +4702,34 @@
                                        value="{{ $defaultDate }}"
                                        {{ $isSlotLocked ? 'readonly style=background-color:#f1f5f9;cursor:not-allowed;pointer-events:none;color:#475569;' : '' }}
                                        required>
+                                @php
+                                    $lockedNoExamDates = \Modules\Crm\Models\NoExamDay::where('exam_date', '>=', $minExamDate)
+                                        ->orderBy('exam_date')
+                                        ->pluck('exam_date')
+                                        ->map(fn ($d) => \Carbon\Carbon::parse($d)->toDateString())
+                                        ->values()
+                                        ->all();
+                                @endphp
+                                @if(!empty($lockedNoExamDates) && !$isSlotLocked)
+                                    <div style="margin-top: 6px; font-size: 0.75rem; color: #991b1b; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 6px 10px;">
+                                        <strong>🔒 No Exam Days (Unavailable):</strong>
+                                        {{ collect($lockedNoExamDates)->map(fn ($d) => \Carbon\Carbon::parse($d)->format('d M Y'))->implode(', ') }}
+                                    </div>
+                                    <script>
+                                        (function() {
+                                            const lockedDates = @json($lockedNoExamDates);
+                                            const dtInput = document.getElementById('stage5ExamDateInput');
+                                            if (dtInput && lockedDates.length) {
+                                                dtInput.addEventListener('change', function() {
+                                                    if (lockedDates.includes(this.value)) {
+                                                        alert('Selected date (' + this.value + ') is locked as a No Exam Day. Please select another date.');
+                                                        this.value = '';
+                                                    }
+                                                });
+                                            }
+                                        })();
+                                    </script>
+                                @endif
                                 @if($isSlotLocked)
                                     <input type="hidden" name="examdate" value="{{ $defaultDate }}">
                                     <div style="margin-top: 6px; font-size: 0.76rem; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 6px 10px; display: flex; align-items: center; gap: 6px;">
