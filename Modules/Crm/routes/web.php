@@ -11,6 +11,7 @@ use Modules\Crm\Http\Controllers\DiscountCouponController;
 use Modules\Crm\Http\Controllers\ErrorKpiController;
 use Modules\Crm\Http\Controllers\ExamSlotsController;
 use Modules\Crm\Http\Controllers\DeanDashboardController;
+use Modules\Crm\Http\Controllers\RoleUploadController;
 
 Route::middleware(['auth', 'role:4,2,3,6,7,8'])->group(function () {
     // CRM Navigation & Enquiries
@@ -70,6 +71,13 @@ Route::middleware(['auth', 'role:6'])->group(function () {
     Route::get('/exam/no-exam-day', [ExamSlotsController::class, 'noExamDay'])->name('exam.noExamDay');
     Route::post('/exam/no-exam-day/lock', [ExamSlotsController::class, 'lockNoExamDay'])->name('exam.noExamDay.lock');
     Route::get('/exam/no-exam-day/students', [ExamSlotsController::class, 'noExamDayStudents'])->name('exam.noExamDay.students');
+});
+
+Route::middleware(['auth', 'role:1,2'])->group(function () {
+    Route::get('/crm/role-upload', [RoleUploadController::class, 'index'])->name('crm.roleUpload');
+    Route::post('/crm/role-upload/create', [RoleUploadController::class, 'storeSingle'])->name('crm.roleUpload.create');
+    Route::post('/crm/role-upload/bulk', [RoleUploadController::class, 'storeBulk'])->name('crm.roleUpload.bulk');
+    Route::get('/crm/role-upload/sample', [RoleUploadController::class, 'downloadSample'])->name('crm.roleUpload.sample');
 });
 
 Route::middleware(['auth', 'role:1,2,3,4,7'])->group(function () {
