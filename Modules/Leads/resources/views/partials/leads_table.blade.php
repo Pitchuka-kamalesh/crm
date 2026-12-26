@@ -411,9 +411,12 @@
                     @endphp
                     <tr id="student-row-{{ $leadKey }}" class="register-track-row" data-student="{{ json_encode($studentPayload) }}">
                         <!-- 1. Phone Number (Fixed sticky left column during horizontal scroll) -->
+                        @php
+                            $maskedPhone = strlen($leadPhone) > 4 ? str_repeat('*', 4) . substr($leadPhone, 4) : str_repeat('*', strlen($leadPhone));
+                        @endphp
                         <td class="sticky-phone-col" style="white-space: nowrap;">
                             <div style="font-weight: 700; color: #0f172a; font-family: 'JetBrains Mono', monospace; font-size: 0.88rem; white-space: nowrap;">
-                                {{ $leadPhone }}
+                                {{ $maskedPhone }}
                             </div>
                         </td>
 

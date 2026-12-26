@@ -3172,20 +3172,12 @@
                     <div id="modalStageSubtitle" style="font-size: 0.76rem; color: #64748b; font-weight: 500; margin-top: 2px;">Candidate Assessment</div>
                 </div>
             </div>
-            <div style="display: flex; align-items: center; gap: 10px;">
-                <button type="button" id="modalHeaderCallBtn" class="widget-call-btn" style="display: none;" onclick="initiateWidgetCall()">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
-                    </svg>
-                    <span>Call Candidate</span>
-                </button>
-                <button type="button" class="reg-modal-close-icon-btn" onclick="closeStudentStageModal()" title="Close (Esc)">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                </button>
-            </div>
+            <button type="button" class="reg-modal-close-icon-btn" onclick="closeStudentStageModal()" title="Close (Esc)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
         </div>
 
         <!-- Modal Body: Stage Content (dynamically populated) -->
@@ -3241,38 +3233,39 @@
     }
     .fcw-card {
         position: fixed;
-        bottom: 20px;
-        right: 20px;
-        width: 325px;
+        bottom: 24px;
+        right: 24px;
+        width: 390px;
+        max-width: calc(100vw - 32px);
         background: #0f172a;
         color: #f8fafc;
-        border-radius: 14px;
-        box-shadow: 0 16px 40px rgba(15, 23, 42, 0.4);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        z-index: 10050;
+        border-radius: 16px;
+        box-shadow: 0 22px 55px rgba(15, 23, 42, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        z-index: 2147483000;
         overflow: hidden;
         font-family: inherit;
     }
     .fcw-head {
-        padding: 0.7rem 0.95rem;
-        background: rgba(255, 255, 255, 0.06);
+        padding: 0.9rem 1.15rem;
+        background: rgba(255, 255, 255, 0.08);
         display: flex;
         align-items: center;
         justify-content: space-between;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
-    .fcw-body { padding: 0.85rem 0.95rem; }
+    .fcw-body { padding: 1.05rem 1.15rem; }
     .fcw-btn {
-        height: 32px;
-        padding: 0 12px;
-        border-radius: 7px;
-        font-size: 0.76rem;
+        height: 38px;
+        padding: 0 15px;
+        border-radius: 8px;
+        font-size: 0.84rem;
         font-weight: 700;
         border: none;
         cursor: pointer;
         display: inline-flex;
         align-items: center;
-        gap: 5px;
+        gap: 6px;
         transition: opacity 0.15s ease;
     }
     .fcw-btn:hover { opacity: 0.9; }
@@ -5005,18 +4998,6 @@
             window.currentModalActiveStage = stage;
             window.callCompletedForModal = false;
 
-            const hdrCallBtn = document.getElementById('modalHeaderCallBtn');
-            if (hdrCallBtn) {
-                const ph = String(student.phone || '').trim();
-                if (ph && ph !== '-' && ph !== '0') {
-                    hdrCallBtn.style.display = 'inline-flex';
-                    hdrCallBtn.disabled = false;
-                    hdrCallBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span>Call ${ph}</span>`;
-                } else {
-                    hdrCallBtn.style.display = 'none';
-                }
-            }
-
             const iconEl = document.getElementById('modalStageIcon');
             const titleEl = document.getElementById('modalStageTitle');
             const subTitleEl = document.getElementById('modalStageSubtitle');
@@ -5198,7 +5179,15 @@
                     </div>
 
                     <!-- Action Button -->
-                    <div style="display: flex; justify-content: flex-end; margin-top: 0.85rem;">
+                    <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.65rem; flex-wrap: wrap; margin-top: 0.85rem;">
+                        ${(student.phone && student.phone !== '-' && student.phone !== '0') ? `
+                            <button type="button" id="widgetCallStudentBtn" class="widget-call-btn" style="height: 38px;" onclick="initiateWidgetCall()">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                                </svg>
+                                <span>Call to student</span>
+                            </button>
+                        ` : ''}
                         <button type="button" class="tele-btn-action tele-btn-wizard" onclick="saveStageModalUpdate('${student.leadKey}', '${mappedStageName}')" style="height: 38px; padding: 0 1.4rem; font-weight: 700; display: inline-flex; align-items: center; gap: 7px;">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
@@ -6201,7 +6190,7 @@
 
     window.initiateWidgetCall = function() {
         const student = window.currentModalStudentData;
-        const btn = document.getElementById('modalHeaderCallBtn');
+        const btn = document.getElementById('widgetCallStudentBtn');
         if (!student || !student.phone) return;
         window.initiateTelephonyCall(btn, student.phone, student.leadKey || null);
     };
@@ -6231,15 +6220,15 @@
         el.style.display = 'block';
         el.innerHTML = `
             <div class="fcw-head">
-                <div style="display:flex;align-items:center;gap:7px;">
-                    <span style="width:9px;height:9px;border-radius:50%;background:#22c55e;display:inline-block;"></span>
-                    <strong style="font-size:0.82rem;">Call • ${phone}</strong>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="width:10px;height:10px;border-radius:50%;background:#22c55e;display:inline-block;"></span>
+                    <strong style="font-size:0.95rem;">Active Call</strong>
                 </div>
-                <span id="fcwTimer" style="font-family:monospace;font-size:0.8rem;color:#93c5fd;">00:00</span>
+                <span id="fcwTimer" style="font-family:monospace;font-size:1.05rem;font-weight:800;color:#93c5fd;">00:00</span>
             </div>
             <div class="fcw-body">
-                <div id="fcwStatus" style="font-size:0.78rem;color:#cbd5e1;margin-bottom:0.65rem;">${statusText}</div>
-                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                <div id="fcwStatus" style="font-size:0.88rem;line-height:1.45;color:#e2e8f0;margin-bottom:0.9rem;">${statusText}</div>
+                <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
                     ${isTestMode ? `<button type="button" class="fcw-btn fcw-btn-test" onclick="completeCallFromWidget(true)">✓ Complete Test Call</button>` : ''}
                     <button type="button" class="fcw-btn fcw-btn-ghost" onclick="hideFloatingCallWidget()">Hide</button>
                 </div>
@@ -6278,11 +6267,10 @@
         const statusEl = document.getElementById('fcwStatus');
         if (statusEl) statusEl.textContent = (isTest ? 'Test call completed' : 'Call completed') + ` (${formatCallDuration(elapsedSec)}). Fill & save modal.`;
 
-        const btn = document.getElementById('modalHeaderCallBtn');
+        const btn = document.getElementById('widgetCallStudentBtn');
         if (btn) {
             btn.disabled = false;
-            const ph = window.currentModalStudentData?.phone || '';
-            btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span>Call ${ph}</span>`;
+            btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span>Call to student</span>`;
         }
         setTimeout(() => hideFloatingCallWidget(), 3000);
     };
