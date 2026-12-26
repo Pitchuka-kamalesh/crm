@@ -6310,8 +6310,8 @@
 
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
-                const msg = data.message || 'Could not place call.';
-                if (msg.toLowerCase().includes('not configured') || res.status === 502 || res.status === 500) {
+                const msg = data.message || ('Call error (HTTP ' + res.status + ')');
+                if (msg.toLowerCase().includes('not configured')) {
                     renderFloatingCallWidget(phone, 'Telephony keys not configured yet — Test Mode active', true);
                     return;
                 }
@@ -6357,7 +6357,10 @@
                 }
             }, 2500);
         } catch (err) {
-            renderFloatingCallWidget(phone, 'Telephony keys not configured — Test Mode active', true);
+            clearInterval(window._fcwTimerInterval);
+            hideFloatingCallWidget();
+            alert('Network error placing call: ' + (err?.message || 'Unable to reach server'));
+            if (btn) btn.disabled = false;
         }
     };
 </script>
