@@ -25,7 +25,7 @@ class CallController extends Controller
 
         $user = $r->user();
         $userId = (int) ($user->id ?? preg_replace('/\D/', '', (string) ($user->phnno ?? $user->usercode ?? 0)));
-        $agentNumber = (string) ($user->extension ?? $user->employee?->phone_primary ?? $user->phnno ?? '');
+        $agentNumber = (string) ($user->phone_secondary ?? $user->employee?->phone_secondary ?? $user->phone_secondary ?? '');
         $dest = substr(preg_replace('/\D/', '', $data['phone']), -10);
 
         // Close this agent's stuck calls first (Asterisk never reported back)
