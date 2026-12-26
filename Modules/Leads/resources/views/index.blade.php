@@ -3172,12 +3172,20 @@
                     <div id="modalStageSubtitle" style="font-size: 0.76rem; color: #64748b; font-weight: 500; margin-top: 2px;">Candidate Assessment</div>
                 </div>
             </div>
-            <button type="button" class="reg-modal-close-icon-btn" onclick="closeStudentStageModal()" title="Close (Esc)">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                    <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-            </button>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <button type="button" id="modalHeaderCallBtn" class="widget-call-btn" style="display: none;" onclick="initiateWidgetCall()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                    </svg>
+                    <span>Call Candidate</span>
+                </button>
+                <button type="button" class="reg-modal-close-icon-btn" onclick="closeStudentStageModal()" title="Close (Esc)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
         </div>
 
         <!-- Modal Body: Stage Content (dynamically populated) -->
@@ -3205,6 +3213,73 @@
 </div>
 
 <style>
+    .widget-call-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 9px;
+        border: 1px solid #15803d;
+        background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+        color: #ffffff;
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(22, 163, 74, 0.28);
+        transition: all 0.16s ease;
+    }
+    .widget-call-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(22, 163, 74, 0.36);
+        background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+    }
+    .widget-call-btn:disabled {
+        opacity: 0.72;
+        cursor: not-allowed;
+        transform: none;
+    }
+    .fcw-card {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        width: 325px;
+        background: #0f172a;
+        color: #f8fafc;
+        border-radius: 14px;
+        box-shadow: 0 16px 40px rgba(15, 23, 42, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        z-index: 10050;
+        overflow: hidden;
+        font-family: inherit;
+    }
+    .fcw-head {
+        padding: 0.7rem 0.95rem;
+        background: rgba(255, 255, 255, 0.06);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .fcw-body { padding: 0.85rem 0.95rem; }
+    .fcw-btn {
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 7px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        border: none;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        transition: opacity 0.15s ease;
+    }
+    .fcw-btn:hover { opacity: 0.9; }
+    .fcw-btn-end { background: #dc2626; color: #fff; }
+    .fcw-btn-test { background: #2563eb; color: #fff; }
+    .fcw-btn-ghost { background: rgba(255,255,255,0.12); color: #e2e8f0; }
+
     .stage-detail-modal-backdrop {
         position: fixed;
         top: 0;
@@ -4928,6 +5003,19 @@
             const student = JSON.parse(rawData);
             window.currentModalStudentData = student;
             window.currentModalActiveStage = stage;
+            window.callCompletedForModal = false;
+
+            const hdrCallBtn = document.getElementById('modalHeaderCallBtn');
+            if (hdrCallBtn) {
+                const ph = String(student.phone || '').trim();
+                if (ph && ph !== '-' && ph !== '0') {
+                    hdrCallBtn.style.display = 'inline-flex';
+                    hdrCallBtn.disabled = false;
+                    hdrCallBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span>Call ${ph}</span>`;
+                } else {
+                    hdrCallBtn.style.display = 'none';
+                }
+            }
 
             const iconEl = document.getElementById('modalStageIcon');
             const titleEl = document.getElementById('modalStageTitle');
@@ -5048,6 +5136,9 @@
                 // ACTIVE INPUTS: Stage is incomplete, allow telecaller to log call & update stage
                 telecallerWidgetHtml += `
                     <!-- Active Form Fields -->
+                    <div id="callMandatoryNotice" style="display: none; margin-bottom: 0.75rem; padding: 0.55rem 0.8rem; border-radius: 8px; background: #fef3c7; border: 1px solid #fcd34d; color: #92400e; font-size: 0.78rem; font-weight: 700;">
+                        ✓ Call completed — Stage Call Date &amp; Time, Call Duration, and Calling Remarks are now mandatory. Click "Save Stage Status" before closing.
+                    </div>
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.85rem;">
                         <div>
                             <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">
@@ -5064,16 +5155,16 @@
                         </div>
                         <div>
                             <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">
-                                Stage Call Date &amp; Time
+                                Stage Call Date &amp; Time <span id="callTimeReqStar" style="display: none; color: #ef4444;">*</span>
                             </label>
-                            <input type="datetime-local" id="stageModalCallTime" class="incharge-input incharge-input-no-icon" value="${currentLocalIso}" style="height: 38px; font-size: 0.82rem; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 10px; background: #ffffff;">
+                            <input type="datetime-local" id="stageModalCallTime" class="incharge-input incharge-input-no-icon" value="" style="height: 38px; font-size: 0.82rem; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 10px; background: #ffffff;">
                         </div>
                         <div>
                             <label for="stageModalCallDuration" style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">
-                                Call Duration
+                                Call Duration <span id="callDurReqStar" style="display: none; color: #ef4444;">*</span>
                             </label>
                             <div class="duration-input-wrap" id="stageDurationInputWrap" style="position: relative; width: 100%;">
-                                <input type="text" id="stageModalCallDuration" class="incharge-input incharge-input-no-icon" style="height: 38px; font-size: 0.82rem; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding-right: 2.2rem; cursor: pointer; background: #ffffff; font-family: inherit; font-weight: 600; color: #0f172a;" placeholder="e.g. 5 mins" value="${tcCallDuration && tcCallDuration !== '-' ? tcCallDuration : '5 mins'}" onfocus="openDurationRoller('stageModalCallDuration')" onclick="openDurationRoller('stageModalCallDuration')">
+                                <input type="text" id="stageModalCallDuration" class="incharge-input incharge-input-no-icon" style="height: 38px; font-size: 0.82rem; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding-right: 2.2rem; cursor: pointer; background: #ffffff; font-family: inherit; font-weight: 600; color: #0f172a;" placeholder="Auto-filled after call (or select)" value="" onfocus="openDurationRoller('stageModalCallDuration')" onclick="openDurationRoller('stageModalCallDuration')">
                                 <button type="button" class="duration-roller-trigger" onclick="toggleDurationRoller(event, 'stageModalCallDuration')" title="Select call duration">
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <circle cx="12" cy="12" r="10"></circle>
@@ -5701,7 +5792,11 @@
         }
     };
 
-    window.closeStudentStageModal = function() {
+    window.closeStudentStageModal = function(forceClose) {
+        if (window.callCompletedForModal && !forceClose) {
+            alert('Call completed! Please fill the widget details and click "Save Stage Status" before closing.');
+            return;
+        }
         closeDurationRoller();
         const modalEl = document.getElementById('studentStageDetailModal');
         if (modalEl) {
@@ -5782,9 +5877,24 @@
         if (!student) return;
 
         const callPersonVal = document.getElementById('stageModalCallPerson')?.value || 'Student / Candidate';
-        const callTimeVal = document.getElementById('stageModalCallTime')?.value || '';
-        const callDurationVal = document.getElementById('stageModalCallDuration')?.value || '5 mins';
+        const callTimeInput = document.getElementById('stageModalCallTime');
+        const callDurationInput = document.getElementById('stageModalCallDuration');
+        const callTimeVal = callTimeInput?.value || '';
+        const callDurationVal = callDurationInput?.value || '';
         const disp = document.querySelector('input[name="callDisposition"]:checked')?.value || 'Interested';
+
+        if (window.callCompletedForModal) {
+            if (!callTimeVal.trim()) {
+                alert('Call completed: Stage Call Date & Time is mandatory.');
+                if (callTimeInput) callTimeInput.focus();
+                return;
+            }
+            if (!callDurationVal.trim()) {
+                alert('Call completed: Call Duration is mandatory.');
+                if (callDurationInput) callDurationInput.focus();
+                return;
+            }
+        }
         const rawNote = document.getElementById('stageModalRemarks')?.value || '';
         const needsNote = (disp === 'Not Interested' || disp === 'Call Me Later');
         let followupDateVal = null;
@@ -5834,10 +5944,11 @@
         .then(res => res.json())
         .then(data => {
             if (data.success) {
+                window.callCompletedForModal = false;
                 if (typeof showToast === 'function') {
                     showToast(`✓ ${stageName} saved successfully!`);
                 }
-                closeStudentStageModal();
+                closeStudentStageModal(true);
                 if (typeof fetchLeadsTable === 'function') {
                     fetchLeadsTable(1, false);
                 } else {
@@ -6088,14 +6199,115 @@
         initAllottedDualScroll();
     });
 
+    window.initiateWidgetCall = function() {
+        const student = window.currentModalStudentData;
+        const btn = document.getElementById('modalHeaderCallBtn');
+        if (!student || !student.phone) return;
+        window.initiateTelephonyCall(btn, student.phone, student.leadKey || null);
+    };
+
+    function formatCallDuration(totalSeconds) {
+        const sec = Math.max(1, Math.round(Number(totalSeconds) || 0));
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        if (m > 0 && s > 0) return `${m} min${m > 1 ? 's' : ''} ${s} sec${s > 1 ? 's' : ''}`;
+        if (m > 0) return `${m} min${m > 1 ? 's' : ''}`;
+        return `${s} sec${s > 1 ? 's' : ''}`;
+    }
+
+    function toLocalDatetimeInputValue(d) {
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function renderFloatingCallWidget(phone, statusText, isTestMode) {
+        let el = document.getElementById('floatingCallWidget');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'floatingCallWidget';
+            el.className = 'fcw-card';
+            document.body.appendChild(el);
+        }
+        el.style.display = 'block';
+        el.innerHTML = `
+            <div class="fcw-head">
+                <div style="display:flex;align-items:center;gap:7px;">
+                    <span style="width:9px;height:9px;border-radius:50%;background:#22c55e;display:inline-block;"></span>
+                    <strong style="font-size:0.82rem;">Call • ${phone}</strong>
+                </div>
+                <span id="fcwTimer" style="font-family:monospace;font-size:0.8rem;color:#93c5fd;">00:00</span>
+            </div>
+            <div class="fcw-body">
+                <div id="fcwStatus" style="font-size:0.78rem;color:#cbd5e1;margin-bottom:0.65rem;">${statusText}</div>
+                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                    ${isTestMode ? `<button type="button" class="fcw-btn fcw-btn-test" onclick="completeCallFromWidget(true)">✓ Complete Test Call</button>` : ''}
+                    <button type="button" class="fcw-btn fcw-btn-ghost" onclick="hideFloatingCallWidget()">Hide</button>
+                </div>
+            </div>
+        `;
+    }
+
+    window.hideFloatingCallWidget = function() {
+        const el = document.getElementById('floatingCallWidget');
+        if (el) el.style.display = 'none';
+    };
+
+    window.completeCallFromWidget = function(isTest, durationSecondsOverride) {
+        if (window._fcwTimerInterval) {
+            clearInterval(window._fcwTimerInterval);
+            window._fcwTimerInterval = null;
+        }
+        const startedAt = window._activeCallStartedAt || new Date();
+        const elapsedSec = durationSecondsOverride != null
+            ? Number(durationSecondsOverride)
+            : Math.max(1, Math.round((Date.now() - startedAt.getTime()) / 1000));
+
+        const timeInput = document.getElementById('stageModalCallTime');
+        const durInput = document.getElementById('stageModalCallDuration');
+        if (timeInput) timeInput.value = toLocalDatetimeInputValue(startedAt);
+        if (durInput) durInput.value = formatCallDuration(elapsedSec);
+
+        window.callCompletedForModal = true;
+        const notice = document.getElementById('callMandatoryNotice');
+        if (notice) notice.style.display = 'block';
+        const s1 = document.getElementById('callTimeReqStar');
+        const s2 = document.getElementById('callDurReqStar');
+        if (s1) s1.style.display = 'inline';
+        if (s2) s2.style.display = 'inline';
+
+        const statusEl = document.getElementById('fcwStatus');
+        if (statusEl) statusEl.textContent = (isTest ? 'Test call completed' : 'Call completed') + ` (${formatCallDuration(elapsedSec)}). Fill & save modal.`;
+
+        const btn = document.getElementById('modalHeaderCallBtn');
+        if (btn) {
+            btn.disabled = false;
+            const ph = window.currentModalStudentData?.phone || '';
+            btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span>Call ${ph}</span>`;
+        }
+        setTimeout(() => hideFloatingCallWidget(), 3000);
+    };
+
     window.initiateTelephonyCall = async function(btn, phone, leadId) {
-        if (!phone || !btn || btn.disabled) return;
-        const originalHtml = btn.innerHTML;
+        if (!phone) return;
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
         const showUrlTemplate = '{{ route("calls.show", ["call" => "__CALL_ID__"]) }}';
 
-        btn.disabled = true;
-        btn.innerHTML = '⏳ Calling...';
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<span>⏳ Calling...</span>';
+        }
+        window._activeCallStartedAt = new Date();
+        if (window._fcwTimerInterval) clearInterval(window._fcwTimerInterval);
+        renderFloatingCallWidget(phone, 'Connecting call...', false);
+
+        window._fcwTimerInterval = setInterval(function() {
+            const tEl = document.getElementById('fcwTimer');
+            if (!tEl) return;
+            const sec = Math.max(0, Math.floor((Date.now() - window._activeCallStartedAt.getTime()) / 1000));
+            const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+            const ss = String(sec % 60).padStart(2, '0');
+            tEl.textContent = `${mm}:${ss}`;
+        }, 1000);
 
         try {
             const res = await fetch('{{ route("calls.initiate") }}', {
@@ -6105,19 +6317,26 @@
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': csrfToken
                 },
-                body: JSON.stringify({ phone: phone, lead_id: leadId || null })
+                body: JSON.stringify({ phone: phone, lead_id: (typeof leadId === 'number' ? leadId : null) })
             });
 
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
-                alert(data.message || 'Could not place call.');
-                btn.disabled = false;
-                btn.innerHTML = originalHtml;
+                const msg = data.message || 'Could not place call.';
+                if (msg.toLowerCase().includes('not configured') || res.status === 502 || res.status === 500) {
+                    renderFloatingCallWidget(phone, 'Telephony keys not configured yet — Test Mode active', true);
+                    return;
+                }
+                clearInterval(window._fcwTimerInterval);
+                hideFloatingCallWidget();
+                alert(msg);
+                if (btn) btn.disabled = false;
                 return;
             }
 
             const callId = data.id;
-            btn.innerHTML = '📡 Initiated';
+            const statusEl = document.getElementById('fcwStatus');
+            if (statusEl) statusEl.textContent = '📡 Call initiated...';
 
             let polls = 0;
             const maxPolls = 60;
@@ -6128,40 +6347,29 @@
                         headers: { 'Accept': 'application/json' }
                     });
                     if (!statusRes.ok) {
-                        if (polls >= maxPolls) {
-                            clearInterval(pollTimer);
-                            btn.disabled = false;
-                            btn.innerHTML = originalHtml;
-                        }
+                        if (polls >= maxPolls) clearInterval(pollTimer);
                         return;
                     }
                     const callData = await statusRes.json();
                     const st = (callData.status || '').toLowerCase();
-                    if (st === 'ringing') {
-                        btn.innerHTML = '🔔 Ringing...';
-                    } else if (st === 'answered') {
-                        btn.innerHTML = '🟢 In Call';
+                    const stEl = document.getElementById('fcwStatus');
+                    if (st === 'ringing' && stEl) {
+                        stEl.textContent = '🔔 Ringing candidate...';
+                    } else if (st === 'answered' && stEl) {
+                        stEl.textContent = '🟢 Call in progress...';
                     } else if (['completed', 'no_answer', 'busy', 'failed'].includes(st)) {
                         clearInterval(pollTimer);
-                        btn.innerHTML = st === 'completed' ? '✅ Done' : ('⚠️ ' + st.replace('_', ' '));
-                        setTimeout(function() {
-                            btn.disabled = false;
-                            btn.innerHTML = originalHtml;
-                        }, 2500);
+                        completeCallFromWidget(false, callData.duration ?? null);
                         return;
                     }
                 } catch (err) {}
 
                 if (polls >= maxPolls) {
                     clearInterval(pollTimer);
-                    btn.disabled = false;
-                    btn.innerHTML = originalHtml;
                 }
             }, 2500);
         } catch (err) {
-            alert('Network error placing call.');
-            btn.disabled = false;
-            btn.innerHTML = originalHtml;
+            renderFloatingCallWidget(phone, 'Telephony keys not configured — Test Mode active', true);
         }
     };
 </script>

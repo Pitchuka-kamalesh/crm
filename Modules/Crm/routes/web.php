@@ -80,7 +80,7 @@ Route::middleware(['auth', 'role:1,2'])->group(function () {
     Route::get('/crm/role-upload/sample', [RoleUploadController::class, 'downloadSample'])->name('crm.roleUpload.sample');
 });
 
-Route::middleware(['auth', 'role:1,2,3,4,7'])->group(function () {
+Route::middleware(['auth', 'role:1,2,3,4,7,8'])->group(function () {
     Route::post('/crm/calls/initiate', [CallController::class, 'initiate'])->name('calls.initiate');
     Route::get('/crm/calls/{call}', [CallController::class, 'show'])->name('calls.show');
     Route::get('/crm/calls/{call}/recording', [CallController::class, 'recording'])->name('calls.recording');
