@@ -5138,21 +5138,13 @@
                             <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">
                                 Stage Call Date &amp; Time <span id="callTimeReqStar" style="display: none; color: #ef4444;">*</span>
                             </label>
-                            <input type="datetime-local" id="stageModalCallTime" class="incharge-input incharge-input-no-icon" value="" style="height: 38px; font-size: 0.82rem; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 10px; background: #ffffff;">
+                            <input type="datetime-local" id="stageModalCallTime" class="incharge-input incharge-input-no-icon" value="" readonly style="height: 38px; font-size: 0.82rem; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 10px; background: #f1f5f9; cursor: not-allowed; pointer-events: none; color: #334155;">
                         </div>
                         <div>
                             <label for="stageModalCallDuration" style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">
                                 Call Duration <span id="callDurReqStar" style="display: none; color: #ef4444;">*</span>
                             </label>
-                            <div class="duration-input-wrap" id="stageDurationInputWrap" style="position: relative; width: 100%;">
-                                <input type="text" id="stageModalCallDuration" class="incharge-input incharge-input-no-icon" style="height: 38px; font-size: 0.82rem; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding-right: 2.2rem; cursor: pointer; background: #ffffff; font-family: inherit; font-weight: 600; color: #0f172a;" placeholder="Auto-filled after call (or select)" value="" onfocus="openDurationRoller('stageModalCallDuration')" onclick="openDurationRoller('stageModalCallDuration')">
-                                <button type="button" class="duration-roller-trigger" onclick="toggleDurationRoller(event, 'stageModalCallDuration')" title="Select call duration">
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <circle cx="12" cy="12" r="10"></circle>
-                                        <polyline points="12 6 12 12 16 14"></polyline>
-                                    </svg>
-                                </button>
-                            </div>
+                            <input type="text" id="stageModalCallDuration" class="incharge-input incharge-input-no-icon" readonly style="height: 38px; font-size: 0.82rem; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 10px; cursor: not-allowed; pointer-events: none; background: #f1f5f9; font-family: inherit; font-weight: 600; color: #334155;" placeholder="Auto-filled after call" value="">
                         </div>
                         <div style="grid-column: 1 / -1;">
                             <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 6px;">
