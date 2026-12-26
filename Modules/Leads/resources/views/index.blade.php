@@ -5121,18 +5121,22 @@
                         ✓ Call completed — Stage Call Date &amp; Time, Call Duration, and Calling Remarks are now mandatory. Click "Save Stage Status" before closing.
                     </div>
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.85rem;">
-                        <div>
-                            <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">
+                        <div style="grid-column: 1 / -1;">
+                            <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 6px;">
                                 Stage Call Person <span style="color: #ef4444;">*</span>
                             </label>
-                            <select id="stageModalCallPerson" class="incharge-select incharge-input-no-icon" style="height: 38px; font-size: 0.82rem; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 10px; background: #ffffff;">
-                                <option value="Student / Candidate" ${tcCallPerson === 'Student / Candidate' ? 'selected' : ''}>Student / Candidate</option>
-                                <option value="Father" ${tcCallPerson === 'Father' ? 'selected' : ''}>Father</option>
-                                <option value="Mother" ${tcCallPerson === 'Mother' ? 'selected' : ''}>Mother</option>
-                                <option value="Guardian" ${tcCallPerson === 'Guardian' ? 'selected' : ''}>Guardian</option>
-                                <option value="Brother / Sister" ${tcCallPerson === 'Brother / Sister' ? 'selected' : ''}>Brother / Sister</option>
-                                <option value="Other Family Member" ${tcCallPerson === 'Other Family Member' ? 'selected' : ''}>Other Family Member</option>
-                            </select>
+                            <div id="stageModalCallPersonGroup" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                                ${['Student / Candidate', 'Father', 'Mother', 'Guardian', 'Brother / Sister', 'Other Family Member'].map((personOpt, idx) => {
+                                    const selectedList = String(tcCallPerson || '').split(',').map(s => s.trim());
+                                    const isChecked = selectedList.includes(personOpt) || (selectedList.filter(Boolean).length === 0 && idx === 0);
+                                    return `
+                                        <label style="display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 7px; background: #ffffff; font-size: 0.78rem; font-weight: 600; color: #0f172a; cursor: pointer;">
+                                            <input type="checkbox" name="stageCallPerson" value="${personOpt}" ${isChecked ? 'checked' : ''} style="accent-color: #7f1d1d; cursor: pointer;">
+                                            <span>${personOpt}</span>
+                                        </label>
+                                    `;
+                                }).join('')}
+                            </div>
                         </div>
                         <div>
                             <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">
@@ -5857,7 +5861,12 @@
         const student = window.currentModalStudentData;
         if (!student) return;
 
-        const callPersonVal = document.getElementById('stageModalCallPerson')?.value || 'Student / Candidate';
+        const checkedPersons = Array.from(document.querySelectorAll('input[name="stageCallPerson"]:checked')).map(cb => cb.value);
+        if (checkedPersons.length === 0) {
+            alert('Please select at least one Stage Call Person.');
+            return;
+        }
+        const callPersonVal = checkedPersons.join(', ');
         const callTimeInput = document.getElementById('stageModalCallTime');
         const callDurationInput = document.getElementById('stageModalCallDuration');
         const callTimeVal = callTimeInput?.value || '';
