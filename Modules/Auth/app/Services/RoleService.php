@@ -17,6 +17,11 @@ class RoleService
         return 5;
     }
 
+    public static function employeeRoleId(): int
+    {
+        return 1;
+    }
+
     public static function studentRoleId(): int
     {
         return 5;

@@ -38,7 +38,7 @@
         1 => '💼',
         5 => '🎓',
     ];
-    $isStudent = ($currentUser && ($currentUser->user_type == 1 || (int)$currentUser->role_id === 5 || (int)$activeRoleId === 5));
+    $isStudent = ($currentUser && (int)$currentUser->user_type === 1);
 @endphp
 
 <!-- EXACT USER PROFILE & ROLE SWITCHER PILL (MATCHING USER SCREENSHOT) -->

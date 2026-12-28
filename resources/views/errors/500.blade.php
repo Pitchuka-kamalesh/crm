@@ -24,8 +24,8 @@
     @php
         $dashUrl = url('/');
         if (auth()->check()) {
-            if ((int)(auth()->user()->user_type ?? 0) === 2 && Route::has('crm.stddata')) {
-                $dashUrl = route('crm.stddata');
+            if ((int)(auth()->user()->user_type ?? 0) === 2 && Route::has('dashboard')) {
+                $dashUrl = route('dashboard');
             } elseif (Route::has('dashboards.index')) {
                 $dashUrl = route('dashboards.index');
             } elseif (Route::has('dashboard')) {

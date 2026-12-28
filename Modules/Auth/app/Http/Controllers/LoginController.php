@@ -614,8 +614,13 @@ class LoginController extends Controller
             return route('bulkleads.allotted');
         }
 
-        // 4. Employee / Admin (role_id 1 or user_type 2)
-        if ($user->user_type === 2 || $roleId === 1) {
+        // 4. Employee (role_id 1) -> Leads, because the CRM student pages do not allow this role
+        if ($roleId === 1) {
+            return route('leads.index');
+        }
+
+        // 5. Any other staff role
+        if ($user->user_type === 2) {
             return route('crm.stddata');
         }
 
@@ -629,7 +634,7 @@ class LoginController extends Controller
     {
         $user = Auth::user();
         // Students cannot switch roles
-        if ($user && ($user->user_type === 1 || RoleService::isStudent((int) $user->role_id) || RoleService::isStudent((int) $user->getActiveRoleId()))) {
+        if ((int) $user->user_type === 1) {
             return back()->withErrors(['role_id' => 'Students are not authorized to switch roles.']);
         }
 
@@ -640,12 +645,8 @@ class LoginController extends Controller
         $roleId = (int) $request->input('role_id');
 
         // Verify the user is actually assigned to this role in master.roles_assigned
-        $assigned = RoleService::getAssignedRoles($user->usercode);
-        $allowedRoleIds = !empty($assigned)
-            ? array_column($assigned, 'role_id')
-            : [(int)$user->getActiveRoleId()];
-
-        if (!in_array($roleId, $allowedRoleIds, true) && (int)$user->role_id !== RoleService::employeeRoleId()) {
+        $allowedRoleIds = array_column(RoleService::getAssignedRoles((string) $user->usercode), 'role_id') ?: $user->getAssignedRoleIds();
+        if (!in_array($roleId, $allowedRoleIds, true)) {
             return back()->withErrors(['role_id' => 'You are not assigned to this role.']);
         }
 
@@ -654,16 +655,7 @@ class LoginController extends Controller
         $role = Role::find($roleId);
         $roleName = $role ? $role->role_name : 'Role ' . $roleId;
 
-        $targetUrl = match ($roleId) {
-            3 => route('dean.dashboard'),
-            1, 2, 7 => route('crm.stddata'),
-            6 => route('crm.stdsearch'),
-            4 => route('leads.index'),
-            8 => route('bulkleads.allotted'),
-            default => route('dashboards.index'),
-        };
-
-        return redirect($targetUrl)->with('status', "Switched active view to: {$roleName}");
+        return redirect($this->getLandingUrlForUser($user))->with('status', "Switched active view to: {$roleName}");
     }
 
     /**

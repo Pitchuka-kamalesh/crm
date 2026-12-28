@@ -16,7 +16,7 @@
 <aside class="app-sidebar" id="appSidebar">
     <!-- 1. Top Brand Header -->
     <div class="sidebar-header">
-        <a href="{{ route('crm.stddata') }}" class="brand-wrapper">
+        <a href="{{ route('dashboard') }}" class="brand-wrapper">
             <div class="brand-emblem">
                 <img src="/images/vignan-shield-logo.png" alt="Vignan Emblem" class="brand-logo-img">
             </div>
