@@ -3,19 +3,25 @@
 namespace Modules\Crm\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Modules\Crm\Services\CallEventRecorder;
 use Modules\Crm\Services\TelephonyQueue;
 
 /**
  * Endpoints used ONLY by the worker on the Asterisk VM (outgoing HTTPS from campus).
- *   GET  /api/telephony/next  -> long poll, hands out one hangup or queued call (or 204 after ~20 s)
- *   POST /api/telephony/ack   -> worker reports originated / failed / ended
+ *   GET  /api/telephony/next      -> hands out one hangup or queued call, or 204 (?wait=N holds the request up to N seconds)
+ *   POST /api/telephony/ack       -> worker reports originated / failed / ended
+ *   POST /api/telephony/event     -> call status from the dialplan (RINGING, ANSWERED, final DIALSTATUS)
+ *   POST /api/telephony/recording -> finished recording
  * Auth: header  Authorization: Bearer <TELEPHONY_WORKER_TOKEN>
  */
 class TelephonyWorkerController extends Controller
 {
-    private const WAIT_SECONDS = 20;   // long-poll length (keep below PHP max_execution_time)
+    // A waiting request occupies a PHP worker, and blocks the whole CRM when there is only one. Keep it short.
+    private const DEFAULT_WAIT_SECONDS = 1;
+    private const MAX_WAIT_SECONDS = 20;
 
     private function authorizeWorker(Request $r): void
     {
@@ -26,19 +32,20 @@ class TelephonyWorkerController extends Controller
     public function next(Request $r)
     {
         $this->authorizeWorker($r);
-        @set_time_limit(self::WAIT_SECONDS + 10);
+        $wait = max(0, min(self::MAX_WAIT_SECONDS, $r->integer('wait', self::DEFAULT_WAIT_SECONDS)));
+        @set_time_limit($wait + 10);
 
-        $deadline = microtime(true) + self::WAIT_SECONDS;
-        do {
+        $deadline = microtime(true) + $wait;
+        while (true) {
             // must run before claiming, so an old request is never dialled late
             TelephonyQueue::closeStale();
 
             // only workers that ask for hangups get them (an older worker would dial them as calls)
             if ($r->boolean('hangup')) {
                 $hangup = DB::selectOne(
-                    "UPDATE master.call_requests
+                    "UPDATE crm.call_requests
                         SET hangup_claimed_at = now(), updated_at = now()
-                      WHERE id = (SELECT id FROM master.call_requests
+                      WHERE id = (SELECT id FROM crm.call_requests
                                    WHERE hangup_requested_at > now() - interval '60 seconds'
                                      AND status IN ('claimed', 'originated')
                                      -- handed out again every 5 s until the call is really over
@@ -56,9 +63,9 @@ class TelephonyWorkerController extends Controller
 
             // claim exactly one call; SKIP LOCKED makes double-dialing impossible
             $call = DB::selectOne(
-                "UPDATE master.call_requests
+                "UPDATE crm.call_requests
                     SET status = 'claimed', claimed_at = now(), updated_at = now()
-                  WHERE id = (SELECT id FROM master.call_requests
+                  WHERE id = (SELECT id FROM crm.call_requests
                                WHERE status = 'queued'
                                ORDER BY id
                                FOR UPDATE SKIP LOCKED
@@ -68,8 +75,11 @@ class TelephonyWorkerController extends Controller
             if ($call) {
                 return response()->json($call);
             }
+            if (microtime(true) >= $deadline) {
+                break;
+            }
             usleep(500_000);   // 0.5 s
-        } while (microtime(true) < $deadline);
+        }
 
         return response()->noContent();   // 204: nothing to do, worker asks again
     }
@@ -83,30 +93,64 @@ class TelephonyWorkerController extends Controller
             'error'  => 'nullable|string|max:255',
         ]);
 
+        $row = DB::table('crm.call_requests')->where('id', $data['id'])->first();
+        if (!$row) {
+            return response()->json(['ok' => true]);
+        }
+
+        // Asterisk has no such call any more. While "claimed" it may just not have started ringing yet.
         if ($data['status'] === 'ended') {
-            $ref = DB::table('master.call_requests')->where('id', $data['id'])->value('custom_ref');
-            if ($ref) {
-                TelephonyQueue::markEnded($ref);
+            if ($row->status === 'originated') {
+                TelephonyQueue::closeLogs([$row->custom_ref], 'end of call not reported by PBX');
+                TelephonyQueue::markEnded($row->custom_ref);
             }
             return response()->json(['ok' => true]);
         }
 
         // hung up from the CRM while the telecaller's phone was still ringing
-        $row = DB::table('master.call_requests')->where('id', $data['id'])->first();
-        if ($data['status'] === 'failed' && ($row->hangup_requested_at ?? null)) {
+        if ($data['status'] === 'failed' && $row->hangup_requested_at) {
             $data['status'] = 'cancelled';
             $data['error']  = 'cancelled by user';
         }
 
-        DB::table('master.call_requests')
+        $updated = DB::table('crm.call_requests')
             ->where('id', $data['id'])
             ->where('status', 'claimed')
             ->update([
                 'status'        => $data['status'],
                 'error'         => $data['error'] ?? null,
-                'originated_at' => $data['status'] === 'originated' ? now() : null,
-                'updated_at'    => now(),
+                // database clock, because closeStale() compares it with the database's now()
+                'originated_at' => $data['status'] === 'originated' ? DB::raw('now()') : null,
+                'updated_at'    => DB::raw('now()'),
             ]);
+        if ($updated && $data['status'] !== 'originated') {
+            TelephonyQueue::closeLogs([$row->custom_ref], $data['error'] ?? 'call failed');
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function event(Request $r): JsonResponse
+    {
+        $this->authorizeWorker($r);
+        CallEventRecorder::record($r->validate([
+            'custom_ref'   => 'required|uuid',
+            'status'       => 'required|string|max:50',
+            'duration'     => 'nullable|integer',
+            'hangup_cause' => 'nullable|string|max:100',
+        ]));
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function recording(Request $r): JsonResponse
+    {
+        $this->authorizeWorker($r);
+        $r->validate([
+            'custom_ref' => ['required', 'uuid'],
+            'file'       => ['required', 'file', 'max:51200'],   // 50 MB
+        ]);
+        CallEventRecorder::storeRecording($r->input('custom_ref'), $r->file('file'));
 
         return response()->json(['ok' => true]);
     }

@@ -17,6 +17,7 @@ use Modules\Auth\Models\Role;
 use Modules\Auth\Services\RoleService;
 use Modules\Leads\Services\TelecallerService;
 use Modules\Leads\Services\BulkTelecallerService;
+use Modules\Leads\Services\LeadOwnershipService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -788,23 +789,12 @@ class LeadsController extends Controller
         $roleId = $user ? $user->getActiveRoleId() : RoleService::telecallerRoleId();
         $cleanTarget = str_replace('APP', '', $applinano);
 
-        // Strict telecaller isolation: telecaller can ONLY touch their own allocated leads
-        if (RoleService::isTelecaller($roleId) && $user) {
-            $empCode = $user->usercode;
-            $isAllocated = TelecallerLead::where('empcode', $empCode)
-                ->where(function ($q) use ($applinano, $cleanTarget) {
-                    $q->where('applino', $applinano)
-                      ->orWhere('phoneno', $cleanTarget)
-                      ->orWhere('phoneno', $applinano);
-                })
-                ->exists();
-
-            if (!$isAllocated) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized. This student lead is not allocated to you.'
-                ], 403);
-            }
+        // Telecallers and bulk counsellors can ONLY touch their own allocated leads
+        if (!LeadOwnershipService::canAccess($user, $applinano)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized. This student lead is not allocated to you.',
+            ], 403);
         }
 
         $telecallerLead = TelecallerLead::where('applino', $applinano)
@@ -896,23 +886,12 @@ class LeadsController extends Controller
             ->orWhere('phoneno', $cleanTarget)
             ->first();
 
-        // Strict telecaller isolation: telecaller can ONLY touch their own allocated leads
-        if (RoleService::isTelecaller($roleId) && $user) {
-            $empCode = $user->usercode;
-            $isAllocated = TelecallerLead::where('empcode', $empCode)
-                ->where(function ($q) use ($applinano, $cleanTarget, $student) {
-                    $q->where('applino', $applinano)
-                      ->orWhere('phoneno', $student?->phoneno ?? $cleanTarget)
-                      ->orWhere('phoneno', $applinano);
-                })
-                ->exists();
-
-            if (!$isAllocated) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized. This student lead is not allocated to you.'
-                ], 403);
-            }
+        // Telecallers and bulk counsellors can ONLY touch their own allocated leads
+        if (!LeadOwnershipService::canAccess($user, $applinano)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized. This student lead is not allocated to you.',
+            ], 403);
         }
 
         $telecallerLead = TelecallerLead::where('applino', $applinano)
@@ -1116,10 +1095,20 @@ class LeadsController extends Controller
      */
     public function logTask(Request $request)
     {
+        $user = auth()->user();
+        $isRestricted = $user && LeadOwnershipService::isRestricted((int) $user->getActiveRoleId());
+        $target = trim((string) ($request->input('phoneno') ?: $request->input('applino')));
+        if (!LeadOwnershipService::canAccess($user, $target)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized. This student lead is not allocated to you.',
+            ], 403);
+        }
+
         $res = TelecallerService::logLeadTask([
             'applino' => $request->input('applino'),
             'phoneno' => $request->input('phoneno'),
-            'empcode' => $request->input('empcode') ?: (auth()->user()?->usercode ?? ''),
+            'empcode' => ($isRestricted ? null : $request->input('empcode')) ?: ($user?->usercode ?? ''),
             'stage_name' => $request->input('stage_name', 'Telecaller Follow-up'),
             'stage_remark' => $request->input('stage_remark', ''),
             'followup_date' => $request->input('followup_date'),
@@ -1149,28 +1138,12 @@ class LeadsController extends Controller
         $roleId = $user ? $user->getActiveRoleId() : RoleService::telecallerRoleId();
         $cleanTarget = str_replace('APP', '', trim($applinano));
 
-        if (RoleService::isTelecaller($roleId) && $user) {
-            $empCode = $user->usercode;
-            $studentForPhone = CrmStudentRegistration::where('applinano', $cleanTarget)->first();
-            $stdPhone = $studentForPhone?->phoneno;
-
-            $isAllocated = TelecallerLead::where('empcode', $empCode)
-                ->where(function ($q) use ($applinano, $cleanTarget, $stdPhone) {
-                    $q->where('applino', $applinano)
-                      ->orWhere('applino', $cleanTarget)
-                      ->orWhere('phoneno', $cleanTarget);
-                    if (!empty($stdPhone)) {
-                        $q->orWhere('phoneno', $stdPhone);
-                    }
-                })
-                ->exists();
-
-            if (!$isAllocated) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized. This student lead is not allocated to you.',
-                ], 403);
-            }
+        // Telecallers and bulk counsellors can ONLY touch their own allocated leads
+        if (!LeadOwnershipService::canAccess($user, $applinano)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized. This student lead is not allocated to you.',
+            ], 403);
         }
 
         $couponId = $request->filled('coupon_id') ? (int) $request->input('coupon_id') : null;
@@ -1194,28 +1167,12 @@ class LeadsController extends Controller
         $roleId = $user ? $user->getActiveRoleId() : RoleService::telecallerRoleId();
         $cleanTarget = str_replace('APP', '', trim($applinano));
 
-        if (RoleService::isTelecaller($roleId) && $user) {
-            $empCode = $user->usercode;
-            $studentForPhone = CrmStudentRegistration::where('applinano', $cleanTarget)->first();
-            $stdPhone = $studentForPhone?->phoneno;
-
-            $isAllocated = TelecallerLead::where('empcode', $empCode)
-                ->where(function ($q) use ($applinano, $cleanTarget, $stdPhone) {
-                    $q->where('applino', $applinano)
-                      ->orWhere('applino', $cleanTarget)
-                      ->orWhere('phoneno', $cleanTarget);
-                    if (!empty($stdPhone)) {
-                        $q->orWhere('phoneno', $stdPhone);
-                    }
-                })
-                ->exists();
-
-            if (!$isAllocated) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unauthorized. This student lead is not allocated to you.',
-                ], 403);
-            }
+        // Telecallers and bulk counsellors can ONLY touch their own allocated leads
+        if (!LeadOwnershipService::canAccess($user, $applinano)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized. This student lead is not allocated to you.',
+            ], 403);
         }
 
         $res = \Modules\Finance\Services\CouponService::removeCounsellerCouponFromStudent($cleanTarget);
@@ -1233,20 +1190,9 @@ class LeadsController extends Controller
         $user = auth()->user();
         $roleId = $user ? $user->getActiveRoleId() : null;
 
-        if (RoleService::isTelecaller($roleId) && $user) {
-            $empCode = $user->usercode;
-            $isAllocated = TelecallerLead::where('empcode', $empCode)
-                ->where(function ($q) use ($cleanAppli, $phone) {
-                    if ($cleanAppli !== '' && $cleanAppli !== '0') {
-                        $q->where('applino', $cleanAppli)->orWhere('phoneno', $cleanAppli);
-                    }
-                    if ($phone !== '' && $phone !== '0') {
-                        $q->orWhere('phoneno', $phone);
-                    }
-                })
-                ->exists();
-
-            if (!$isAllocated) {
+        // Both filters below must point at the user's own lead
+        foreach (array_filter([$cleanAppli, $phone], fn (string $target): bool => $target !== '' && $target !== '0') as $target) {
+            if (!LeadOwnershipService::canAccess($user, $target)) {
                 return response()->json([
                     'success' => false,
                     'history' => [],

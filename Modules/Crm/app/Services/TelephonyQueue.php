@@ -12,27 +12,53 @@ use Modules\Crm\Models\CallLog;
  */
 class TelephonyQueue
 {
-    private const EXPIRE_SECONDS        = 60;    // queued longer than this = expired (worker/VM down)
-    private const CLAIM_TIMEOUT_SECONDS = 180;   // claimed longer than this = failed; keep well above RING_AGENT_SECONDS + ack retries
+    public const ACTIVE = ['queued', 'claimed', 'originated'];
 
-    /** Queue a click-to-call. Returns the custom_ref (CRM_REF) used in webhooks. */
-    public static function enqueue(string $agentExt, string $phone, ?int $leadId = null, ?int $userId = null): string
+    private const EXPIRE_SECONDS         = 60;     // queued longer than this = expired (worker/VM down)
+    private const CLAIM_TIMEOUT_SECONDS  = 180;    // claimed longer than this = failed; keep well above RING_AGENT_SECONDS + ack retries
+    private const HANGUP_TIMEOUT_SECONDS = 90;     // hangup asked but never confirmed = closed (hangups are handed out for 60 s)
+    private const MAX_CALL_SECONDS       = 7200;   // no call lasts longer; its end was never reported
+
+    /** Extension of the phone on this telecaller's desk, or null when none is assigned. */
+    public static function extensionFor(?string $empCode): ?string
     {
-        $phone = substr(preg_replace('/\D/', '', $phone), -10);
-        if (strlen($phone) !== 10) {
-            throw new \InvalidArgumentException('Phone number must have 10 digits');
+        if ($empCode === null || trim($empCode) === '') {
+            return null;
+        }
+
+        return DB::table('crm.telecaller_extensions')->where('emp_code', trim($empCode))->value('extension');
+    }
+
+    /** 10-digit Indian mobile number from input such as "+91 98765 43210", or null when it is not one. */
+    public static function normalizePhone(string $phone): ?string
+    {
+        $digits = (string) preg_replace('/\D/', '', $phone);
+
+        return preg_match('/^(?:91|0)?([6-9]\d{9})$/', $digits, $m) ? $m[1] : null;
+    }
+
+    /**
+     * Queue a click-to-call. Returns the custom_ref (CRM_REF) used in call events.
+     *
+     * @throws \Illuminate\Database\UniqueConstraintViolationException when the user already has an active call
+     */
+    public static function enqueue(string $agentExt, string $phone, ?string $leadRef = null, ?int $userId = null): string
+    {
+        $phone = self::normalizePhone($phone);
+        if ($phone === null) {
+            throw new \InvalidArgumentException('Not a valid 10-digit mobile number');
         }
         if (!preg_match('/^\d{3,6}$/', $agentExt)) {
             throw new \InvalidArgumentException('Invalid extension');
         }
 
         $ref = (string) Str::uuid();
-        DB::transaction(function () use ($ref, $agentExt, $phone, $leadId, $userId) {
+        DB::transaction(function () use ($ref, $agentExt, $phone, $leadRef, $userId) {
             DB::table('crm.call_requests')->insert([
                 'custom_ref' => $ref,
                 'agent_ext'  => $agentExt,
                 'phone'      => $phone,
-                'lead_id'    => $leadId,
+                'lead_ref'   => $leadRef,
                 'user_id'    => $userId,
                 'status'     => 'queued',
                 // database clock, because closeStale() compares it with the database's now()
@@ -43,7 +69,7 @@ class TelephonyQueue
             CallLog::create([
                 'client_ref'   => $ref,
                 'user_id'      => $userId ?? 0,
-                'lead_id'      => $leadId,
+                'lead_ref'     => $leadRef,
                 'agent_number' => $agentExt,
                 'destination'  => $phone,
                 'status'       => 'initiated',
@@ -66,10 +92,7 @@ class TelephonyQueue
             [$ref, $userId]
         );
         if ($cancelled) {
-            DB::table('crm.call_logs')
-                ->where('client_ref', $ref)
-                ->where('status', 'initiated')
-                ->update(['status' => 'failed', 'error' => 'cancelled by user', 'updated_at' => now()]);
+            self::closeLogs([$ref], 'cancelled by user');
             return 'cancelled';
         }
         $requested = DB::update(
@@ -81,28 +104,58 @@ class TelephonyQueue
         return $requested ? 'requested' : 'not_active';
     }
 
-    /** Call from the call-status webhook when the call is over, so the page shows "Call ended". */
+    /**
+     * The call is over, so the page shows "Call ended".
+     * "claimed" counts too: the end can arrive before the worker's "originated" report.
+     */
     public static function markEnded(string $ref): void
     {
         DB::update(
             "UPDATE crm.call_requests SET status = 'ended', updated_at = now()
-              WHERE custom_ref = ? AND status = 'originated'",
+              WHERE custom_ref = ? AND status IN ('claimed', 'originated')",
             [$ref]
         );
     }
 
-    /** Close requests the worker never picked up, or picked up but never reported on. */
+    /**
+     * Close call logs whose request is finished without a final status from Asterisk.
+     *
+     * @param array<int, string> $refs
+     */
+    public static function closeLogs(array $refs, string $error): void
+    {
+        if ($refs === []) {
+            return;
+        }
+
+        CallLog::whereIn('client_ref', $refs)->where('status', 'answered')
+            ->update(['status' => 'completed', 'error' => $error, 'updated_at' => now()]);
+        CallLog::whereIn('client_ref', $refs)->whereIn('status', ['initiated', 'ringing'])
+            ->update(['status' => 'failed', 'error' => $error, 'updated_at' => now()]);
+    }
+
+    /**
+     * Close requests that nobody will finish any more. Runs from the scheduler, when a call is
+     * placed and when a page polls an old call, so it also works while the worker is offline.
+     */
     public static function closeStale(): void
     {
-        DB::update(
-            "UPDATE crm.call_requests SET status = 'expired', error = 'not picked up by PBX', updated_at = now()
-              WHERE status = 'queued' AND created_at < now() - make_interval(secs => ?)",
-            [self::EXPIRE_SECONDS]
+        self::closeWhere('expired', 'not picked up by PBX',
+            "status = 'queued' AND created_at < now() - make_interval(secs => ?)", self::EXPIRE_SECONDS);
+        self::closeWhere('failed', 'no result from PBX worker',
+            "status = 'claimed' AND claimed_at < now() - make_interval(secs => ?)", self::CLAIM_TIMEOUT_SECONDS);
+        self::closeWhere('ended', 'hangup not confirmed by PBX',
+            "status = 'originated' AND hangup_requested_at < now() - make_interval(secs => ?)", self::HANGUP_TIMEOUT_SECONDS);
+        self::closeWhere('ended', 'end of call not reported by PBX',
+            "status = 'originated' AND COALESCE(originated_at, updated_at) < now() - make_interval(secs => ?)", self::MAX_CALL_SECONDS);
+    }
+
+    private static function closeWhere(string $status, string $error, string $condition, int $seconds): void
+    {
+        $rows = DB::select(
+            "UPDATE crm.call_requests SET status = ?, error = ?, updated_at = now() WHERE {$condition} RETURNING custom_ref",
+            [$status, $error, $seconds]
         );
-        DB::update(
-            "UPDATE crm.call_requests SET status = 'failed', error = 'no result from PBX worker', updated_at = now()
-              WHERE status = 'claimed' AND claimed_at < now() - make_interval(secs => ?)",
-            [self::CLAIM_TIMEOUT_SECONDS]
-        );
+        self::closeLogs(array_column($rows, 'custom_ref'), $error);
     }
 }

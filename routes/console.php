@@ -89,6 +89,8 @@ Schedule::command('exam:send-tomorrow-slot-sms')
 
 
     Schedule::call(function () {
+    \Modules\Crm\Services\TelephonyQueue::closeStale();
+
     \Modules\Crm\Models\CallLog::where('status', 'initiated')
         ->where('created_at', '<', now()->subMinutes(2))
         ->update(['status' => 'failed', 'error' => 'Agent did not answer', 'updated_at' => now()]);
@@ -97,3 +99,42 @@ Schedule::command('exam:send-tomorrow-slot-sms')
         ->where('updated_at', '<', now()->subHours(2))
         ->update(['status' => 'completed', 'updated_at' => now()]);
 })->name('calls:close-stale')->everyMinute()->withoutOverlapping();
+
+/**
+ * Which desk phone rings when a telecaller clicks "Call to student".
+ *
+ * Usage:
+ *   php artisan telephony:extension                  # List
+ *   php artisan telephony:extension 03434 1009       # Employee 03434 uses extension 1009
+ *   php artisan telephony:extension 03434 --remove
+ */
+Artisan::command('telephony:extension {emp_code? : Employee code (login usercode)} {extension? : Asterisk extension, 3-6 digits} {--remove : Remove the extension of this employee}', function () {
+    $table = \Illuminate\Support\Facades\DB::table('crm.telecaller_extensions');
+    $empCode = trim((string) $this->argument('emp_code'));
+    $extension = trim((string) $this->argument('extension'));
+
+    if ($empCode === '') {
+        $this->table(['Employee', 'Extension'], $table->orderBy('extension')->get(['emp_code', 'extension'])->map(fn ($row) => [$row->emp_code, $row->extension])->all());
+        return 0;
+    }
+    if ($this->option('remove')) {
+        $this->info($table->where('emp_code', $empCode)->delete() ? "Extension of {$empCode} removed." : "{$empCode} has no extension.");
+        return 0;
+    }
+    if (!preg_match('/^\d{3,6}$/', $extension)) {
+        $this->error('Extension must have 3 to 6 digits.');
+        return 1;
+    }
+    if (!\Modules\Auth\Models\User::where('usercode', $empCode)->exists()) {
+        $this->error("No CRM login has the employee code {$empCode}.");
+        return 1;
+    }
+    $owner = (clone $table)->where('extension', $extension)->where('emp_code', '!=', $empCode)->value('emp_code');
+    if ($owner !== null) {
+        $this->error("Extension {$extension} belongs to {$owner}. Remove it there first: php artisan telephony:extension {$owner} --remove");
+        return 1;
+    }
+    $table->updateOrInsert(['emp_code' => $empCode], ['extension' => $extension, 'updated_at' => now()]);
+    $this->info("{$empCode} now uses extension {$extension}.");
+    return 0;
+})->purpose('List or set the Asterisk extension of a telecaller');

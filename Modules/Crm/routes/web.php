@@ -88,8 +88,9 @@ Route::middleware(['auth', 'role:1,2'])->group(function () {
 // });
 Route::middleware('auth','role:4,8')->group(function () {
     Route::post('/telephony/call', [ClickToCallController::class, 'call']);
-    Route::get('/telephony/call/{ref}', [ClickToCallController::class, 'status']);
-    Route::post('/telephony/hangup/{ref}', [ClickToCallController::class, 'hangup']);
+    Route::get('/telephony/active', [ClickToCallController::class, 'active']);
+    Route::get('/telephony/call/{ref}', [ClickToCallController::class, 'status'])->whereUuid('ref');
+    Route::post('/telephony/hangup/{ref}', [ClickToCallController::class, 'hangup'])->whereUuid('ref');
 });
 
 // Telephony Provider Webhook (stateless, CSRF-exempt)

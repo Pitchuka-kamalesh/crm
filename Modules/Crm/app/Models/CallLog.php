@@ -10,7 +10,7 @@ class CallLog extends Model
      * The attributes that are mass assignable.
      */
     protected $fillable = [
-    'client_ref', 'user_id', 'lead_id', 'agent_number', 'destination',
+    'client_ref', 'user_id', 'lead_id', 'lead_ref', 'agent_number', 'destination',
     'vendor_call_id', 'status', 'answered_at', 'ended_at', 'duration',
     'hangup_cause', 'recording_url', 'recording_path', 'recording_mime',
     'recording_bytes', 'error',
