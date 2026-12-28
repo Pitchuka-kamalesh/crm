@@ -6275,92 +6275,180 @@
         setTimeout(() => hideFloatingCallWidget(), 3000);
     };
 
+    // ================= CLICK-TO-CALL THROUGH THE QUEUE (Call -> Cancel / Hang up) =================
+    window._queueCall = null;   // the call in progress: { ref, leadKey, phone, status, clickedAt, answeredAt, timer, btnHtml }
+
+    function queueCallRequest(method, url, body) {
+        return fetch(url, {
+            method: method,
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+            },
+            body: body ? JSON.stringify(body) : undefined
+        }).then(async function(res) {
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                const expired = res.status === 401 || res.status === 419;
+                throw new Error(expired ? 'Session expired, please reload the page.' : (data.message || ('Call error (HTTP ' + res.status + ')')));
+            }
+            return data;
+        });
+    }
+
+    function showQueueCallWidget(call) {
+        let el = document.getElementById('floatingCallWidget');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'floatingCallWidget';
+            el.className = 'fcw-card';
+            document.body.appendChild(el);
+        }
+        el.style.display = 'block';
+        el.innerHTML = `
+            <div class="fcw-head">
+                <strong id="fcwPhone" style="font-size:0.95rem;"></strong>
+                <span id="fcwTimer" style="font-family:monospace;font-size:1.05rem;font-weight:800;color:#93c5fd;">00:00</span>
+            </div>
+            <div class="fcw-body">
+                <div id="fcwStatus" style="font-size:0.88rem;line-height:1.45;color:#e2e8f0;margin-bottom:0.9rem;"></div>
+                <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+                    <button type="button" id="fcwHangupBtn" class="fcw-btn fcw-btn-end" onclick="hangupQueueCall()">Cancel</button>
+                    <button type="button" class="fcw-btn fcw-btn-ghost" onclick="hideFloatingCallWidget()">Hide</button>
+                </div>
+            </div>
+        `;
+        document.getElementById('fcwPhone').textContent = 'Call: ' + call.phone;
+        updateQueueCallWidget(call);
+    }
+
+    function updateQueueCallWidget(call) {
+        const labels = {
+            sending: 'Adding to queue...',
+            queued: 'In queue...',
+            claimed: 'Your phone is ringing, please answer it.',
+            originated: 'Calling the student / in call.'
+        };
+        const statusEl = document.getElementById('fcwStatus');
+        const hangBtn = document.getElementById('fcwHangupBtn');
+        if (statusEl) statusEl.textContent = labels[call.status] || call.status;
+        if (hangBtn) {
+            hangBtn.disabled = !call.ref;
+            hangBtn.textContent = call.status === 'originated' ? 'Hang up' : 'Cancel';
+        }
+    }
+
+    // The call is over. talked = the telecaller answered, so the stage form must be filled in.
+    function finishQueueCall(call, talked, message) {
+        if (window._queueCall !== call) return;
+        window._queueCall = null;
+        clearTimeout(call.timer);
+        clearInterval(window._fcwTimerInterval);
+        window._fcwTimerInterval = null;
+
+        const hangBtn = document.getElementById('fcwHangupBtn');
+        if (hangBtn) hangBtn.style.display = 'none';
+        const btn = document.getElementById('widgetCallStudentBtn');
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = call.btnHtml;
+        }
+
+        const openStudent = window.currentModalStudentData;
+        const sameStudent = openStudent && String(openStudent.leadKey) === String(call.leadKey);
+        if (talked && sameStudent) {
+            window._activeCallStartedAt = call.answeredAt || call.clickedAt;
+            const seconds = Math.max(1, Math.round((Date.now() - window._activeCallStartedAt.getTime()) / 1000));
+            completeCallFromWidget(false, seconds);
+            return;
+        }
+        const statusEl = document.getElementById('fcwStatus');
+        if (statusEl) statusEl.textContent = message;
+        setTimeout(function() { if (!window._queueCall) hideFloatingCallWidget(); }, 5000);
+    }
+
+    function applyQueueCallStatus(call, status, error) {
+        if (window._queueCall !== call) return;
+        if (status === 'originated' && !call.answeredAt) call.answeredAt = new Date();
+        if (['queued', 'claimed', 'originated'].includes(status)) {
+            call.status = status;
+            updateQueueCallWidget(call);
+            call.timer = setTimeout(function() { pollQueueCall(call); }, status === 'originated' ? 2000 : 1000);
+        } else if (status === 'ended') {
+            finishQueueCall(call, true, 'Call ended.');
+        } else if (status === 'cancelled') {
+            finishQueueCall(call, false, 'Call cancelled.');
+        } else if (status === 'expired') {
+            finishQueueCall(call, false, 'Phone system is offline. Please try again.');
+        } else {
+            finishQueueCall(call, false, 'Call failed' + (error ? ': ' + error : '.'));
+        }
+    }
+
+    function pollQueueCall(call) {
+        queueCallRequest('GET', '/telephony/call/' + call.ref)
+            .then(function(s) { applyQueueCallStatus(call, s.status, s.error); })
+            .catch(function(err) {
+                if (window._queueCall !== call) return;
+                const statusEl = document.getElementById('fcwStatus');
+                if (statusEl) statusEl.textContent = err.message;
+                call.timer = setTimeout(function() { pollQueueCall(call); }, 3000);
+            });
+    }
+
+    window.hangupQueueCall = function() {
+        const call = window._queueCall;
+        if (!call || !call.ref) return;
+        const hangBtn = document.getElementById('fcwHangupBtn');
+        if (hangBtn) hangBtn.disabled = true;
+        queueCallRequest('POST', '/telephony/hangup/' + call.ref)
+            .then(function() {
+                const talked = call.status === 'originated';
+                finishQueueCall(call, talked, talked ? 'Call ended.' : 'Call cancelled.');
+            })
+            .catch(function(err) {
+                if (hangBtn) hangBtn.disabled = false;
+                const statusEl = document.getElementById('fcwStatus');
+                if (statusEl) statusEl.textContent = err.message;
+            });
+    };
+
     window.initiateTelephonyCall = async function(btn, phone, leadId) {
         if (!phone) return;
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
-        const showUrlTemplate = '{{ route("calls.show", ["call" => "__CALL_ID__"]) }}';
-
+        if (window._queueCall) {                    // one call at a time: show the one in progress
+            const el = document.getElementById('floatingCallWidget');
+            if (el) el.style.display = 'block';
+            return;
+        }
+        const call = {
+            ref: null, leadKey: leadId, phone: phone, status: 'sending',
+            clickedAt: new Date(), answeredAt: null, timer: null, btnHtml: btn ? btn.innerHTML : 'Call to student'
+        };
+        window._queueCall = call;
         if (btn) {
             btn.disabled = true;
-            btn.innerHTML = '<span>⏳ Calling...</span>';
+            btn.innerHTML = '<span>Calling...</span>';
         }
-        window._activeCallStartedAt = new Date();
-        if (window._fcwTimerInterval) clearInterval(window._fcwTimerInterval);
-        renderFloatingCallWidget(phone, 'Connecting call...', false);
+        showQueueCallWidget(call);
 
+        clearInterval(window._fcwTimerInterval);
         window._fcwTimerInterval = setInterval(function() {
             const tEl = document.getElementById('fcwTimer');
-            if (!tEl) return;
-            const sec = Math.max(0, Math.floor((Date.now() - window._activeCallStartedAt.getTime()) / 1000));
-            const mm = String(Math.floor(sec / 60)).padStart(2, '0');
-            const ss = String(sec % 60).padStart(2, '0');
-            tEl.textContent = `${mm}:${ss}`;
+            if (!tEl || !call.answeredAt) return;   // counts from when the telecaller answers
+            const sec = Math.floor((Date.now() - call.answeredAt.getTime()) / 1000);
+            tEl.textContent = String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
         }, 1000);
 
         try {
-            const res = await fetch('{{ route("calls.initiate") }}', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken
-                },
-                body: JSON.stringify({ phone: phone, lead_id: (typeof leadId === 'number' ? leadId : null) })
+            const data = await queueCallRequest('POST', '/telephony/call', {
+                phone: String(phone),
+                lead_id: Number.isInteger(leadId) ? leadId : null
             });
-
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) {
-                const msg = data.message || ('Call error (HTTP ' + res.status + ')');
-                if (msg.toLowerCase().includes('not configured')) {
-                    renderFloatingCallWidget(phone, 'Telephony keys not configured yet — Test Mode active', true);
-                    return;
-                }
-                clearInterval(window._fcwTimerInterval);
-                hideFloatingCallWidget();
-                alert(msg);
-                if (btn) btn.disabled = false;
-                return;
-            }
-
-            const callId = data.id;
-            const statusEl = document.getElementById('fcwStatus');
-            if (statusEl) statusEl.textContent = '📡 Call initiated...';
-
-            let polls = 0;
-            const maxPolls = 60;
-            const pollTimer = setInterval(async function() {
-                polls++;
-                try {
-                    const statusRes = await fetch(showUrlTemplate.replace('__CALL_ID__', callId), {
-                        headers: { 'Accept': 'application/json' }
-                    });
-                    if (!statusRes.ok) {
-                        if (polls >= maxPolls) clearInterval(pollTimer);
-                        return;
-                    }
-                    const callData = await statusRes.json();
-                    const st = (callData.status || '').toLowerCase();
-                    const stEl = document.getElementById('fcwStatus');
-                    if (st === 'ringing' && stEl) {
-                        stEl.textContent = '🔔 Ringing candidate...';
-                    } else if (st === 'answered' && stEl) {
-                        stEl.textContent = '🟢 Call in progress...';
-                    } else if (['completed', 'no_answer', 'busy', 'failed'].includes(st)) {
-                        clearInterval(pollTimer);
-                        completeCallFromWidget(false, callData.duration ?? null);
-                        return;
-                    }
-                } catch (err) {}
-
-                if (polls >= maxPolls) {
-                    clearInterval(pollTimer);
-                }
-            }, 2500);
+            call.ref = data.ref;
+            applyQueueCallStatus(call, data.status);
         } catch (err) {
-            clearInterval(window._fcwTimerInterval);
-            hideFloatingCallWidget();
-            alert('Network error placing call: ' + (err?.message || 'Unable to reach server'));
-            if (btn) btn.disabled = false;
+            finishQueueCall(call, false, err.message);
         }
     };
 </script>

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Crm\Jobs\DownloadRecording;
 use Modules\Crm\Models\CallEvent;
 use Modules\Crm\Models\CallLog;
+use Modules\Crm\Services\TelephonyQueue;
 use Modules\Crm\Services\TelephonyService;
 
 class CallWebhookController extends Controller
@@ -57,6 +58,10 @@ class CallWebhookController extends Controller
                 $upd['status'] = $m['status'];
             }
             $log->update($upd);
+
+            if (in_array($m['status'], ['completed', 'no_answer', 'busy', 'failed'], true) && \Illuminate\Support\Str::isUuid((string) ($m['client_ref'] ?? ''))) {
+                TelephonyQueue::markEnded((string) $m['client_ref']);
+            }
 
             if ($m['recording_url'] && !$log->recording_path) {
                 DownloadRecording::dispatch($log->id)->afterCommit();

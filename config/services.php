@@ -67,6 +67,7 @@ return [
         'api_key' => env('TELEPHONY_API_KEY'),
         'webhook_secret' => env('TELEPHONY_WEBHOOK_SECRET'),
         'click_to_call' => env('TELEPHONY_CLICK_TO_CALL_PATH', 'click-to-call'),
+        'worker_token' => env('TELEPHONY_WORKER_TOKEN'),
     ],
 
     'asterisk' => [

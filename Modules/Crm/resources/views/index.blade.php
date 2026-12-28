@@ -3,25 +3,1879 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $roleName }} Dashboard - VFSTR Admissions CRM</title>
+    <title>{{ $roleName }} - Leads & Admission Counseling Portal | VFSTR Vignan University</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/png" href="/images/vignan-logo.png">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
 
     <!-- Shared Enterprise CRM Styles -->
-    <link rel="stylesheet" href="/css/crm-dashboard.css?v={{ file_exists(public_path('css/crm-dashboard.css')) ? filemtime(public_path('css/crm-dashboard.css')) : time() }}">
+    <link rel="stylesheet" href="/css/crm-dashboard.css">
 
-    <!-- Chart.js for High-Impact Analytics -->
-    <script src="/js/chart.min.js"></script>
-    <script>if (typeof Chart === 'undefined') { document.write('<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"><\/script>'); }</script>
+    <style>
+        :root {
+            --brand-primary: #1e40af;
+            --brand-accent: #3b82f6;
+            --surface-bg: #f8fafc;
+            --card-border: #e2e8f0;
+            --text-heading: #0f172a;
+            --text-body: #334155;
+            --text-muted: #64748b;
+        }
+
+        /* Metric KPI Cards (Single Row - Small Compact Squares) */
+        .telecaller-stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.85rem;
+            margin-bottom: 1.25rem;
+        }
+
+        @media (max-width: 900px) {
+            .telecaller-stats-row {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 500px) {
+            .telecaller-stats-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .stat-card-modern {
+            background: #ffffff;
+            border: 1px solid var(--card-border);
+            border-radius: 0.65rem;
+            padding: 0.85rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+            transition: all 0.2s ease;
+        }
+
+        .stat-card-modern:hover {
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.05);
+            border-color: #cbd5e1;
+        }
+
+        .stat-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 0.15rem;
+        }
+
+        .stat-title {
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #64748b;
+        }
+
+        .stat-number {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.1;
+        }
+
+        .stat-caption {
+            font-size: 0.68rem;
+            color: #10b981;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.2rem;
+            white-space: nowrap;
+        }
+
+        .stat-icon-disc {
+            width: 36px;
+            height: 36px;
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #475569;
+            flex-shrink: 0;
+        }
+
+        .stat-icon-blue { background: #eff6ff; border-color: #dbeafe; color: #2563eb; }
+        .stat-icon-green { background: #f0fdf4; border-color: #dcfce7; color: #16a34a; }
+        .stat-icon-amber { background: #fffbeb; border-color: #fef3c7; color: #d97706; }
+        .stat-icon-purple { background: #faf5ff; border-color: #f3e8ff; color: #9333ea; }
+
+        .main-body {
+            padding: 0.9rem 1.15rem !important;
+        }
+
+        /* Portal Table Card */
+        .portal-card-shell {
+            background: #ffffff;
+            border: 1px solid var(--card-border);
+            border-radius: 0.75rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+            overflow: hidden;
+        }
+
+        .portal-card-topbar {
+            padding: 0.65rem 0.95rem;
+            border-bottom: 1px solid var(--card-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.65rem;
+            background: #ffffff;
+        }
+
+        .filter-nav-pills {
+            display: flex;
+            gap: 0.35rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-nav-pill {
+            padding: 0.4rem 0.85rem;
+            border-radius: 0.5rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #64748b;
+            text-decoration: none;
+            border: 1px solid transparent;
+            transition: all 0.15s ease;
+        }
+
+        .filter-nav-pill:hover {
+            color: #0f172a;
+            background: #f1f5f9;
+        }
+
+        .filter-nav-pill.is-active {
+            color: var(--theme-accent, #1d4ed8);
+            background: var(--theme-accent-light, #eff6ff);
+            border-color: var(--theme-accent, #bfdbfe);
+            font-weight: 700;
+        }
+
+        /* Clean Table */
+        .tele-table {
+            width: 100%;
+            min-width: 860px;
+            border-collapse: collapse;
+            font-size: 0.84rem;
+            text-align: left;
+        }
+
+        .tele-table th {
+            background: #f8fafc;
+            padding: 0.55rem 0.85rem;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #64748b;
+            border-bottom: 1px solid var(--card-border);
+            white-space: nowrap;
+        }
+
+        .tele-table td {
+            padding: 0.55rem 0.85rem;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+            color: var(--text-body);
+            white-space: nowrap;
+        }
+
+        @media (max-width: 640px) {
+            .portal-card-topbar {
+                padding: 0.55rem 0.75rem !important;
+            }
+            .portal-card-topbar > div {
+                flex-direction: column !important;
+                align-items: stretch !important;
+                gap: 0.5rem !important;
+            }
+            .leads-dir-toolbar {
+                width: 100% !important;
+                display: flex !important;
+                flex-wrap: nowrap !important;
+                align-items: center !important;
+                gap: 0.35rem !important;
+            }
+            .leads-search-wrapper {
+                flex: 1 1 auto !important;
+                min-width: 0 !important;
+            }
+            .leads-search-wrapper input {
+                width: 100% !important;
+                min-width: 110px !important;
+            }
+            #btnResetFilters {
+                flex-shrink: 0 !important;
+                padding: 0.4rem 0.55rem !important;
+            }
+            .leads-size-wrapper {
+                flex-shrink: 0 !important;
+            }
+        }
+
+        .tele-table tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        /* Allotted Leads Dual Scrollbar (Top + Bottom) & Fixed Sticky Phone Number Column */
+        .allotted-top-scroll {
+            overflow-x: auto;
+            overflow-y: hidden;
+            width: 100%;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            scrollbar-width: auto;
+            scrollbar-color: #64748b #e2e8f0;
+        }
+
+        .allotted-table-scroll {
+            overflow-x: auto;
+            width: 100%;
+            position: relative;
+            scrollbar-width: auto;
+            scrollbar-color: #64748b #e2e8f0;
+        }
+
+        .allotted-top-scroll::-webkit-scrollbar,
+        .allotted-table-scroll::-webkit-scrollbar {
+            height: 16px;
+        }
+
+        .allotted-top-scroll::-webkit-scrollbar-track,
+        .allotted-table-scroll::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 8px;
+        }
+
+        .allotted-top-scroll::-webkit-scrollbar-thumb,
+        .allotted-table-scroll::-webkit-scrollbar-thumb {
+            background: #64748b;
+            border-radius: 8px;
+            border: 3px solid #e2e8f0;
+        }
+
+        .allotted-top-scroll::-webkit-scrollbar-thumb:hover,
+        .allotted-table-scroll::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+
+        #allottedLeadsTable {
+            border-collapse: separate;
+            border-spacing: 0;
+            min-width: 1280px;
+        }
+
+        #allottedLeadsTable th.sticky-phone-col,
+        #allottedLeadsTable td.sticky-phone-col {
+            position: sticky;
+            left: 0;
+            border-right: 1px solid #e2e8f0;
+            box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.12);
+        }
+
+        #allottedLeadsTable th.sticky-phone-col {
+            z-index: 4;
+            background: #f8fafc;
+        }
+
+        #allottedLeadsTable td.sticky-phone-col {
+            z-index: 2;
+            background: #ffffff;
+        }
+
+        #allottedLeadsTable tbody tr:hover td.sticky-phone-col {
+            background: #f8fafc;
+        }
+
+        .candidate-title {
+            font-weight: 700;
+            color: var(--text-heading);
+            font-size: 0.88rem;
+        }
+
+        .candidate-sub {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-top: 0.15rem;
+        }
+
+        /* Progress Pill */
+        .stage-meter-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.28rem 0.65rem;
+            border-radius: 9999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+        }
+
+        .stage-meter-badge.is-completed-full {
+            background: #f0fdf4;
+            color: #166534;
+            border-color: #bbf7d0;
+        }
+
+        /* Pagination Bar */
+        .tele-pagination-bar {
+            padding: 1rem 1.4rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-top: 1px solid var(--card-border);
+            background: #ffffff;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .tele-pagination-meta {
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+
+        .tele-pagination-links .pagination {
+            display: flex;
+            gap: 0.3rem;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            align-items: center;
+        }
+
+        .tele-pagination-links .page-item .page-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 32px;
+            height: 32px;
+            padding: 0 0.5rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #334155;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.4rem;
+            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+
+        .tele-pagination-links .page-item.active .page-link {
+            background: var(--theme-accent, #2563eb) !important;
+            color: #ffffff !important;
+            border-color: var(--theme-accent, #2563eb) !important;
+            font-weight: 700;
+        }
+
+        .tele-pagination-links .page-item.disabled .page-link {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: #f8fafc;
+        }
+
+        .tele-pagination-links .page-item:not(.active):not(.disabled) .page-link:hover {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+            color: #0f172a;
+        }
+
+        /* Loading indicator for live search */
+        .live-search-spinner {
+            display: none;
+            position: absolute;
+            right: 10px;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #e2e8f0;
+            border-top: 2px solid #2563eb;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* ==========================================================================
+           LEADS INCHARGE TELECALLER & STEP ALLOCATION COMMAND CARD (CLEAN MODERN UI)
+           ========================================================================== */
+        .btn-bucket-preset {
+            padding: 0.35rem 0.75rem;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #334155;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .btn-bucket-preset:hover {
+            background: #e0e7ff;
+            border-color: #a5b4fc;
+            color: #4338ca;
+        }
+        .btn-bucket-preset.btn-bucket-fill {
+            background: #ecfdf5;
+            border-color: #a7f3d0;
+            color: #047857;
+        }
+        .btn-bucket-preset.btn-bucket-fill:hover {
+            background: #d1fae5;
+            border-color: #6ee7b7;
+            color: #065f46;
+        }
+        .allocation-command-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 0.65rem 0.95rem;
+            margin-bottom: 0.65rem;
+            box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.04);
+            transition: all 0.2s ease;
+            overflow: visible !important;
+        }
+
+        .allocation-single-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 0.75rem;
+            width: 100%;
+            flex-wrap: nowrap;
+        }
+
+        .incharge-action-btn-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+
+        .incharge-header-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.15rem;
+            gap: 1rem;
+            padding-bottom: 0.85rem;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .incharge-brand-box {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            flex: 1;
+        }
+
+        .incharge-icon-emblem {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+            border: 1.5px solid #a7f3d0;
+            color: #059669;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 2px 6px rgba(16, 185, 129, 0.12);
+        }
+
+        .incharge-title-text {
+            font-size: 1rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            letter-spacing: -0.01em;
+        }
+
+        .incharge-sub-text {
+            font-size: 0.76rem;
+            color: #64748b;
+            margin: 0.2rem 0 0 0;
+            line-height: 1.4;
+        }
+
+        .incharge-sub-text code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            background: #f1f5f9;
+            color: #475569;
+            padding: 0.1rem 0.45rem;
+            border-radius: 4px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .incharge-selection-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.45rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            background: #f8fafc;
+            color: #64748b;
+            border: 1.5px solid #e2e8f0;
+            white-space: nowrap;
+            flex-shrink: 0;
+            transition: all 0.2s ease;
+        }
+
+        .incharge-selection-badge.has-selected {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border-color: #93c5fd;
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.14);
+        }
+
+        .incharge-badge-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #94a3b8;
+            display: inline-block;
+            transition: all 0.2s ease;
+        }
+
+        .incharge-selection-badge.has-selected .incharge-badge-dot {
+            background: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+        }
+
+        /* 2-Row Form Grid */
+        .incharge-controls-grid {
+            display: grid;
+            grid-template-columns: 1.35fr 1fr 1.35fr;
+            gap: 1.15rem;
+            margin-bottom: 1.15rem;
+        }
+
+        @media (max-width: 1024px) {
+            .incharge-controls-grid {
+                grid-template-columns: 1fr;
+                gap: 0.85rem;
+            }
+        }
+
+        .incharge-action-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 1.15rem;
+            align-items: flex-end;
+        }
+
+        @media (max-width: 768px) {
+            .incharge-action-row {
+                grid-template-columns: 1fr;
+                gap: 0.85rem;
+            }
+            .incharge-action-row button {
+                width: 100%;
+            }
+        }
+
+        .incharge-field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .incharge-label {
+            font-size: 0.77rem;
+            font-weight: 700;
+            color: #334155;
+            letter-spacing: 0.01em;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .incharge-label .required-dot {
+            color: #ef4444;
+            font-weight: 800;
+            margin-left: 2px;
+        }
+
+        .incharge-control-shell {
+            position: relative;
+            display: flex;
+            align-items: center;
+            width: 100%;
+        }
+
+        .incharge-control-shell .input-icon-left {
+            position: absolute;
+            left: 12px;
+            color: #94a3b8;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+        }
+
+        .incharge-select,
+        .incharge-input {
+            width: 100%;
+            height: 42px;
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 0 0.85rem 0 2.35rem;
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: #0f172a;
+            outline: none;
+            transition: all 0.2s ease;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+        }
+
+        .incharge-input-no-icon {
+            padding-left: 0.85rem !important;
+        }
+
+        .incharge-select:hover,
+        .incharge-input:hover {
+            border-color: #94a3b8;
+        }
+
+        .incharge-select:focus,
+        .incharge-input:focus {
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+            background: #ffffff;
+        }
+
+        .incharge-btn-submit {
+            height: 42px;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 0 1.6rem;
+            font-size: 0.86rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.55rem;
+            box-shadow: 0 3px 10px rgba(16, 185, 129, 0.28);
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .incharge-btn-submit:hover {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            box-shadow: 0 5px 14px rgba(16, 185, 129, 0.38);
+            transform: translateY(-1px);
+        }
+
+        .incharge-btn-submit:active {
+            transform: translateY(0);
+        }
+
+        /* Dark Mode Support for Incharge Card */
+        [data-theme-mode="dark"] .allocation-command-card {
+            background: #131d31;
+            border-color: #1e293b;
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.35);
+        }
+        [data-theme-mode="dark"] .incharge-header-wrap {
+            border-color: #1e293b;
+        }
+        [data-theme-mode="dark"] .incharge-title-text {
+            color: #f8fafc;
+        }
+        [data-theme-mode="dark"] .incharge-sub-text {
+            color: #94a3b8;
+        }
+        [data-theme-mode="dark"] .incharge-sub-text code {
+            background: #1e293b;
+            color: #cbd5e1;
+            border-color: #334155;
+        }
+        [data-theme-mode="dark"] .incharge-label {
+            color: #cbd5e1;
+        }
+        [data-theme-mode="dark"] .incharge-select,
+        [data-theme-mode="dark"] .incharge-input {
+            background: #1a253c;
+            border-color: #334155;
+            color: #f1f5f9;
+        }
+        [data-theme-mode="dark"] .incharge-select:focus,
+        [data-theme-mode="dark"] .incharge-input:focus {
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+        }
+        [data-theme-mode="dark"] .incharge-selection-badge {
+            background: #1e293b;
+            border-color: #334155;
+            color: #94a3b8;
+        }
+
+        /* Moderate Buttons with SVG Icons */
+        .tele-btn-action {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.38rem 0.7rem;
+            border-radius: 0.45rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.15s ease;
+        }
+
+        .tele-btn-call {
+            background: #ecfdf5;
+            color: #047857;
+            border-color: #a7f3d0;
+        }
+        .tele-btn-call:hover {
+            background: #10b981;
+            color: #ffffff;
+            border-color: #10b981;
+        }
+
+        .tele-btn-wapp {
+            background: #f0fdf4;
+            color: #15803d;
+            border-color: #bbf7d0;
+        }
+        .tele-btn-wapp:hover {
+            background: #22c55e;
+            color: #ffffff;
+            border-color: #22c55e;
+        }
+
+        .tele-btn-wizard {
+            background: var(--theme-accent, #2563eb);
+            color: #ffffff;
+            border-color: var(--theme-accent-hover, #1d4ed8);
+            box-shadow: 0 1px 2px var(--theme-accent-ring, rgba(37, 99, 235, 0.2));
+        }
+        .tele-btn-wizard:hover {
+            background: var(--theme-accent-hover, #1d4ed8);
+        }
+
+        /* Leads Action Buttons (Allocate, Auto Allocate, Download) - Color Palette Shades & Micro-transitions */
+        .btn-palette-action {
+            height: 38px;
+            margin: 0;
+            padding: 0 1.05rem;
+            font-size: 0.82rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            white-space: nowrap;
+            border-radius: 8px;
+            cursor: pointer;
+            color: #ffffff !important;
+            border: 1px solid transparent;
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, background-color 0.22s ease, border-color 0.22s ease;
+        }
+        .btn-palette-action:hover {
+            transform: translateY(-2px);
+        }
+        .btn-palette-action:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        /* Default / Maroon Palette Shades (3 Harmonious Shades of Maroon) */
+        .btn-palette-allocate {
+            background: #7b1113;
+            border-color: #640a0b;
+            box-shadow: 0 2px 6px rgba(123, 17, 19, 0.28);
+        }
+        .btn-palette-allocate:hover {
+            background: #640a0b;
+            box-shadow: 0 5px 14px rgba(123, 17, 19, 0.38);
+        }
+        .btn-palette-auto {
+            background: #991b1b;
+            border-color: #7f1d1d;
+            box-shadow: 0 2px 6px rgba(153, 27, 27, 0.28);
+        }
+        .btn-palette-auto:hover {
+            background: #7f1d1d;
+            box-shadow: 0 5px 14px rgba(153, 27, 27, 0.38);
+        }
+        .btn-palette-download {
+            background: #54090b;
+            border-color: #3d0507;
+            box-shadow: 0 2px 6px rgba(84, 9, 11, 0.28);
+        }
+        .btn-palette-download:hover {
+            background: #3d0507;
+            box-shadow: 0 5px 14px rgba(84, 9, 11, 0.38);
+        }
+
+        /* Blue Palette Shades (3 Harmonious Shades of Blue) */
+        [data-theme-color="blue"] .btn-palette-allocate {
+            background: #2563eb;
+            border-color: #1d4ed8;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+        }
+        [data-theme-color="blue"] .btn-palette-allocate:hover {
+            background: #1d4ed8;
+            box-shadow: 0 5px 14px rgba(37, 99, 235, 0.38);
+        }
+        [data-theme-color="blue"] .btn-palette-auto {
+            background: #3b82f6;
+            border-color: #2563eb;
+            box-shadow: 0 2px 6px rgba(59, 130, 246, 0.28);
+        }
+        [data-theme-color="blue"] .btn-palette-auto:hover {
+            background: #2563eb;
+            box-shadow: 0 5px 14px rgba(59, 130, 246, 0.38);
+        }
+        [data-theme-color="blue"] .btn-palette-download {
+            background: #1e3a8a;
+            border-color: #172554;
+            box-shadow: 0 2px 6px rgba(30, 58, 138, 0.28);
+        }
+        [data-theme-color="blue"] .btn-palette-download:hover {
+            background: #172554;
+            box-shadow: 0 5px 14px rgba(30, 58, 138, 0.38);
+        }
+
+        /* Green Palette Shades (3 Harmonious Shades of Green) */
+        [data-theme-color="green"] .btn-palette-allocate {
+            background: #059669;
+            border-color: #047857;
+            box-shadow: 0 2px 6px rgba(5, 150, 105, 0.28);
+        }
+        [data-theme-color="green"] .btn-palette-allocate:hover {
+            background: #047857;
+            box-shadow: 0 5px 14px rgba(5, 150, 105, 0.38);
+        }
+        [data-theme-color="green"] .btn-palette-auto {
+            background: #10b981;
+            border-color: #059669;
+            box-shadow: 0 2px 6px rgba(16, 185, 129, 0.28);
+        }
+        [data-theme-color="green"] .btn-palette-auto:hover {
+            background: #059669;
+            box-shadow: 0 5px 14px rgba(16, 185, 129, 0.38);
+        }
+        [data-theme-color="green"] .btn-palette-download {
+            background: #064e3b;
+            border-color: #022c22;
+            box-shadow: 0 2px 6px rgba(6, 78, 59, 0.28);
+        }
+        [data-theme-color="green"] .btn-palette-download:hover {
+            background: #022c22;
+            box-shadow: 0 5px 14px rgba(6, 78, 59, 0.38);
+        }
+
+        /* Purple Palette Shades (3 Harmonious Shades of Purple) */
+        [data-theme-color="purple"] .btn-palette-allocate {
+            background: #7c3aed;
+            border-color: #6d28d9;
+            box-shadow: 0 2px 6px rgba(124, 58, 237, 0.28);
+        }
+        [data-theme-color="purple"] .btn-palette-allocate:hover {
+            background: #6d28d9;
+            box-shadow: 0 5px 14px rgba(124, 58, 237, 0.38);
+        }
+        [data-theme-color="purple"] .btn-palette-auto {
+            background: #8b5cf6;
+            border-color: #7c3aed;
+            box-shadow: 0 2px 6px rgba(139, 92, 246, 0.28);
+        }
+        [data-theme-color="purple"] .btn-palette-auto:hover {
+            background: #7c3aed;
+            box-shadow: 0 5px 14px rgba(139, 92, 246, 0.38);
+        }
+        [data-theme-color="purple"] .btn-palette-download {
+            background: #4c1d95;
+            border-color: #2e1065;
+            box-shadow: 0 2px 6px rgba(76, 29, 149, 0.28);
+        }
+        [data-theme-color="purple"] .btn-palette-download:hover {
+            background: #2e1065;
+            box-shadow: 0 5px 14px rgba(76, 29, 149, 0.38);
+        }
+
+        .tele-status-select {
+            padding: 0.38rem 1.85rem 0.38rem 0.75rem;
+            border: 1.5px solid var(--card-border);
+            border-radius: 0.5rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: #ffffff;
+            color: var(--text-heading);
+            cursor: pointer;
+            outline: none;
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.65rem center;
+            background-size: 13px 13px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+            transition: all 0.15s ease;
+        }
+        .tele-status-select:hover {
+            border-color: #cbd5e1;
+            background-color: #f8fafc;
+        }
+        .tele-status-select:focus {
+            border-color: var(--theme-accent, #2563eb);
+            box-shadow: 0 0 0 3px var(--theme-accent-ring, rgba(37, 99, 235, 0.15));
+            background-color: #ffffff;
+        }
+        .tele-status-select option {
+            background: #ffffff;
+            color: #0f172a;
+            padding: 6px 10px;
+        }
+
+        /* ================= POPUP WIZARD MODAL ================= */
+        .wizard-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 99999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        .wizard-overlay.active {
+            display: flex;
+        }
+
+        .wizard-modal-box {
+            background: #ffffff;
+            border-radius: 1rem;
+            width: 100%;
+            max-width: 860px;
+            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--card-border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            max-height: 88vh;
+            animation: slideModal 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .wizard-modal-header {
+            padding: 1.25rem 1.75rem;
+            background: #0f172a;
+            color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .candidate-header-info {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .candidate-header-name {
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }
+
+        .candidate-header-badge {
+            font-size: 0.7rem;
+            padding: 0.15rem 0.5rem;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            color: #cbd5e1;
+        }
+
+        .candidate-header-sub {
+            color: #94a3b8;
+            font-size: 0.78rem;
+            margin-top: 0.2rem;
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn-close-modal {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            width: 32px;
+            height: 32px;
+            border-radius: 0.4rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .btn-close-modal:hover {
+            background: rgba(239, 68, 68, 0.85);
+            border-color: transparent;
+        }
+
+        /* 5 Stepper Steps Inside Modal */
+        .stepper-nav-bar {
+            padding: 1rem 1.75rem;
+            background: #f8fafc;
+            border-bottom: 1px solid var(--card-border);
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.65rem;
+        }
+
+        .stepper-tab-item {
+            background: #ffffff;
+            border: 1px solid var(--card-border);
+            border-radius: 0.55rem;
+            padding: 0.65rem 0.25rem;
+            text-align: center;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.3rem;
+            transition: all 0.15s ease;
+        }
+
+        .stepper-tab-item:hover {
+            border-color: #93c5fd;
+            background: #f8fafc;
+        }
+
+        .stepper-tab-item.is-selected {
+            border-color: #2563eb;
+            background: #eff6ff;
+            box-shadow: 0 1px 4px rgba(37, 99, 235, 0.12);
+        }
+
+        .stepper-tab-item.is-completed {
+            background: #ffffff;
+            border-color: #86efac;
+        }
+
+        .step-index-circle {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #f1f5f9;
+            color: #64748b;
+            font-size: 0.7rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s ease;
+        }
+
+        .stepper-tab-item.is-selected .step-index-circle {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        .stepper-tab-item.is-completed .step-index-circle {
+            background: #10b981;
+            color: #ffffff;
+        }
+
+        .step-title-text {
+            font-size: 0.68rem;
+            font-weight: 600;
+            color: #334155;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+
+        .step-state-tag {
+            font-size: 0.58rem;
+            font-weight: 700;
+            padding: 0.12rem 0.4rem;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .tag-done { background: #dcfce7; color: #15803d; }
+        .tag-progress { background: #dbeafe; color: #1e40af; }
+        .tag-locked { background: #f1f5f9; color: #64748b; }
+
+        /* Assessment Card in Modal Body */
+        .modal-body-content {
+            padding: 1.5rem 1.75rem;
+            overflow-y: auto;
+            flex: 1;
+            background: #ffffff;
+        }
+
+        .assessment-panel {
+            border: 1px solid var(--card-border);
+            border-radius: 0.75rem;
+            padding: 1.35rem 1.5rem;
+            background: #f8fafc;
+        }
+
+        .assessment-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.15rem;
+            padding-bottom: 0.85rem;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .stage-heading-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-heading);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .assessment-status-options {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.85rem;
+            margin-top: 0.75rem;
+        }
+
+        @media (max-width: 600px) {
+            .assessment-status-options {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .status-choice-card {
+            background: #ffffff;
+            border: 1.5px solid var(--card-border);
+            border-radius: 0.65rem;
+            padding: 0.95rem 1rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #334155;
+        }
+
+        .status-choice-card:hover {
+            border-color: #cbd5e1;
+            background: #ffffff;
+        }
+
+        .status-choice-card.active-completed {
+            border-color: #10b981;
+            background: #f0fdf4;
+            color: #166534;
+            box-shadow: 0 1px 3px rgba(16, 185, 129, 0.15);
+        }
+
+        .status-choice-card.active-progress {
+            border-color: #2563eb;
+            background: #eff6ff;
+            color: #1d4ed8;
+            box-shadow: 0 1px 3px rgba(37, 99, 235, 0.15);
+        }
+
+        .status-choice-card.active-locked {
+            border-color: #94a3b8;
+            background: #f8fafc;
+            color: #475569;
+        }
+
+        .remarks-field-box {
+            margin-top: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .remarks-textarea {
+            width: 100%;
+            padding: 0.65rem 0.85rem;
+            border: 1.5px solid var(--card-border);
+            border-radius: 0.55rem;
+            font-size: 0.8rem;
+            font-family: inherit;
+            resize: vertical;
+            outline: none;
+            background: #ffffff;
+        }
+        .remarks-textarea:focus {
+            border-color: #2563eb;
+        }
+
+        /* Modal Footer */
+        .wizard-modal-footer {
+            padding: 1rem 1.75rem;
+            background: #ffffff;
+            border-top: 1px solid var(--card-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Clean Toast Alert */
+        #teleToast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: #0f172a;
+            color: #ffffff;
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            font-size: 0.82rem;
+            font-weight: 600;
+            display: none;
+            z-index: 999999;
+            align-items: center;
+            gap: 0.5rem;
+            border-left: 4px solid #10b981;
+        }
+
+        @keyframes slideModal {
+            from { transform: translateY(16px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .lead-detail-primary {
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        .btn-print-leads {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.42rem 0.8rem;
+            background: #ffffff;
+            color: #334155;
+            border: 1.5px solid var(--card-border);
+            border-radius: 0.45rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .btn-print-leads:hover {
+            background: #f1f5f9;
+            color: #0f172a;
+            border-color: #94a3b8;
+        }
+
+        /* ================= DARK MODE OVERRIDES ================= */
+        [data-theme-mode="dark"] .stat-card-modern {
+            background: #131d31;
+            border-color: #1e293b;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+        }
+
+        [data-theme-mode="dark"] .stat-card-modern:hover {
+            border-color: #334155;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        [data-theme-mode="dark"] .stat-title {
+            color: #94a3b8;
+        }
+
+        [data-theme-mode="dark"] .stat-number {
+            color: #f8fafc;
+        }
+
+        [data-theme-mode="dark"] .stat-icon-disc {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        [data-theme-mode="dark"] .portal-card-shell {
+            background: #131d31;
+            border-color: #1e293b;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+        }
+
+        [data-theme-mode="dark"] .portal-card-topbar {
+            background: #131d31;
+            border-color: #1e293b;
+        }
+
+        [data-theme-mode="dark"] .filter-nav-pill {
+            color: #94a3b8;
+        }
+
+        [data-theme-mode="dark"] .filter-nav-pill:hover {
+            color: #f8fafc;
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        [data-theme-mode="dark"] .filter-nav-pill.is-active {
+            background: rgba(37, 99, 235, 0.2);
+            border-color: rgba(37, 99, 235, 0.4);
+            color: #60a5fa;
+        }
+
+        [data-theme-mode="dark"] #liveSearchInput {
+            background: #0f172a;
+            border-color: #334155 !important;
+            color: #f8fafc;
+        }
+
+        [data-theme-mode="dark"] #liveSearchInput:focus {
+            border-color: #3b82f6 !important;
+        }
+
+        [data-theme-mode="dark"] .btn-print-leads {
+            background: rgba(255, 255, 255, 0.05);
+            color: #cbd5e1;
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        [data-theme-mode="dark"] .btn-print-leads:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+
+        [data-theme-mode="dark"] .tele-table th {
+            background: #0f172a;
+            border-color: #1e293b;
+            color: #94a3b8;
+        }
+
+        [data-theme-mode="dark"] .tele-table td {
+            border-color: #1e293b;
+            color: #cbd5e1;
+        }
+
+        [data-theme-mode="dark"] .tele-table tbody tr:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        [data-theme-mode="dark"] .allotted-top-scroll {
+            background: #0f172a;
+            border-color: #1e293b;
+        }
+
+        [data-theme-mode="dark"] .allotted-top-scroll::-webkit-scrollbar-track,
+        [data-theme-mode="dark"] .allotted-table-scroll::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+
+        [data-theme-mode="dark"] .allotted-top-scroll::-webkit-scrollbar-thumb,
+        [data-theme-mode="dark"] .allotted-table-scroll::-webkit-scrollbar-thumb {
+            background: #475569;
+            border: 3px solid #0f172a;
+        }
+
+        [data-theme-mode="dark"] .allotted-top-scroll::-webkit-scrollbar-thumb:hover,
+        [data-theme-mode="dark"] .allotted-table-scroll::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        [data-theme-mode="dark"] #allottedLeadsTable th.sticky-phone-col {
+            background: #0f172a;
+            border-right-color: #1e293b;
+        }
+
+        [data-theme-mode="dark"] #allottedLeadsTable td.sticky-phone-col {
+            background: #0b1120;
+            border-right-color: #1e293b;
+        }
+
+        [data-theme-mode="dark"] #allottedLeadsTable tbody tr:hover td.sticky-phone-col {
+            background: #131c31;
+        }
+
+        [data-theme-mode="dark"] .candidate-title {
+            color: #f8fafc;
+        }
+
+        [data-theme-mode="dark"] .candidate-sub {
+            color: #94a3b8;
+        }
+
+        [data-theme-mode="dark"] .lead-detail-primary {
+            color: #f8fafc;
+        }
+
+        [data-theme-mode="dark"] .tele-status-select {
+            background-color: #0f172a;
+            border-color: #334155;
+            color: #f8fafc;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+        }
+
+        [data-theme-mode="dark"] .tele-status-select option {
+            background: #0f172a;
+            color: #f8fafc;
+        }
+
+        [data-theme-mode="dark"] .stage-meter-badge {
+            background: rgba(37, 99, 235, 0.15);
+            color: #93c5fd;
+            border-color: rgba(37, 99, 235, 0.3);
+        }
+
+        [data-theme-mode="dark"] .stage-meter-badge.is-completed-full {
+            background: rgba(16, 185, 129, 0.15);
+            color: #6ee7b7;
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+
+        [data-theme-mode="dark"] .tele-pagination-bar {
+            background: #131d31;
+            border-color: #1e293b;
+        }
+
+        [data-theme-mode="dark"] .tele-pagination-meta {
+            color: #94a3b8;
+        }
+
+        [data-theme-mode="dark"] .tele-pagination-links .page-item .page-link {
+            background: #0f172a;
+            border-color: #1e293b;
+            color: #94a3b8;
+        }
+
+        [data-theme-mode="dark"] .tele-pagination-links .page-item:not(.active):not(.disabled) .page-link:hover {
+            background: #1e293b;
+            color: #f8fafc;
+            border-color: #334155;
+        }
+
+        [data-theme-mode="dark"] .tele-pagination-links .page-item.disabled .page-link {
+            background: #0b1120;
+            color: #475569;
+        }
+
+        /* Wizard Modal Dark Mode */
+        [data-theme-mode="dark"] .wizard-modal-box {
+            background: #131d31;
+            border-color: #1e293b;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        [data-theme-mode="dark"] .stepper-nav-bar {
+            background: #0f172a;
+            border-color: #1e293b;
+        }
+
+        [data-theme-mode="dark"] .stepper-tab-item {
+            background: #131d31;
+            border-color: #1e293b;
+        }
+
+        [data-theme-mode="dark"] .stepper-tab-item:hover {
+            border-color: #334155;
+            background: #1e293b;
+        }
+
+        [data-theme-mode="dark"] .stepper-tab-item.is-selected {
+            border-color: #3b82f6;
+            background: rgba(37, 99, 235, 0.2);
+        }
+
+        [data-theme-mode="dark"] .stepper-tab-item.is-completed {
+            border-color: rgba(16, 185, 129, 0.4);
+            background: #131d31;
+        }
+
+        [data-theme-mode="dark"] .step-index-circle {
+            background: #1e293b;
+            color: #94a3b8;
+        }
+
+        [data-theme-mode="dark"] .step-title-text {
+            color: #cbd5e1;
+        }
+
+        [data-theme-mode="dark"] .tag-locked {
+            background: #1e293b;
+            color: #94a3b8;
+        }
+
+        [data-theme-mode="dark"] .modal-body-content {
+            background: #131d31;
+        }
+
+        [data-theme-mode="dark"] .assessment-panel {
+            background: #0f172a;
+            border-color: #1e293b;
+        }
+
+        [data-theme-mode="dark"] .assessment-header {
+            border-color: #1e293b;
+        }
+
+        [data-theme-mode="dark"] .stage-heading-title {
+            color: #f8fafc;
+        }
+
+        [data-theme-mode="dark"] .status-choice-card {
+            background: #131d31;
+            border-color: #1e293b;
+            color: #cbd5e1;
+        }
+
+        [data-theme-mode="dark"] .status-choice-card:hover {
+            border-color: #334155;
+            background: #1e293b;
+        }
+
+        [data-theme-mode="dark"] .status-choice-card.active-completed {
+            border-color: #10b981;
+            background: rgba(16, 185, 129, 0.15);
+            color: #6ee7b7;
+        }
+
+        [data-theme-mode="dark"] .status-choice-card.active-progress {
+            border-color: #3b82f6;
+            background: rgba(37, 99, 235, 0.15);
+            color: #93c5fd;
+        }
+
+        [data-theme-mode="dark"] .status-choice-card.active-locked {
+            border-color: #475569;
+            background: #1e293b;
+            color: #cbd5e1;
+        }
+
+        [data-theme-mode="dark"] .remarks-textarea {
+            background: #0f172a;
+            border-color: #334155;
+            color: #f8fafc;
+        }
+
+        [data-theme-mode="dark"] .remarks-textarea:focus {
+            border-color: #3b82f6;
+        }
+
+        [data-theme-mode="dark"] .wizard-modal-footer {
+            background: #0f172a;
+            border-color: #1e293b;
+        }
+
+        /* Call Duration Roller Popover */
+        .duration-input-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .duration-roller-trigger {
+            position: absolute;
+            right: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: none;
+            color: #475569;
+            width: 26px;
+            height: 26px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .duration-roller-trigger:hover {
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+
+        .duration-roller-popover {
+            position: fixed;
+            display: none;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.22);
+            padding: 8px;
+            z-index: 100100;
+            user-select: none;
+            width: 184px;
+        }
+
+        .duration-roller-popover.open {
+            display: block;
+        }
+
+        .duration-roller-headers {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            margin-bottom: 4px;
+        }
+
+        .duration-roller-hdr {
+            text-align: center;
+            font-size: 0.62rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: #64748b;
+            text-transform: uppercase;
+        }
+
+        .duration-roller-cols {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+        }
+
+        .duration-roller-col {
+            height: 192px;
+            overflow-y: auto;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            scroll-snap-type: y proximity;
+            border-radius: 4px;
+        }
+
+        .duration-roller-col::-webkit-scrollbar {
+            display: none;
+        }
+
+        .duration-roller-item {
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.92rem;
+            font-weight: 500;
+            color: #0f172a;
+            border-radius: 4px;
+            cursor: pointer;
+            scroll-snap-align: start;
+            transition: background 0.1s ease;
+        }
+
+        .duration-roller-item:hover {
+            background: #f1f5f9;
+        }
+
+        .duration-roller-item.is-selected {
+            background: #d1d5db;
+            color: #0f172a;
+            font-weight: 700;
+        }
+
+        .duration-roller-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px solid #e2e8f0;
+            gap: 6px;
+        }
+
+        .duration-roller-done {
+            background: #7c0e23;
+            color: #ffffff;
+            border: none;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            cursor: pointer;
+        }
+
+        [data-theme-mode="dark"] .duration-roller-popover {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        [data-theme-mode="dark"] .duration-roller-item {
+            color: #f8fafc;
+        }
+
+        [data-theme-mode="dark"] .duration-roller-item:hover {
+            background: #334155;
+        }
+
+        [data-theme-mode="dark"] .duration-roller-item.is-selected {
+            background: #475569;
+            color: #ffffff;
+        }
+
+        [data-theme-mode="dark"] .duration-roller-footer {
+            border-color: #334155;
+        }
+
+        /* ================= PRINT REPORT STYLES ================= */
+        .print-only-header {
+            display: none;
+        }
+
+        @media print {
+            .crm-sidebar,
+            .top-bar,
+            .theme-preset-bar,
+            .filter-nav-pills,
+            .btn-print-leads,
+            #liveSearchInput,
+            .tele-btn-action,
+            .tele-status-select,
+            .tele-pagination-bar,
+            .wizard-overlay,
+            #teleToast {
+                display: none !important;
+            }
+
+            body, .app-wrapper, .main-body, .app-main {
+                background: #ffffff !important;
+                color: #000000 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+            }
+
+            .main-body {
+                padding: 10mm !important;
+            }
+
+            .print-only-header {
+                display: block !important;
+                margin-bottom: 15px;
+                padding-bottom: 10px;
+                border-bottom: 2px solid #0f172a;
+            }
+
+            .print-header-top {
+                display: flex;
+                align-items: center;
+                gap: 1rem;
+                margin-bottom: 0.5rem;
+            }
+
+            .print-org-info h2 {
+                font-size: 13pt;
+                font-weight: 800;
+                margin: 0;
+                color: #0f172a;
+            }
+
+            .print-org-info p {
+                font-size: 8pt;
+                margin: 2px 0 0;
+                color: #475569;
+            }
+
+            .print-report-meta {
+                background: #f8fafc;
+                border: 1px solid #cbd5e1;
+                border-radius: 6px;
+                padding: 6px 12px;
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 6px;
+                font-size: 8pt;
+                color: #1e293b;
+            }
+
+            .telecaller-stats-row {
+                display: grid !important;
+                grid-template-columns: repeat(4, 1fr) !important;
+                gap: 6px !important;
+                margin-bottom: 12px !important;
+            }
+
+            .stat-card-modern {
+                border: 1px solid #cbd5e1 !important;
+                background: #ffffff !important;
+                box-shadow: none !important;
+                padding: 6px 8px !important;
+            }
+
+            .stat-icon-disc {
+                display: none !important;
+            }
+
+            .portal-card-shell {
+                border: 1px solid #94a3b8 !important;
+                box-shadow: none !important;
+            }
+
+            .portal-card-topbar {
+                display: none !important;
+            }
+
+            .tele-table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+            }
+
+            .tele-table th, .tele-table td {
+                border: 1px solid #cbd5e1 !important;
+                padding: 5px 6px !important;
+                font-size: 7.5pt !important;
+                color: #000000 !important;
+            }
+
+            .tele-table th {
+                background: #f1f5f9 !important;
+                font-weight: 700 !important;
+            }
+
+            @page {
+                size: A4 landscape;
+                margin: 10mm;
+            }
+        }
+    </style>
 </head>
 <body>
+@php
+    $rp = $routePrefix ?? 'leads';
+@endphp
+<script>const LEADS_BASE = '/{{ $rp }}'; const IS_BULK_MODE = @json($isBulk ?? false);</script>
 <div class="app-wrapper">
-    <!-- 1. LEFT SIDEBAR (Dynamic Per Role) -->
+    <!-- 1. LEFT SIDEBAR -->
     @include('layouts.crm-sidebar')
 
     <!-- 2. MAIN CONTENT AREA -->
@@ -30,12 +1884,30 @@
         <header class="top-bar">
             <div class="top-bar-left">
                 <button type="button" class="topbar-toggle-sidebar-btn" onclick="toggleSidebarMenu()" title="Open Navigation Menu" aria-label="Toggle Sidebar">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="4" y1="6" x2="20" y2="6"/>
-                        <line x1="4" y1="12" x2="20" y2="12"/>
-                        <line x1="4" y1="18" x2="20" y2="18"/>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
                     </svg>
                 </button>
+                <div class="topbar-page-breadcrumb">
+                    <span class="breadcrumb-item breadcrumb-desktop-only">Leads</span>
+                    <span class="breadcrumb-separator breadcrumb-desktop-only">/</span>
+                    <span class="breadcrumb-active-tag">
+                        <span class="breadcrumb-dot"></span>
+                        @if($activeTab === 'upload')
+                            <span>Leads Upload</span>
+                        @elseif($activeTab === 'input')
+                            <span class="breadcrumb-lead-full">Lead Input &bull; Complete Leads Directory</span>
+                            <span class="breadcrumb-lead-mobile">Lead Input</span>
+                        @elseif($activeTab === 'allocation' || in_array($roleId, [2, 3]))
+                            <span class="breadcrumb-lead-full">Leads Allocation &bull; Unallocated Queue</span>
+                            <span class="breadcrumb-lead-mobile">Leads Allocation</span>
+                        @else
+                            <span>Allotted Leads</span>
+                        @endif
+                    </span>
+                </div>
             </div>
 
             <div class="top-bar-right">
@@ -43,4388 +1915,645 @@
             </div>
         </header>
 
-        <!-- Main Dashboard Body -->
+        <!-- Main Body -->
         <main class="main-body">
-            @if(session('status'))
-                <div style="background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 0.85rem 1.25rem; border-radius: 10px; margin-bottom: 1.5rem; font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; justify-content: space-between;">
-                    <span>✓ {{ session('status') }}</span>
-                    <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; font-size: 1.1rem; cursor: pointer; color: #60a5fa;">&times;</button>
+            <!-- Official Print Header (Visible only when printed) -->
+            <div class="print-only-header">
+                <div class="print-header-top">
+                    <img src="/images/vignan-logo.png" alt="VFSTR Logo" style="height:44px;">
+                    <div class="print-org-info">
+                        <h2>VIGNAN'S FOUNDATION FOR SCIENCE, TECHNOLOGY &amp; RESEARCH</h2>
+                        <p>(Deemed to be University) &bull; Admissions Counseling Wing &bull; Allotted Leads Report</p>
+                    </div>
+                </div>
+                <div class="print-report-meta">
+                    <div><strong>Officer:</strong> {{ $roleName }}</div>
+                    <div><strong>Date &amp; Time:</strong> {{ date('d M Y, h:i A') }}</div>
+                    <div><strong>Total Allotted:</strong> {{ $totalAllotted }}</div>
+                    <div><strong>Unallocated:</strong> {{ $unallocatedCount ?? 0 }}</div>
+                </div>
+            </div>
+
+            @if($activeTab !== 'upload' && session('upload_success'))
+                <div style="background: #ecfdf5; border: 1.5px solid #a7f3d0; color: #065f46; padding: 1rem 1.25rem; border-radius: 0.65rem; margin-bottom: 1.25rem; font-size: 0.88rem; font-weight: 700; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.1);">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="font-size: 1.4rem;">✅</span>
+                        <div>
+                            <div>{{ session('upload_success') }}</div>
+                            @if(session('upload_summary'))
+                                @php $sum = session('upload_summary'); @endphp
+                                <div style="font-size: 0.78rem; font-weight: 600; color: #047857; margin-top: 4px; display: flex; gap: 12px; flex-wrap: wrap;">
+                                    <span>📊 Total Found: <strong>{{ $sum['total_rows'] }}</strong></span>
+                                    <span>📥 Inserted New: <strong>{{ $sum['inserted_count'] }}</strong></span>
+                                    <span>⚠️ Duplicates Skipped: <strong>{{ $sum['total_duplicates'] }}</strong></span>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                    <a href="{{ route($rp . '.allocation', ['tab' => 'allocation']) }}" style="padding: 0.5rem 1.15rem; background: #059669; color: #ffffff; border-radius: 6px; font-size: 0.82rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
+                        Go to Leads Allocation &rarr;
+                    </a>
                 </div>
             @endif
 
-            <!-- ROLE-SPECIFIC METRIC CARDS (DASHBOARD ONLY - HIDDEN BY DEFAULT) -->
-            @if(($activeTab ?? '') === 'overview')
-            <div class="metrics-grid">
-                @if($roleId == 3)
-                    <!-- CRM DEAN METRICS -->
-                    <div class="metric-card">
-                        <div class="metric-info">
-                            <span class="metric-label">Total Applicants</span>
-                            <span class="metric-value">{{ number_format($totalApplications) }}</span>
-                            <span class="metric-sub">↑ 100% Target Pipeline</span>
-                        </div>
-                        <div class="metric-icon-box metric-blue">👥</div>
-                    </div>
-                    <div class="metric-card">
-                        <div class="metric-info">
-                            <span class="metric-label">Degree Programs</span>
-                            <span class="metric-value">{{ $totalPrograms }}</span>
-                            <span class="metric-sub">Across All Campuses</span>
-                        </div>
-                        <div class="metric-icon-box metric-purple">🎓</div>
-                    </div>
-                    <div class="metric-card">
-                        <div class="metric-info">
-                            <span class="metric-label">Academic Branches</span>
-                            <span class="metric-value">{{ $totalBranches }}</span>
-                            <span class="metric-sub">Active Specializations</span>
-                        </div>
-                        <div class="metric-icon-box metric-emerald">⚙️</div>
-                    </div>
-                    <div class="metric-card">
-                        <div class="metric-info">
-                            <span class="metric-label">SMS / WhatsApp Sent</span>
-                            <span class="metric-value">{{ number_format($totalCommunications) }}</span>
-                            <span class="metric-sub">Delivery Rate: 99.4%</span>
-                        </div>
-                        <div class="metric-icon-box metric-amber">💬</div>
-                    </div>
+            @if($activeTab !== 'upload' && session('upload_error'))
+                <div style="background: #fef2f2; border: 1.5px solid #fecaca; color: #991b1b; padding: 0.95rem 1.25rem; border-radius: 0.65rem; margin-bottom: 1.25rem; font-size: 0.88rem; font-weight: 700; display: flex; align-items: center; gap: 10px;">
+                    <span style="font-size: 1.3rem;">❌</span>
+                    <div>{{ session('upload_error') }}</div>
+                </div>
+            @endif
 
-                @elseif($roleId == 2)
-                    <!-- CRM INCHARGE METRICS -->
-                    <div class="metric-card">
-                        <div class="metric-info">
-                            <span class="metric-label">Applications Under Review</span>
-                            <span class="metric-value">{{ number_format($totalApplications) }}</span>
-                            <span class="metric-sub">Ready for Verification</span>
-                        </div>
-                        <div class="metric-icon-box metric-blue">📋</div>
-                    </div>
-                    <div class="metric-card">
-                        <div class="metric-info">
-                            <span class="metric-label">Active Degree Programs</span>
-                            <span class="metric-value">{{ $totalPrograms }}</span>
-                            <span class="metric-sub">In 84 Engineering Branches</span>
-                        </div>
-                        <div class="metric-icon-box metric-purple">🏫</div>
-                    </div>
-                    <div class="metric-card" onclick="openAssignBox('', 'All Unallocated Leads')" style="cursor: pointer;" title="Click to allot unallocated leads to telecallers">
-                        <div class="metric-info">
-                            <span class="metric-label">Unallocated Leads</span>
-                            <span class="metric-value" id="topMetricUnallocated">{{ $unallocatedLeadsCount ?? max(0, $totalApplications - ($dbAllocations?->count() ?? 0)) }}</span>
-                            <span class="metric-sub">Ready for Telecallers</span>
-                        </div>
-                        <div class="metric-icon-box metric-emerald">📤</div>
-                    </div>
-                    <div class="metric-card">
-                        <div class="metric-info">
-                            <span class="metric-label">Applicant Communications</span>
-                            <span class="metric-value">{{ number_format($totalCommunications) }}</span>
-                            <span class="metric-sub">OTP & Alerts Sent</span>
-                        </div>
-                        <div class="metric-icon-box metric-amber">💬</div>
-                    </div>
+            @if(session('status'))
+                <div style="background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 0.75rem 1.25rem; border-radius: 0.5rem; margin-bottom: 1.25rem; font-size: 0.82rem; font-weight: 600;">
+                    ✓ {{ session('status') }}
+                </div>
+            @endif
 
-                @else
-                    <!-- EMPLOYEE / ADMIN METRICS -->
-                    <div class="metric-card">
-                        <div class="metric-info">
-                            <span class="metric-label">Configured Campuses</span>
-                            <span class="metric-value">{{ $totalCampuses }}</span>
-                            <span class="metric-sub">Vadlamudi Main Campus</span>
-                        </div>
-                        <div class="metric-icon-box metric-blue">🏢</div>
+            <!-- 4 METRIC STAT CARDS WITH SVG ICONS (Hidden on Allocation, Allotted, and Upload Tabs) -->
+            @if($activeTab !== 'allocation' && $activeTab !== 'allotted' && $activeTab !== 'upload')
+            <div class="telecaller-stats-row">
+                <div class="stat-card-modern">
+                    <div class="stat-meta">
+                        <span class="stat-title">Allotted Leads</span>
+                        <span class="stat-number" id="statAllottedCount">{{ $totalAllotted }}</span>
+                        <span class="stat-caption">In Telecaller Queues</span>
                     </div>
-                    <div class="metric-card">
-                        <div class="metric-info">
-                            <span class="metric-label">Degree Programs</span>
-                            <span class="metric-value">{{ $totalPrograms }}</span>
-                            <span class="metric-sub">UG, PG, PhD Catalog</span>
-                        </div>
-                        <div class="metric-icon-box metric-purple">🎓</div>
+                    <div class="stat-icon-disc stat-icon-blue">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
                     </div>
-                    <div class="metric-card">
-                        <div class="metric-info">
-                            <span class="metric-label">Academic Branches</span>
-                            <span class="metric-value">{{ $totalBranches }}</span>
-                            <span class="metric-sub">Master Database</span>
-                        </div>
-                        <div class="metric-icon-box metric-emerald">⚙️</div>
+                </div>
+
+                <div class="stat-card-modern">
+                    <div class="stat-meta">
+                        <span class="stat-title">Unallocated Leads</span>
+                        <span class="stat-number" id="statUnallocatedCount" style="color: #b91c1c;">{{ $unallocatedCount ?? 0 }}</span>
+                        <span class="stat-caption">Ready for Assignment</span>
                     </div>
-                    <div class="metric-card">
-                        <div class="metric-info">
-                            <span class="metric-label">Gateway Dispatch Logs</span>
-                            <span class="metric-value">{{ number_format($totalCommunications) }}</span>
-                            <span class="metric-sub">System Status: Healthy</span>
-                        </div>
-                        <div class="metric-icon-box metric-amber">💬</div>
+                    <div class="stat-icon-disc stat-icon-amber">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
                     </div>
-                @endif
+                </div>
+
+                <div class="stat-card-modern">
+                    <div class="stat-meta">
+                        <span class="stat-title">Stage Tasks</span>
+                        <span class="stat-number" id="statTasksCount">{{ $totalTasksCount ?? 0 }}</span>
+                        <span class="stat-caption">Tasks in Log</span>
+                    </div>
+                    <div class="stat-icon-disc stat-icon-green">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="9 11 12 14 22 4"></polyline>
+                            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="stat-card-modern">
+                    <div class="stat-meta">
+                        <span class="stat-title">Converted / Paid</span>
+                        <span class="stat-number">{{ $converted }}</span>
+                        <span class="stat-caption">Fee Paid &amp; Enrolled</span>
+                    </div>
+                    <div class="stat-icon-disc stat-icon-purple">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+                            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+                            <path d="M4 22h16"></path>
+                            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+                            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+                            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+                        </svg>
+                    </div>
+                </div>
             </div>
             @endif
 
-            <!-- TABS ROUTING & CONTENT VIEWS -->
-            @if(($activeTab ?? '') === 'stddata')
-                <!-- TAB: ENQUIRY LIST -->
-                <div class="content-card">
-                    <!-- LIVE SINGLE SEARCH: APPLICATION NO, PHONE NUMBER, STUDENT NAME -->
-                    <div class="enquiry-filter-toolbar" style="display: flex; flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 0.85rem 1.25rem;">
-                        <div class="filter-inputs-row" style="flex: 1; margin: 0; min-width: 260px;">
-                            <!-- Unified Search Filter -->
-                            <div class="filter-control-group filter-control-search" style="margin: 0; width: 100%; max-width: 420px;">
-                                <label for="liveFilterSearch" class="filter-label">
-                                    Search Enquiries
+            <!-- LEADS INCHARGE ALLOCATION CONTROL PANEL (Shown on Leads Allocation tab) -->
+            @if($activeTab === 'allocation')
+                <div class="allocation-command-card" style="padding: 0.65rem 0.85rem; margin-bottom: 0.65rem; overflow: visible !important;">
+                    <!-- Single-line form: Select Telecaller, Allocation Target, Allocate, Auto Allocate, 15s Engine, Download -->
+                    <form id="leadInchargeAllotForm" onsubmit="event.preventDefault(); openAllocateConfirmModal();" style="margin: 0; padding: 0; width: 100%;">
+                        <div class="allocation-single-row" style="display: flex; align-items: flex-end; gap: 0.75rem; width: 100%; flex-wrap: nowrap;">
+                            <!-- 1. Select Telecaller -->
+                            <div style="flex: 1 1 220px; min-width: 170px;">
+                                <label for="inchargeTelecallerSelect" class="incharge-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem; display: block; white-space: nowrap;">
+                                    <span>Select Telecaller<span class="required-dot" style="color: #ef4444; margin-left: 2px;">*</span></span>
                                 </label>
-                                <div class="input-with-icon">
-                                    <input type="text" 
-                                           id="liveFilterSearch" 
-                                           class="filter-input" 
-                                           placeholder="Search application no, phone, name..." 
-                                           value="{{ $searchQuery ?? $filterPhone ?? '' }}" 
-                                           autocomplete="off"
-                                           oninput="window.handleEnquiryLiveSearch(this.value)"
-                                           onkeyup="if(event.key==='Escape'){ window.clearFilterInput('liveFilterSearch'); }">
-                                    <button type="button" class="btn-clear-input" onclick="clearFilterInput('liveFilterSearch')" title="Clear search">&times;</button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Record Count Badge (Single Row Alignment) -->
-                        <div class="filter-meta-bar" style="display: flex; align-items: center; justify-content: flex-end; margin: 0; padding: 0; border: none;">
-                            <div id="filterCountBadge" class="filter-count-badge" style="font-size: 0.85rem; font-weight: 700; color: #334155; background: #ffffff; padding: 7px 14px; border-radius: 8px; border: 1px solid #cbd5e1; white-space: nowrap; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);">
-                                Total Records: {{ $allStudents->count() }}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="table-responsive" style="max-height: calc(100vh - 270px); overflow: auto;">
-                        <table class="crm-table" id="enquiriesTable" style="width: 100%; min-width: 780px; table-layout: fixed;">
-                            <thead style="position: sticky; top: 0; z-index: 2;">
-                                <tr>
-                                    <th style="width: 14%; padding: 0.75rem 0.85rem;">Application No</th>
-                                    <th style="width: 16%; padding: 0.75rem 0.85rem;">Student Name</th>
-                                    <th style="width: 15%; padding: 0.75rem 0.85rem;">Phone / WhatsApp</th>
-                                    <th style="width: 23%; padding: 0.75rem 0.85rem;">Email ID</th>
-                                    <th style="width: 19%; padding: 0.75rem 0.85rem;">Program / Branch</th>
-                                    <th style="width: 13%; padding: 0.75rem 0.85rem;">Enquiry Date</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($allStudents as $std)
-                                    @php
-                                        $phone = $std->mobile ?? $std->phoneno ?? '';
-                                        $rawStatus = $std->std_status ?? 'Registered';
-                                        $timestamp = $std->log_timestamp;
-                                        $dateYmd = $timestamp ? \Carbon\Carbon::parse($timestamp)->format('Y-m-d') : '';
-                                        $dateFormatted = $timestamp ? \Carbon\Carbon::parse($timestamp)->format('d M Y') : 'N/A';
-                                        $timeFormatted = $timestamp ? \Carbon\Carbon::parse($timestamp)->format('h:i A') : '';
-                                        $appliKey = $std->application_no ?? $std->applinano ?? '';
-                                        $candidateName = $std->student_name ?? $std->name ?? 'Candidate';
-                                        $emailVal = $std->personal_email ?? $std->emailid ?? '';
-                                        $programName = $std->program?->program_short_name ?? 'B.Tech';
-                                        $branchLabel = $std->branch?->branch_long_name ?? $std->branch?->branch_short_name ?? '';
-                                        $searchString = strtolower(trim("{$appliKey} " . ($std->register_no ?? '') . " {$candidateName} {$phone} {$emailVal} {$programName} {$branchLabel}"));
-                                    @endphp
-                                    <tr class="enquiry-row" 
-                                        data-search="{{ $searchString }}"
-                                        data-phone="{{ $phone }}" 
-                                        data-appli="{{ strtolower($appliKey) }}"
-                                        data-name="{{ strtolower($candidateName) }}"
-                                        data-status="{{ strtolower($rawStatus) }}" 
-                                        data-date="{{ $dateYmd }}">
-                                        <td style="padding: 0.75rem 0.85rem;">
-                                            <strong>{{ $std->application_no ?? $std->applinano ?? 'N/A' }}</strong>
-                                            @if(!empty($std->register_no))
-                                                 <div style="font-size: 0.72rem; color: #64748b;">Reg: {{ $std->register_no }}</div>
-                                            @endif
-                                        </td>
-                                        <td style="padding: 0.75rem 0.85rem; word-break: break-word;">
-                                            <div style="font-weight: 600; color: #0f172a;">{{ $candidateName }}</div>
-                                            @if(!empty($std->gender))
-                                                <div style="font-size: 0.72rem; color: #64748b;">Gender: {{ $std->gender }}</div>
-                                            @endif
-                                        </td>
-                                        <td style="padding: 0.75rem 0.85rem; white-space: nowrap;">
-                                            <span style="font-family: 'JetBrains Mono', monospace; font-weight: 600; color: #0f172a;">{{ $phone ?: 'N/A' }}</span>
-                                        </td>
-                                        <td style="padding: 0.75rem 0.85rem; overflow-wrap: anywhere; word-break: break-word;">
-                                            <div style="font-size: 0.8rem; color: #475569;">{{ $std->personal_email ?? $std->emailid ?? 'N/A' }}</div>
-                                        </td>
-                                        <td style="padding: 0.75rem 0.85rem; word-break: break-word;">
-                                            <div style="font-weight: 600; color: #0f172a;">{{ $std->program?->program_short_name ?? 'B.Tech' }}</div>
-                                            @if(!empty($branchLabel))
-                                                <div style="font-size: 0.72rem; color: #64748b; font-weight: 500;">{{ $branchLabel }}</div>
-                                            @endif
-                                        </td>
-                                        <td style="padding: 0.75rem 0.85rem; white-space: nowrap;">
-                                            <div style="font-weight: 600; color: #0f172a; font-size: 0.8rem;">{{ $dateFormatted }}</div>
-                                            @if($timeFormatted)
-                                                <div style="font-size: 0.72rem; color: #64748b;">{{ $timeFormatted }}</div>
-                                            @endif
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr id="emptyTableInitialRow">
-                                        <td colspan="6" style="text-align: center; padding: 2.5rem; color: #94a3b8;">
-                                            No enquiry records found in the database.
-                                        </td>
-                                    </tr>
-                                @endforelse
-
-                                <!-- LIVE FILTER NO RESULTS PLACEHOLDER -->
-                                <tr id="noFilterMatchesRow" style="display: none;">
-                                    <td colspan="6" style="text-align: center; padding: 2.5rem 1rem; background: #fafafa;">
-                                        <div style="font-weight: 700; color: #1e293b; margin-bottom: 0.25rem;">No enquiries match the selected filters</div>
-                                        <div style="font-size: 0.82rem; color: #64748b; margin-bottom: 1rem;" id="noMatchesDetailText">No records match search.</div>
-                                        <button type="button" onclick="window.clearFilterInput('liveFilterSearch')" class="btn-action-sm btn-verify" style="margin: 0 auto; display: inline-flex;">
-                                            ↺ Clear Search
-                                        </button>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <!-- Direct Dedicated Live Filter Script for Enquiry List -->
-                    <script>
-                        window.handleEnquiryLiveSearch = function(rawQuery) {
-                            var input = document.getElementById('liveFilterSearch');
-                            var query = (rawQuery !== undefined ? rawQuery : (input ? input.value : '')).trim().toLowerCase();
-                            var countBadge = document.getElementById('filterCountBadge');
-                            var noMatchRow = document.getElementById('noFilterMatchesRow');
-                            var noMatchesDetail = document.getElementById('noMatchesDetailText');
-                            var table = document.getElementById('enquiriesTable');
-                            if (!table) return;
-
-                            var rows = table.querySelectorAll('tbody tr.enquiry-row');
-                            var totalCount = rows.length;
-                            if (!totalCount) return;
-
-                            var tokens = query ? query.split(/\s+/).filter(Boolean) : [];
-                            var visibleCount = 0;
-
-                            for (var i = 0; i < rows.length; i++) {
-                                var row = rows[i];
-                                if (!tokens.length) {
-                                    row.style.display = '';
-                                    visibleCount++;
-                                    continue;
-                                }
-
-                                var dataSearch = row.getAttribute('data-search') || '';
-                                var rowText = row.innerText || row.textContent || '';
-                                var haystack = (dataSearch + ' ' + rowText).toLowerCase();
-
-                                var matches = true;
-                                for (var t = 0; t < tokens.length; t++) {
-                                    if (haystack.indexOf(tokens[t]) === -1) {
-                                        matches = false;
-                                        break;
-                                    }
-                                }
-
-                                if (matches) {
-                                    row.style.display = '';
-                                    visibleCount++;
-                                } else {
-                                    row.style.display = 'none';
-                                }
-                            }
-
-                            if (countBadge) {
-                                if (tokens.length) {
-                                    countBadge.innerHTML = 'Showing <strong>' + visibleCount + '</strong> of ' + totalCount + ' records';
-                                    countBadge.style.background = '#eff6ff';
-                                    countBadge.style.color = '#1d4ed8';
-                                    countBadge.style.borderColor = '#bfdbfe';
-                                } else {
-                                    countBadge.textContent = 'Total Records: ' + totalCount;
-                                    countBadge.style.background = '#f8fafc';
-                                    countBadge.style.color = '#334155';
-                                    countBadge.style.borderColor = '#e2e8f0';
-                                }
-                            }
-
-                            if (noMatchRow) {
-                                if (visibleCount === 0 && totalCount > 0) {
-                                    noMatchRow.style.display = '';
-                                    if (noMatchesDetail) {
-                                        noMatchesDetail.textContent = 'No records match search: "' + query + '"';
-                                    }
-                                } else {
-                                    noMatchRow.style.display = 'none';
-                                }
-                            }
-                        };
-
-                        window.clearFilterInput = function(inputId) {
-                            var input = document.getElementById(inputId || 'liveFilterSearch');
-                            if (input) {
-                                input.value = '';
-                                window.handleEnquiryLiveSearch('');
-                                input.focus();
-                            }
-                        };
-
-                        window.resetFilters = function() {
-                            window.clearFilterInput('liveFilterSearch');
-                        };
-
-                        // Immediately wire listeners
-                        (function() {
-                            var input = document.getElementById('liveFilterSearch');
-                            if (input) {
-                                input.addEventListener('input', function() {
-                                    window.handleEnquiryLiveSearch(this.value);
-                                });
-                                input.addEventListener('keyup', function() {
-                                    window.handleEnquiryLiveSearch(this.value);
-                                });
-                                if (input.value && input.value.trim()) {
-                                    window.handleEnquiryLiveSearch(input.value);
-                                }
-                            }
-                        })();
-                    </script>
-                </div>
-
-            @elseif(($activeTab ?? '') === 'stdsearch')
-                @php
-                    $isTrackingPage = request()->routeIs('crm.crmdatatracking') 
-                        || request()->is('*crmdatatracking*') 
-                        || request()->is('*datatracking*') 
-                        || (request()->query('tab') === 'crmdatatracking');
-                @endphp
-                <!-- TAB: REGISTER LIST (STUDENT TRACKING) -->
-                <div class="content-card">
-                    <!-- Search Toolbar & CSV Export -->
-                    <div style="padding: 1.25rem 1.5rem; background: #ffffff; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
-                        <form method="GET" action="{{ $isTrackingPage ? route('crm.crmdatatracking') : route('crm.stdsearch') }}" style="display: flex; gap: 0.75rem; flex: 1; max-width: 580px;">
-                            @if(!$isTrackingPage)
-                                <input type="hidden" name="tab" value="stdsearch">
-                            @endif
-                            <input type="text" 
-                                   id="registerListSearchInput" 
-                                   name="q" 
-                                   value="{{ $searchQuery ?? '' }}" 
-                                   placeholder="Search by Application No, Student Name, or Mobile..." 
-                                   style="flex: 1; height: 42px; padding: 0.55rem 1rem; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.88rem; outline: none;">
-                            <button type="submit" class="btn-action-sm btn-verify" style="padding: 0 1.25rem; height: 42px; font-size: 0.84rem; border-radius: 8px;">
-                                Search
-                            </button>
-                        </form>
-
-                        <div style="display: flex; align-items: center; gap: 0.85rem;">
-                            <div id="registerListCountBadge" style="font-size: 0.85rem; font-weight: 700; color: #334155; background: #f8fafc; padding: 8px 14px; border-radius: 8px; border: 1px solid #e2e8f0; white-space: nowrap;">
-                                Total Records: {{ $allStudents->count() }}
-                            </div>
-                            <button type="button" 
-                                    id="btnDownloadRegisterCsv" 
-                                    onclick="downloadRegisterListCsv()" 
-                                    class="btn-action-sm btn-theme-export" 
-                                    style="height: 42px; padding: 0 1.35rem; background: var(--theme-accent, #059669); color: #ffffff; border: none; border-radius: 8px; font-size: 0.86rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; box-shadow: 0 1px 2px var(--theme-accent-ring, rgba(0,0,0,0.06)); transition: all 0.15s ease;"
-                                    title="Download Register List data as CSV file">
-                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                                    <polyline points="7 10 12 15 17 10"/>
-                                    <line x1="12" y1="15" x2="12" y2="3"/>
-                                </svg>
-                                <span>Download CSV</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <style>
-                        .crm-top-scroll {
-                            overflow-x: auto;
-                            overflow-y: hidden;
-                            width: 100%;
-                            background: #f8fafc;
-                            border: 1px solid #e2e8f0;
-                            border-bottom: none;
-                            border-radius: 10px 10px 0 0;
-                            scrollbar-width: auto;
-                            scrollbar-color: #64748b #e2e8f0;
-                        }
-                        .crm-table-scroll {
-                            overflow: auto;
-                            max-height: 68vh;
-                            width: 100%;
-                            position: relative;
-                            border: 1px solid #e2e8f0;
-                            border-radius: 0 0 10px 10px;
-                            scrollbar-width: auto;
-                            scrollbar-color: #64748b #e2e8f0;
-                        }
-                        .crm-top-scroll::-webkit-scrollbar,
-                        .crm-table-scroll::-webkit-scrollbar {
-                            height: 16px;
-                            width: 14px;
-                        }
-                        .crm-top-scroll::-webkit-scrollbar-track,
-                        .crm-table-scroll::-webkit-scrollbar-track {
-                            background: #e2e8f0;
-                            border-radius: 8px;
-                        }
-                        .crm-top-scroll::-webkit-scrollbar-thumb,
-                        .crm-table-scroll::-webkit-scrollbar-thumb {
-                            background: #64748b;
-                            border-radius: 8px;
-                            border: 3px solid #e2e8f0;
-                        }
-                        .crm-top-scroll::-webkit-scrollbar-thumb:hover,
-                        .crm-table-scroll::-webkit-scrollbar-thumb:hover {
-                            background: #334155;
-                        }
-                        #registerListTable thead th {
-                            position: sticky;
-                            top: 0;
-                            z-index: 15;
-                            background: #f8fafc;
-                            box-shadow: inset 0 -1px 0 #e2e8f0;
-                        }
-                        #registerListTable th.sticky-appno-col {
-                            position: sticky;
-                            left: 0;
-                            top: 0;
-                            z-index: 30;
-                            background: #f8fafc;
-                            border-right: 1px solid #e2e8f0;
-                            box-shadow: 2px 0 6px rgba(15, 23, 42, 0.06);
-                        }
-                        #registerListTable td.sticky-appno-col {
-                            position: sticky;
-                            left: 0;
-                            z-index: 10;
-                            background: #ffffff;
-                            border-right: 1px solid #e2e8f0;
-                            box-shadow: 2px 0 6px rgba(15, 23, 42, 0.04);
-                        }
-                        #registerListTable tbody tr:hover td.sticky-appno-col {
-                            background: #f8fafc;
-                        }
-                        [data-theme-mode="dark"] .crm-top-scroll,
-                        [data-theme-mode="dark"] #registerListTable thead th,
-                        [data-theme-mode="dark"] #registerListTable th.sticky-appno-col {
-                            background: #0f172a;
-                            border-color: #1e293b;
-                        }
-                        [data-theme-mode="dark"] .crm-table-scroll {
-                            border-color: #1e293b;
-                        }
-                        [data-theme-mode="dark"] #registerListTable td.sticky-appno-col {
-                            background: #0b1120;
-                            border-right-color: #1e293b;
-                        }
-                        [data-theme-mode="dark"] .crm-top-scroll::-webkit-scrollbar-track,
-                        [data-theme-mode="dark"] .crm-table-scroll::-webkit-scrollbar-track {
-                            background: #0f172a;
-                        }
-                        [data-theme-mode="dark"] .crm-top-scroll::-webkit-scrollbar-thumb,
-                        [data-theme-mode="dark"] .crm-table-scroll::-webkit-scrollbar-thumb {
-                            background: #475569;
-                            border: 3px solid #0f172a;
-                        }
-                    </style>
-
-                    <div id="registerTopScroll" class="crm-top-scroll" style="display: none;">
-                        <div id="registerTopScrollInner" style="height: 1px;"></div>
-                    </div>
-
-                    <div class="crm-table-scroll" id="registerTableScroll">
-                        <table class="crm-table" id="registerListTable">
-                            <thead>
-                                <tr>
-                                    <th class="sticky-appno-col" style="white-space: nowrap;">App No</th>
-                                    <th style="white-space: nowrap;">CRM ID</th>
-                                    <th style="white-space: nowrap;">Ph No</th>
-                                   <th style="text-align: center; white-space: nowrap;">Pers</th>
-                                    <th style="text-align: center; white-space: nowrap;">Acad</th>
-                                    <th style="text-align: center; white-space: nowrap;">Docs</th>
-                                    <th style="text-align: center; white-space: nowrap;">Fee</th>
-                                    @if(!\Modules\Auth\Services\RoleService::isPhdIncharge($roleId ?? 0))
-                                    <th style="text-align: center; white-space: nowrap;">Exam Slot</th>
-                                    @endif
-                                    <th style="text-align: center; white-space: nowrap;">Preview</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @php
-                                    $renderStagePill = function(string $pillClass, string $text, string $type, string $appliNo, string $stageKey, bool $isTracking): string {
-                                        $cursorStyle = $isTracking ? 'cursor: pointer;' : '';
-                                        $titleLabel = $type === 'done' ? 'Completed' : 'Pending (NA)';
-                                        $hoverAttr = $isTracking ? 'onclick="openStudentStageModal(\'' . e($appliNo) . '\', \'' . e($stageKey) . '\')" title="' . e($titleLabel) . ' — Click to view details"' : 'title="' . e($titleLabel) . '"';
-                                        return '<span class="tracking-pill ' . e($pillClass) . '" style="' . $cursorStyle . ' font-size: 0.92rem; padding: 3px 10px;" ' . $hoverAttr . '>' . e($text) . '</span>';
-                                    };
-                                @endphp
-                                @forelse($allStudents as $std)
-                                    @php
-                                        $appliNo = trim((string)($std->application_no ?? $std->applinano ?? ''));
-                                        $appliDisplay = (!empty($appliNo) && $appliNo !== '0') ? $appliNo : 'NA';
-                                        $name = trim((string)($std->student_name ?? $std->name ?? 'Candidate'));
-
-                                        $crmId = trim((string)($std->crmid ?? ''));
-                                        if (empty($crmId) && !empty($appliNo) && $appliNo !== 'NA') {
-                                            $crmId = \Modules\Crm\Services\CrmIdService::getOrGenerateByAppli($appliNo) ?: '';
-                                        }
-                                        $crmIdDisplay = (!empty($crmId) && strtoupper($crmId) !== 'NA') ? $crmId : 'NA';
-
-                                        // Phone & Mobile
-                                        $cleanPhone = preg_replace('/\D/', '', (string)($std->phoneno ?? ''));
-                                        $cleanMobile = preg_replace('/\D/', '', (string)($std->personalInfo?->parentphono ?? ($std->mobile ?? '')));
-                                        $phNoDisplay = (!empty($cleanPhone) && strlen($cleanPhone) >= 10) ? substr($cleanPhone, -10) : 'NA';
-                                        $mobileDisplay = (!empty($cleanMobile) && strlen($cleanMobile) >= 10) ? substr($cleanMobile, -10) : 'NA';
-
-                                        // Real stages from crm.student_registration
-                                        $s1 = strtolower(trim((string)($std->stage1 ?? '')));
-                                        $s2 = strtolower(trim((string)($std->stage2 ?? '')));
-                                        $s3 = strtolower(trim((string)($std->stage3 ?? '')));
-                                        $s4 = strtolower(trim((string)($std->stage4 ?? '')));
-                                        $s5 = strtolower(trim((string)($std->stage5 ?? '')));
-
-                                        // 1. Personal info (stage1)
-                                        $isS1Done = in_array($s1, ['completed', 'paid', 'approved', 'done']) || (!empty($std->personalInfo) && !empty($std->personalInfo->gender));
-                                        $st1Pill = $isS1Done ? 'pill-done' : 'pill-na';
-                                        $st1Text = $isS1Done ? '✅' : '⌛';
-                                        $st1Type = $isS1Done ? 'done' : 'na';
-
-                                        // 2. Academic info (stage2)
-                                        $isS2Done = in_array($s2, ['completed', 'approved', 'done']) || (!empty($std->academicDetails) && (!empty($std->academicDetails->tenth_school_name) || !empty($std->academicDetails->pu2_college_name)));
-                                        $st2Pill = $isS2Done ? 'pill-done' : 'pill-na';
-                                        $st2Text = $isS2Done ? '✅' : '⌛';
-                                        $st2Type = $isS2Done ? 'done' : 'na';
-
-                                        // 3. Documents (stage3)
-                                        $isS3Done = in_array($s3, ['completed', 'approved', 'done']) || !empty($std->uploads);
-                                        $st3Pill = $isS3Done ? 'pill-done' : 'pill-na';
-                                        $st3Text = $isS3Done ? '✅' : '⌛';
-                                        $st3Type = $isS3Done ? 'done' : 'na';
-
-                                        // 4. Fee (stage4)
-                                        $hasPaidRecord = in_array($s4, ['paid', 'completed', 'approved', 'done']) 
-                                            || ($std->payDetail && ($std->payDetail->txnstatus === 'success' || (float)($std->payDetail->paidamount ?? 0) > 0))
-                                            || !empty($std->receipt);
-                                        $st4Pill = $hasPaidRecord ? 'pill-done' : 'pill-na';
-                                        $st4Text = $hasPaidRecord ? '✅' : '⌛';
-                                        $st4Type = $hasPaidRecord ? 'done' : 'na';
-
-                                        // 5. Exam Slot (stage5)
-                                        $progLevel = strtoupper(trim((string)($std->programlevel ?? '')));
-                                        $progShort = strtoupper(trim((string)($std->program_short_name ?? '')));
-                                        $progName = strtoupper(trim((string)($std->program?->program_name ?? '')));
-                                        $isPhd = (
-                                            $progLevel === 'PHD' ||
-                                            $progLevel === 'DOCTORAL' ||
-                                            str_contains($progLevel, 'DOCTOR') ||
-                                            str_contains($progLevel, 'PHD') ||
-                                            str_contains($progShort, 'PHD') ||
-                                            str_contains($progShort, 'PH.D') ||
-                                            str_contains($progName, 'PH.D') ||
-                                            str_contains($progName, 'PHD') ||
-                                            str_contains($progName, 'DOCTOR')
-                                        );
-
-                                        // For PhD students, exam slot booking does not exist (not applicable -> NA).
-                                        // For other students, check if stage5 is completed/booked/paid or if an exam schedule exists.
-                                        $isSlotBooked = !$isPhd && (
-                                            in_array($s5, ['completed', 'approved', 'done', 'booked', 'paid'])
-                                            || !empty($std->examSchedule)
-                                        );
-                                        $st5Pill = $isSlotBooked ? 'pill-done' : 'pill-na';
-                                        $st5Text = $isSlotBooked ? '✅' : '⌛';
-                                        $st5Type = $isSlotBooked ? 'done' : 'na';
-
-                                        // 1. Personal Details
-                                        $perInfo = $std->personalInfo ?? $std->personal;
-                                        $personalData = [
-                                            'parentName' => $perInfo?->parent_name ?: 'N/A',
-                                            'parentPhone' => $perInfo?->parentphono ?: 'N/A',
-                                            'dob' => $perInfo?->dob ? \Carbon\Carbon::parse($perInfo->dob)->format('d/m/Y') : 'N/A',
-                                            'gender' => $perInfo?->gender ?: 'N/A',
-                                            'caste' => $perInfo?->caste_category ?: 'N/A',
-                                            'village' => $perInfo?->village ?: 'N/A',
-                                            'city' => $perInfo?->city_mandal ?: 'N/A',
-                                            'district' => $perInfo?->district ?: 'N/A',
-                                            'state' => $perInfo?->state ?: ($std->state?->state_name ?: 'N/A'),
-                                            'country' => $perInfo?->country ?: ($std->country?->country_name ?: 'N/A'),
-                                            'pincode' => $perInfo?->pincode ?: 'N/A',
-                                            'referredBy' => $perInfo?->referedby ?: 'N/A',
-                                            'referredEmpCode' => $perInfo?->referedempcode ?: 'N/A',
-                                            'termsAccepted' => $perInfo ? ($perInfo->terms_accepted ? 'Yes' : 'No') : 'N/A',
-                                        ];
-
-                                        // 2. Academic Details (Complete 10th, 12th/Inter, UG, PG1, PG2)
-                                        $acaInfo = $std->academicDetails ?? $std->academic;
-                                        $formatScore = function($earned, $conducted, $pct, $type = null, $rawMarks = null) {
-                                            $parts = [];
-                                            if (!empty($earned) && !empty($conducted)) {
-                                                $parts[] = $earned . ' / ' . $conducted;
-                                            } elseif (!empty($earned)) {
-                                                $parts[] = (string) $earned;
-                                            } elseif (!empty($rawMarks)) {
-                                                $parts[] = (string) $rawMarks;
-                                            }
-                                            if (!empty($pct)) {
-                                                $parts[] = $pct . '%';
-                                            }
-                                            if (!empty($type) && count($parts) > 0) {
-                                                return implode(' • ', $parts) . ' (' . $type . ')';
-                                            }
-                                            return count($parts) > 0 ? implode(' • ', $parts) : 'N/A';
-                                        };
-                                        $academicData = [
-                                            'isFilled' => !empty($acaInfo),
-                                            'tenthSchool' => $acaInfo?->tenth_school_name ?: 'N/A',
-                                            'tenthBoard' => $acaInfo?->tenth_study_board ?: 'N/A',
-                                            'tenthCity' => $acaInfo?->tenth_school_city ?: 'N/A',
-                                            'tenthDistrict' => $acaInfo?->tenth_school_district ?: 'N/A',
-                                            'tenthState' => $acaInfo?->tenth_school_state ?: 'N/A',
-                                            'tenthRoll' => $acaInfo?->tenth_roll_no ?: 'N/A',
-                                            'tenthYear' => $acaInfo?->tenth_passed_year ?: 'N/A',
-                                            'tenthMarks' => $formatScore($acaInfo?->tenth_marks_earned, $acaInfo?->tenth_marks_conducted, $acaInfo?->tenth_percentage, $acaInfo?->tenth_marks_type),
-                                            'tenthStatus' => $acaInfo?->tenth_current_status ?: 'N/A',
-
-                                            'interCollege' => $acaInfo?->pu2_college_name ?: 'N/A',
-                                            'interBoard' => $acaInfo?->pu2_study_board ?: ($acaInfo?->pu2_board_of_study ?: 'N/A'),
-                                            'interGroup' => $acaInfo?->pu2_group ?: 'N/A',
-                                            'interCity' => $acaInfo?->pu2_college_city ?: 'N/A',
-                                            'interDistrict' => $acaInfo?->pu2_college_district ?: 'N/A',
-                                            'interState' => $acaInfo?->pu2_college_state ?: 'N/A',
-                                            'interLocation' => $acaInfo?->pu2_campus_location ?: 'N/A',
-                                            'interRoll' => $acaInfo?->pu2_roll_no ?: 'N/A',
-                                            'interYear' => $acaInfo?->pu2_passed_year ?: 'N/A',
-                                            'interMarks' => $formatScore($acaInfo?->pu2_marks_earned, $acaInfo?->pu2_marks_conducted, $acaInfo?->pu2_percentage, $acaInfo?->pu2_marks_type, $acaInfo?->pu2_marks),
-                                            'interStatus' => $acaInfo?->pu2_current_status ?: 'N/A',
-
-                                            'ugCollege' => $acaInfo?->ug_college_name ?: 'N/A',
-                                            'ugUniversity' => $acaInfo?->ug_university_board ?: 'N/A',
-                                            'ugCity' => $acaInfo?->ug_college_city ?: 'N/A',
-                                            'ugDistrict' => $acaInfo?->ug_college_district ?: 'N/A',
-                                            'ugState' => $acaInfo?->ug_college_state ?: 'N/A',
-                                            'ugRoll' => $acaInfo?->ug_roll_no ?: 'N/A',
-                                            'ugYear' => $acaInfo?->ug_passed_year ?: 'N/A',
-                                            'ugMarks' => $formatScore($acaInfo?->ug_marks_earned, $acaInfo?->ug_marks_conducted, $acaInfo?->ug_percentage, $acaInfo?->ug_marks_type, $acaInfo?->ug_marks),
-                                            'ugStatus' => $acaInfo?->ug_current_status ?: 'N/A',
-
-                                            'pgCollege' => $acaInfo?->pg_college_name ?: 'N/A',
-                                            'pgUniversity' => $acaInfo?->pg_university_board ?: 'N/A',
-                                            'pgCity' => $acaInfo?->pg_college_city ?: 'N/A',
-                                            'pgDistrict' => $acaInfo?->pg_college_district ?: 'N/A',
-                                            'pgState' => $acaInfo?->pg_college_state ?: 'N/A',
-                                            'pgStudyType' => $acaInfo?->pg_study_type ?: 'N/A',
-                                            'pgRoll' => $acaInfo?->pg_roll_no ?: 'N/A',
-                                            'pgYear' => $acaInfo?->pg_passed_year ?: 'N/A',
-                                            'pgMarks' => $formatScore($acaInfo?->pg_marks_earned, $acaInfo?->pg_marks_conducted, $acaInfo?->pg_percentage, $acaInfo?->pg_marks_type, $acaInfo?->pg_marks),
-                                            'pgStatus' => $acaInfo?->pg_current_status ?: 'N/A',
-                                            'pg1DocType' => $acaInfo?->pg1_doc_type ?: 'N/A',
-                                            'pg1CmmMemoNo' => $acaInfo?->pg1_cmm_memo_no ?: 'N/A',
-                                            'pg1CmmCgpa' => $acaInfo?->pg1_cmm_cgpa ?: 'N/A',
-                                            'pg1CmmYear' => $acaInfo?->pg1_cmm_year ?: 'N/A',
-                                            'pg1PcOdNo' => $acaInfo?->pg1_pc_od_no ?: 'N/A',
-                                            'pg1PcOdYear' => $acaInfo?->pg1_pc_od_year ?: 'N/A',
-                                            'pg1PcOdStatus' => $acaInfo?->pg1_pc_od_status ?: 'N/A',
-
-                                            'pg2College' => $acaInfo?->pg2_college_name ?: 'N/A',
-                                            'pg2University' => $acaInfo?->pg2_university_board ?: 'N/A',
-                                            'pg2City' => $acaInfo?->pg2_college_city ?: 'N/A',
-                                            'pg2District' => $acaInfo?->pg2_college_district ?: 'N/A',
-                                            'pg2State' => $acaInfo?->pg2_college_state ?: 'N/A',
-                                            'pg2StudyType' => $acaInfo?->pg2_study_type ?: 'N/A',
-                                            'pg2Roll' => $acaInfo?->pg2_roll_no ?: 'N/A',
-                                            'pg2Year' => $acaInfo?->pg2_passed_year ?: 'N/A',
-                                            'pg2Marks' => $formatScore($acaInfo?->pg2_marks_earned, $acaInfo?->pg2_marks_conducted, $acaInfo?->pg2_percentage, $acaInfo?->pg2_marks_type, $acaInfo?->pg2_marks),
-                                            'pg2Status' => $acaInfo?->pg2_current_status ?: 'N/A',
-                                            'pg2DocType' => $acaInfo?->pg2_doc_type ?: 'N/A',
-                                            'pg2CmmMemoNo' => $acaInfo?->pg2_cmm_memo_no ?: 'N/A',
-                                            'pg2CmmCgpa' => $acaInfo?->pg2_cmm_cgpa ?: 'N/A',
-                                            'pg2CmmYear' => $acaInfo?->pg2_cmm_year ?: 'N/A',
-                                            'pg2PcOdNo' => $acaInfo?->pg2_pc_od_no ?: 'N/A',
-                                            'pg2PcOdYear' => $acaInfo?->pg2_pc_od_year ?: 'N/A',
-                                            'pg2PcOdStatus' => $acaInfo?->pg2_pc_od_status ?: 'N/A',
-                                            'undertaking60' => $acaInfo ? ($acaInfo->undertaking_60_pct ? 'Yes' : 'No') : 'N/A',
-                                        ];
-
-                                        // 3. Payment / Fee Details
-                                        $payDet = $std->payDetail;
-                                        $recDet = $std->receipt;
-                                        $defCoup = $payDet?->defcoupon ?: ($recDet?->defcoupon ?? '');
-                                        $defCoupAmt = (float) ($payDet?->defcouponamount ?? $recDet?->defcouponamount ?? 0);
-                                        $perCoup = $payDet?->percoupon ?: ($recDet?->percoupon ?? '');
-                                        $perCoupAmt = (float) ($payDet?->percouponamount ?? $recDet?->percouponamount ?? 0);
-                                        $perCoupType = $payDet?->percoupon_type ?: '';
-                                        $cnsId = $payDet?->counseller_id ?: '';
-                                        $totalCoupAmt = (float) ($payDet?->totalcouponamount ?? $recDet?->totalcouponamount ?? 0);
-                                        $couponDisplay = collect([$defCoup ?: null, $perCoup ?: null])->filter()->implode(' + ') ?: 'None';
-                                        $paymentData = [
-                                            'status' => $hasPaidRecord ? 'Paid & Verified' : 'Fee Due / Unpaid',
-                                            'feePayable' => number_format((float)($payDet?->feepayable ?: 1200), 2),
-                                            'amountPaid' => number_format((float)($payDet?->paidamount ?: ($payDet?->amountpaid ?: ($recDet?->paidamount ?? 0))), 2),
-                                            'txnId' => $payDet?->txncrmid ?: ($payDet?->txnid ?: ($recDet?->receiptno ?: 'N/A')),
-                                            'payuId' => $payDet?->txnpayuid ?: 'N/A',
-                                            'receiptNo' => $recDet?->receiptno ?: 'N/A',
-                                            'payType' => $payDet?->paytype ?: ($recDet?->paytype ?: ($hasPaidRecord ? 'Online (PayU Payment Gateway)' : 'Online Admission Settlement')),
-                                            'txnDate' => $payDet?->txndatetime ? \Carbon\Carbon::parse($payDet->txndatetime)->format('d M Y, h:i A') : ($recDet?->receiptdatetime ? \Carbon\Carbon::parse($recDet->receiptdatetime)->format('d M Y, h:i A') : 'N/A'),
-                                            'coupon' => $couponDisplay,
-                                            'couponAmount' => number_format($totalCoupAmt, 2),
-                                            'defCoupon' => $defCoup ?: 'None',
-                                            'defCouponAmount' => number_format($defCoupAmt, 2),
-                                            'perCoupon' => $perCoup ?: 'None',
-                                            'perCouponType' => $perCoupType ?: 'N/A',
-                                            'perCouponAmount' => number_format($perCoupAmt, 2),
-                                            'counsellerId' => $cnsId ?: 'N/A',
-                                            'txnStatus' => $payDet?->paymentstatus ?: ($payDet?->txnstatus ?: ($hasPaidRecord ? 'success' : 'pending')),
-                                            'txnRemark' => $payDet?->txnremark ?: ($payDet?->txnerror ?: 'N/A'),
-                                        ];
-
-                                        // 4. Documents Uploaded Details (All document columns + public preview URLs)
-                                        $docInfo = $std->uploads;
-                                        $buildDocUrl = function($path) {
-                                            $p = trim((string) ($path ?? ''));
-                                            if ($p === '') return '';
-                                            if (str_starts_with($p, 'http://') || str_starts_with($p, 'https://') || str_starts_with($p, '/')) {
-                                                return $p;
-                                            }
-                                            return asset(ltrim($p, '/'));
-                                        };
-                                        $docFields = [
-                                            ['label' => 'Aadhaar Card', 'nameCol' => 'aadhar_file_name', 'pathCol' => 'aadhar_file_path'],
-                                            ['label' => 'Candidate Photo / Passport', 'nameCol' => 'passport_file_name', 'pathCol' => 'passport_file_path'],
-                                            ['label' => '10th Class Memo', 'nameCol' => 'tenth_file_name', 'pathCol' => 'tenth_file_path'],
-                                            ['label' => '12th / Inter Memo', 'nameCol' => 'inter_file_name', 'pathCol' => 'inter_file_path'],
-                                            ['label' => 'UG / B.Tech Memo', 'nameCol' => 'btech_file_name', 'pathCol' => 'btech_file_path'],
-                                            ['label' => 'M.Tech Memo', 'nameCol' => 'mtech_file_name', 'pathCol' => 'mtech_file_path'],
-                                            ['label' => 'PG Certificate', 'nameCol' => 'pg_file_name', 'pathCol' => 'pg_file_path'],
-                                            ['label' => 'PG 1 CMM', 'nameCol' => 'pg1_cmm_file_name', 'pathCol' => 'pg1_cmm_file_path'],
-                                            ['label' => 'PG 1 PC / OD', 'nameCol' => 'pg1_pc_file_name', 'pathCol' => 'pg1_pc_file_path'],
-                                            ['label' => 'PG 2 CMM', 'nameCol' => 'pg2_cmm_file_name', 'pathCol' => 'pg2_cmm_file_path'],
-                                            ['label' => 'PG 2 PC / OD', 'nameCol' => 'pg2_pc_file_name', 'pathCol' => 'pg2_pc_file_path'],
-                                            ['label' => 'Experience Certificate', 'nameCol' => 'experience_file_name', 'pathCol' => 'experience_file_path'],
-                                            ['label' => 'Transfer Certificate', 'nameCol' => 'transfer_file_name', 'pathCol' => 'transfer_file_path'],
-                                            ['label' => 'Study & Conduct Certificate', 'nameCol' => 'study_conduct_file_name', 'pathCol' => 'study_conduct_file_path'],
-                                        ];
-                                        $docItems = [];
-                                        foreach ($docFields as $df) {
-                                            $fName = $docInfo?->{$df['nameCol']} ?? null;
-                                            $fPath = $docInfo?->{$df['pathCol']} ?? null;
-                                            if (!empty($fName) || !empty($fPath)) {
-                                                $docItems[] = [
-                                                    'label' => $df['label'],
-                                                    'name' => $fName ?: basename((string) $fPath),
-                                                    'url' => $buildDocUrl($fPath),
-                                                ];
-                                            }
-                                        }
-                                        $docsData = [
-                                            'isUploaded' => !empty($docInfo) && count($docItems) > 0,
-                                            'items' => $docItems,
-                                            'uploadDate' => $docInfo?->log_timestamp ? \Carbon\Carbon::parse($docInfo->log_timestamp)->format('d M Y, h:i A') : 'Pending',
-                                        ];
-
-                                        // 5. Exam Slot Details
-                                        $slotInfo = $std->examSchedule;
-                                        $slotData = [
-                                            'isDone' => !empty($slotInfo) || $isPhd,
-                                            'isBooked' => !empty($slotInfo),
-                                            'isPhd' => $isPhd,
-                                            'slotName' => $slotInfo?->exam_slot ?: ($isPhd ? 'Exempted (Ph.D Research Candidate)' : 'Pending Booking'),
-                                            'examDate' => $slotInfo?->examdate ? \Carbon\Carbon::parse($slotInfo->examdate)->format('d/m/Y') : ($isPhd ? 'Exempted' : 'Pending'),
-                                            'examStatus' => $slotInfo?->exam_status ?: ($isPhd ? 'Exempted (Ph.D)' : 'Pending'),
-                                            'bookedAt' => $slotInfo?->logdatetime ? \Carbon\Carbon::parse($slotInfo->logdatetime)->format('d M Y, h:i A') : 'N/A',
-                                        ];
-
-                                        // Detailed student payload for interactive stage modal if clicked
-                                        $studentPayload = [
-                                            'appliNo' => $appliDisplay,
-                                            'name' => $name,
-                                            'phone' => $phNoDisplay,
-                                            'mobile' => $mobileDisplay,
-                                            'crmid' => $crmIdDisplay,
-                                            'email' => $std->emailid ?? 'NA',
-                                            'campus' => $std->campus?->campus_name ?? $std->campuscode ?? 'VFSTR Vadlamudi Main Campus',
-                                            'programLevel' => $std->programlevel ?? 'UG (Undergraduate)',
-                                            'program' => $std->program?->program_name ?? $std->programid ?? 'B.Tech',
-                                            'branch' => $std->branch?->branch_name ?? $std->branchid ?? 'Computer Science & Engineering',
-                                            'state' => $std->state?->state_name ?? $std->stateid ?? 'Andhra Pradesh',
-                                            'country' => $std->country?->country_name ?? 'India',
-                                            'regDate' => $std->log_timestamp ? \Carbon\Carbon::parse($std->log_timestamp)->format('d M Y, h:i A') : 'NA',
-                                            'status' => $std->std_status ?? 'Registered',
-                                            'personal' => $personalData,
-                                            'academic' => $academicData,
-                                            'payment' => $paymentData,
-                                            'fee' => $paymentData,
-                                            'docs' => $docsData,
-                                            'application' => $docsData,
-                                            'slot' => $slotData,
-                                            'vsat' => $slotData,
-                                            'stages' => [
-                                                'personal' => ['pill' => $st1Pill, 'text' => $st1Text],
-                                                'academic' => ['pill' => $st2Pill, 'text' => $st2Text],
-                                                'docs' => ['pill' => $st3Pill, 'text' => $st3Text],
-                                                'fee' => ['pill' => $st4Pill, 'text' => $st4Text],
-                                                'slot' => ['pill' => $st5Pill, 'text' => $st5Text],
-                                            ],
-                                        ];
-                                    @endphp
-                                    <tr class="register-track-row" 
-                                        id="student-row-{{ $appliDisplay }}"
-                                        data-search="{{ strtolower($appliDisplay . ' ' . $crmIdDisplay . ' ' . $name . ' ' . $phNoDisplay . ' ' . $mobileDisplay) }}"
-                                        data-student="{{ json_encode($studentPayload) }}">
-                                        <td class="sticky-appno-col" style="white-space: nowrap;">
-                                            <strong style="color: #0f172a; font-family: 'JetBrains Mono', monospace; font-size: 0.88rem;">{{ $appliDisplay }}</strong>
-                                        </td>
-                                        <td>
-                                            @if($crmIdDisplay !== 'NA')
-                                                <span style="font-family: 'JetBrains Mono', monospace; font-weight: 700; color: #1e40af; background: #eff6ff; padding: 3px 8px; border-radius: 6px; font-size: 0.8rem; border: 1px solid #bfdbfe; white-space: nowrap;">
-                                                    {{ $crmIdDisplay }}
-                                                </span>
-                                            @else
-                                                <span class="tracking-pill pill-na">NA</span>
-                                            @endif
-                                        </td>
-                                        <td>
-                                            @if($phNoDisplay !== 'NA')
-                                                <span style="font-family: 'JetBrains Mono', monospace; font-weight: 600; color: #0f172a; white-space: nowrap;">+91 {{ $phNoDisplay }}</span>
-                                            @else
-                                                <span class="tracking-pill pill-na">NA</span>
-                                            @endif
-                                        </td>
-                                        <td>
-                                            <div style="text-align: center;">
-                                                {!! $renderStagePill($st1Pill, $st1Text, $st1Type, $appliDisplay, 'personal', $isTrackingPage) !!}
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <div style="text-align: center;">
-                                                {!! $renderStagePill($st2Pill, $st2Text, $st2Type, $appliDisplay, 'academic', $isTrackingPage) !!}
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <div style="text-align: center;">
-                                                {!! $renderStagePill($st3Pill, $st3Text, $st3Type, $appliDisplay, 'docs', $isTrackingPage) !!}
-                                            </div>
-                                        </td>
-                                        <td>
-                                                                                    <div style="text-align: center;">
-                                                {!! $renderStagePill($st4Pill, $st4Text, $st4Type, $appliDisplay, 'fee', $isTrackingPage) !!}
-                                            </div>
-                                        </td>
-                                        @if(!\Modules\Auth\Services\RoleService::isPhdIncharge($roleId ?? 0))
-                                        <td>
-                                            <div style="text-align: center;">
-                                                {!! $renderStagePill($st5Pill, $st5Text, $st5Type, $appliDisplay, 'slot', $isTrackingPage) !!}
-                                            </div>
-                                        </td>
-                                        @endif
-                                        <td>
-                                            <div style="text-align: center;">
-                                                @if($appliDisplay !== 'NA')
-                                                    <a href="{{ route('application.show', ['id' => $appliDisplay, 'from' => request()->fullUrl()]) }}" 
-                                                       class="btn-action-sm btn-verify" 
-                                                       style="padding: 4px 14px; font-size: 0.78rem; font-weight: 700; border-radius: 6px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;"
-                                                       title="Preview Application Form">
-                                                        Preview
-                                                    </a>
-                                                @else
-                                                    <span class="tracking-pill pill-na">NA</span>
-                                                @endif
-                                            </div>
-                                                                             </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="{{ \Modules\Auth\Services\RoleService::isPhdIncharge($roleId ?? 0) ? 8 : 9 }}" style="text-align: center; padding: 2.5rem; color: #94a3b8;">
-                                            No student records found in Register List.
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                    <script>
-                        (function() {
-                            const topScroll = document.getElementById('registerTopScroll');
-                            const topInner = document.getElementById('registerTopScrollInner');
-                            const tableScroll = document.getElementById('registerTableScroll');
-                            const tableEl = document.getElementById('registerListTable');
-
-                            if (topScroll && topInner && tableScroll && tableEl) {
-                                const syncWidth = function() {
-                                    const width = tableEl.scrollWidth;
-                                    topInner.style.width = width + 'px';
-                                    topScroll.style.display = width > tableScroll.clientWidth ? 'block' : 'none';
-                                };
-
-                                let activeDriver = null;
-                                let driverTimer = null;
-                                const lockDriver = function(name) {
-                                    activeDriver = name;
-                                    if (driverTimer) clearTimeout(driverTimer);
-                                    driverTimer = setTimeout(function() { activeDriver = null; }, 180);
-                                };
-
-                                ['pointerdown', 'mousedown', 'touchstart', 'wheel', 'keydown'].forEach(function(evt) {
-                                    topScroll.addEventListener(evt, function() { lockDriver('top'); }, { passive: true });
-                                    tableScroll.addEventListener(evt, function() { lockDriver('table'); }, { passive: true });
-                                });
-
-                                topScroll.onscroll = function() {
-                                    if (activeDriver && activeDriver !== 'top') return;
-                                    lockDriver('top');
-                                    const target = Math.round(topScroll.scrollLeft);
-                                    if (Math.abs(tableScroll.scrollLeft - target) >= 2) {
-                                        tableScroll.scrollLeft = target;
-                                    }
-                                };
-
-                                tableScroll.onscroll = function() {
-                                    if (activeDriver && activeDriver !== 'table') return;
-                                    lockDriver('table');
-                                    const target = Math.round(tableScroll.scrollLeft);
-                                    if (Math.abs(topScroll.scrollLeft - target) >= 2) {
-                                        topScroll.scrollLeft = target;
-                                    }
-                                };
-
-                                syncWidth();
-                                if (typeof ResizeObserver !== 'undefined') {
-                                    const ro = new ResizeObserver(syncWidth);
-                                    ro.observe(tableScroll);
-                                    ro.observe(tableEl);
-                                } else {
-                                    window.addEventListener('resize', syncWidth);
-                                }
-                            }
-                        })();
-                    </script>
-                    <script>
-                        (function() {
-                            const input = document.getElementById('registerListSearchInput');
-                            if (!input) return;
-                            const table = document.getElementById('registerListTable');
-                            if (!table) return;
-                            const rows = Array.from(table.querySelectorAll('tbody tr.register-track-row'));
-                            const countBadge = document.getElementById('registerListCountBadge');
-                            const filterRows = function(q) {
-                                const term = (q || '').trim().toLowerCase();
-                                let visible = 0;
-                                rows.forEach(row => {
-                                    const text = (row.getAttribute('data-search') || row.innerText || '').toLowerCase();
-                                    const match = !term || text.includes(term);
-                                    row.style.display = match ? '' : 'none';
-                                    if (match) visible++;
-                                });
-                                if (countBadge) {
-                                    if (term) {
-                                        countBadge.innerHTML = 'Showing <strong>' + visible + '</strong> of ' + rows.length + ' records';
-                                        countBadge.style.background = '#eff6ff';
-                                        countBadge.style.color = '#1d4ed8';
-                                        countBadge.style.borderColor = '#bfdbfe';
-                                    } else {
-                                        countBadge.textContent = 'Total Records: ' + rows.length;
-                                        countBadge.style.background = '#f8fafc';
-                                        countBadge.style.color = '#334155';
-                                        countBadge.style.borderColor = '#e2e8f0';
-                                    }
-                                }
-                            };
-                            input.addEventListener('input', function() { filterRows(this.value); });
-                            input.addEventListener('keyup', function() { filterRows(this.value); });
-                            if (input.value && input.value.trim()) {
-                                filterRows(input.value);
-                            }
-                        })();
-
-                        // Export Register List data to CSV
-                        window.downloadRegisterListCsv = function() {
-                            const table = document.getElementById('registerListTable');
-                            if (!table) {
-                                                                alert('Student register table not found.');
-                                return;
-                            }
-
-                            const isPhdIncharge = {{ \Modules\Auth\Services\RoleService::isPhdIncharge($roleId ?? 0) ? 'true' : 'false' }};
-                            const headers = [
-                                'App No',
-                                'CRM ID',
-                                'Ph No',
-                                'Personal info',
-                                'Academic info',
-                                'Documents',
-                                'Fee',
-                                ...(isPhdIncharge ? [] : ['Exam Slot']),
-                                'Preview'
-                            ];
-
-                            const rows = Array.from(table.querySelectorAll('tbody tr.register-track-row'));
-
-                            const visibleRows = rows.filter(r => r.style.display !== 'none');
-                            const targetRows = visibleRows.length > 0 ? visibleRows : rows;
-
-                            if (targetRows.length === 0) {
-                                alert('No student records available to download.');
-                                return;
-                            }
-
-                            const csvLines = [];
-                            // Header row
-                            csvLines.push(headers.map(h => '"' + h.replace(/"/g, '""') + '"').join(','));
-
-                            // Data rows
-                            targetRows.forEach(row => {
-                                const cells = row.querySelectorAll('td');
-                                const minCols = isPhdIncharge ? 8 : 9;
-                                if (cells.length < minCols) return;
-
-                                const appliNo = (cells[0].querySelector('strong')?.textContent || cells[0].textContent || '').trim();
-                                const crmId = (cells[1].textContent || '').trim();
-                                const phNo = (cells[2].textContent || '').trim().replace(/\s+/g, ' ');
-                                const personal = (cells[3].textContent || '').trim();
-                                const academic = (cells[4].textContent || '').trim();
-                                const docs = (cells[5].textContent || '').trim();
-                                const fee = (cells[6].textContent || '').trim();
-                                const slot = isPhdIncharge ? '' : (cells[7].textContent || '').trim();
-                                const preview = (cells[isPhdIncharge ? 7 : 8].textContent || '').trim().replace(/\s+/g, ' ');
-
-                                const rowData = [
-                                    '"' + appliNo.replace(/"/g, '""') + '"',
-                                    '"' + crmId.replace(/"/g, '""') + '"',
-                                    '"' + phNo.replace(/"/g, '""') + '"',
-                                    '"' + personal.replace(/"/g, '""') + '"',
-                                    '"' + academic.replace(/"/g, '""') + '"',
-                                    '"' + docs.replace(/"/g, '""') + '"',
-                                    '"' + fee.replace(/"/g, '""') + '"',
-                                    ...(isPhdIncharge ? [] : ['"' + slot.replace(/"/g, '""') + '"']),
-                                    '"' + preview.replace(/"/g, '""') + '"'
-                                ];
-
-                                csvLines.push(rowData.join(','));
-                            });
-
-                            const csvContent = '\uFEFF' + csvLines.join('\r\n');
-                            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-                            const url = URL.createObjectURL(blob);
-                            const link = document.createElement('a');
-
-                            const now = new Date();
-                            const yyyy = now.getFullYear();
-                            const mm = String(now.getMonth() + 1).padStart(2, '0');
-                            const dd = String(now.getDate()).padStart(2, '0');
-                            const filename = `Student_Register_List_${yyyy}-${mm}-${dd}.csv`;
-
-                            link.href = url;
-                            link.download = filename;
-                            document.body.appendChild(link);
-                            link.click();
-                            document.body.removeChild(link);
-                            URL.revokeObjectURL(url);
-
-                            // Button feedback
-                            const btn = document.getElementById('btnDownloadRegisterCsv');
-                            if (btn) {
-                                const origHtml = btn.innerHTML;
-                                btn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Downloaded!</span>';
-                                btn.style.background = '#047857';
-                                setTimeout(function() {
-                                    btn.innerHTML = origHtml;
-                                    btn.style.background = '#059669';
-                                }, 1800);
-                            }
-                        };
-
-                        // Global state & interactive stage detail modal controller
-                        window.currentModalStudentData = null;
-                        window.currentModalActiveStage = 'registration';
-
-                        window.openStudentStageModal = function(appliNo, stage) {
-                            if (!@json($isTrackingPage)) {
-                                return; // strictly disabled on Student Search menu
-                            }
-                            stage = stage || 'registration';
-                            const row = document.getElementById('student-row-' + appliNo);
-                            if (!row) {
-                                console.error('Student row not found for appliNo: ' + appliNo);
-                                return;
-                            }
-                            const rawData = row.getAttribute('data-student');
-                            if (!rawData) {
-                                console.error('Student data payload missing on row: ' + appliNo);
-                                return;
-                            }
-                            try {
-                                const student = JSON.parse(rawData);
-                                window.currentModalStudentData = student;
-                                window.currentModalActiveStage = stage;
-
-                                const iconEl = document.getElementById('modalStageIcon');
-                                const titleEl = document.getElementById('modalStageTitle');
-                                const footerNoteEl = document.getElementById('modalStageFooterNote');
-                                const body = document.getElementById('modalStageBody');
-
-                                const safe = function(val, def) {
-                                    if (def === undefined) def = 'N/A';
-                                    return (val !== undefined && val !== null && String(val).trim() !== '') ? val : def;
-                                };
-                                const escHtml = function(str) {
-                                    return String(str ?? '')
-                                        .replace(/&/g, '&amp;')
-                                        .replace(/</g, '&lt;')
-                                        .replace(/>/g, '&gt;')
-                                        .replace(/"/g, '&quot;')
-                                        .replace(/'/g, '&#39;');
-                                };
-
-                                if (stage === 'registration') {
-                                    if (iconEl) iconEl.textContent = '📝';
-                                    if (titleEl) titleEl.textContent = 'Registration Form Details';
-                                    if (footerNoteEl) footerNoteEl.textContent = 'Verified candidate registration form particulars.';
-                                    if (body) {
-                                        body.innerHTML = `
-                                            <div class="stage-info-grid">
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Application Number</span>
-                                                    <span class="card-val font-mono" style="color: #1e40af; font-weight: 700;">${safe(student.appliNo)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Student Full Name</span>
-                                                    <span class="card-val" style="font-weight: 700;">${safe(student.name)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Primary Mobile Number</span>
-                                                    <span class="card-val font-mono">+91 ${safe(student.phone)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Email Address</span>
-                                                    <span class="card-val">${safe(student.email)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Campus Applied</span>
-                                                    <span class="card-val" style="color: #4338ca; font-weight: 700;">${safe(student.campus)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Program Level</span>
-                                                    <span class="card-val">${safe(student.programLevel)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Country</span>
-                                                    <span class="card-val">${safe(student.country)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Registration Date</span>
-                                                    <span class="card-val">${safe(student.regDate)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Registration Status</span>
-                                                    <span class="card-val"><span class="badge-paid">✓ Completed / Registered</span></span>
-                                                </div>
-                                            </div>
-                                        `;
-                                    }
-                                } else if (stage === 'payment' || stage === 'fee') {
-                                    if (iconEl) iconEl.textContent = '💳';
-                                    if (titleEl) titleEl.textContent = 'Payment Details';
-                                    if (footerNoteEl) footerNoteEl.textContent = 'Fee payment and transaction verification particulars.';
-                                    const pay = student.payment || {};
-                                    const isPaid = !String(pay.status || '').toLowerCase().includes('unpaid') && /\bpaid\b/i.test(String(pay.status || ''));
-                                    const statusBadge = isPaid 
-                                        ? `<span class="badge-paid">✓ ${safe(pay.status, 'Paid & Verified')}</span>` 
-                                        : `<span class="badge-fee-due">✕ ${safe(pay.status, 'Fee Due / Unpaid')}</span>`;
-
-                                    if (body) {
-                                        body.innerHTML = `
-                                            <div class="stage-info-grid">
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Application Number</span>
-                                                    <span class="card-val font-mono" style="color: #1e40af; font-weight: 700;">${safe(student.appliNo)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">CRM ID</span>
-                                                    <span class="card-val font-mono" style="color: #4338ca; font-weight: 700;">${safe(student.crmid)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Student Full Name</span>
-                                                    <span class="card-val" style="font-weight: 700;">${safe(student.name)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Payment Status</span>
-                                                    <span class="card-val">${statusBadge}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Base Fee Payable</span>
-                                                    <span class="card-val font-mono" style="font-weight: 700; color: #0f172a;">₹ ${safe(pay.feePayable, '1,200.00')}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Amount Paid</span>
-                                                    <span class="card-val font-mono" style="font-weight: 700; color: ${isPaid ? '#15803d' : '#b91c1c'};">₹ ${safe(pay.amountPaid, '0.00')}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Default Coupon</span>
-                                                    <span class="card-val font-mono" style="color: #059669; font-weight: 700;">${safe(pay.defCoupon, 'None')} (-₹ ${safe(pay.defCouponAmount, '0.00')})</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Personal / Counseller Coupon</span>
-                                                    <span class="card-val font-mono" style="color: #4338ca; font-weight: 700;">${safe(pay.perCoupon, 'None')} (-₹ ${safe(pay.perCouponAmount, '0.00')})${pay.counsellerId && pay.counsellerId !== 'N/A' ? ` • ID: ${safe(pay.counsellerId)}` : ''}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Total Coupon Deduction</span>
-                                                    <span class="card-val font-mono" style="color: #059669; font-weight: 700;">₹ ${safe(pay.couponAmount, '0.00')}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Transaction Reference</span>
-                                                    <span class="card-val font-mono" style="color: #4338ca;">${safe(pay.txnId)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">PayU Reference / Receipt No</span>
-                                                    <span class="card-val font-mono">${safe(pay.payuId)} / ${safe(pay.receiptNo)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Payment Method</span>
-                                                    <span class="card-val">${safe(pay.payType, 'Online (PayU Payment Gateway)')}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Transaction Date & Time</span>
-                                                    <span class="card-val">${safe(pay.txnDate)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Gateway Status / Remark</span>
-                                                    <span class="card-val">${safe(pay.txnStatus)} ${pay.txnRemark && pay.txnRemark !== 'N/A' ? `(${safe(pay.txnRemark)})` : ''}</span>
-                                                </div>
-                                            </div>
-                                        `;
-                                    }
-                                } else if (stage === 'personal') {
-                                    if (iconEl) iconEl.textContent = '👤';
-                                    if (titleEl) titleEl.textContent = 'Personal & Registration Details';
-                                    if (footerNoteEl) footerNoteEl.textContent = 'Complete candidate registration, family, identity, and residential particulars.';
-                                    const per = student.personal || {};
-
-                                    if (body) {
-                                        body.innerHTML = `
-                                            <div class="stage-info-grid">
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Application Number</span>
-                                                    <span class="card-val font-mono" style="color: #1e40af; font-weight: 700;">${safe(student.appliNo)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">CRM ID</span>
-                                                    <span class="card-val font-mono" style="color: #4338ca; font-weight: 700;">${safe(student.crmid)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Student Full Name</span>
-                                                    <span class="card-val" style="font-weight: 700;">${safe(student.name)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Mobile Number</span>
-                                                    <span class="card-val font-mono">+91 ${safe(student.phone)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Email ID</span>
-                                                    <span class="card-val">${safe(student.email)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Campus</span>
-                                                    <span class="card-val">${safe(student.campus)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Program & Branch</span>
-                                                    <span class="card-val">${safe(student.programLevel)} • ${safe(student.program)} (${safe(student.branch)})</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Registration Date</span>
-                                                    <span class="card-val">${safe(student.regDate)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Father / Guardian Name</span>
-                                                    <span class="card-val">${safe(per.parentName)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Parent Mobile Number</span>
-                                                    <span class="card-val font-mono">+91 ${safe(per.parentPhone)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Date of Birth</span>
-                                                    <span class="card-val">${safe(per.dob)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Gender</span>
-                                                    <span class="card-val">${safe(per.gender)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Caste Category</span>
-                                                    <span class="card-val">${safe(per.caste)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Country</span>
-                                                    <span class="card-val">${safe(per.country, safe(student.country))}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">State</span>
-                                                    <span class="card-val">${safe(per.state, safe(student.state))}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">District</span>
-                                                    <span class="card-val">${safe(per.district)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">City / Mandal</span>
-                                                    <span class="card-val">${safe(per.city)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Village / Street</span>
-                                                    <span class="card-val">${safe(per.village)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">PIN Code</span>
-                                                    <span class="card-val font-mono">${safe(per.pincode)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Terms Accepted</span>
-                                                    <span class="card-val">${safe(per.termsAccepted)}</span>
-                                                </div>
-                                                <div class="stage-info-card" style="grid-column: 1 / -1;">
-                                                    <span class="card-lbl">Referred By / Employee Code</span>
-                                                    <span class="card-val">${safe(per.referredBy)}${per.referredEmpCode && per.referredEmpCode !== 'N/A' ? ` (${safe(per.referredEmpCode)})` : ''}</span>
-                                                </div>
-                                            </div>
-                                        `;
-                                    }
-                                } else if (stage === 'academic') {
-                                    if (iconEl) iconEl.textContent = '🎓';
-                                    if (titleEl) titleEl.textContent = 'Academic Details';
-                                    if (footerNoteEl) footerNoteEl.textContent = 'Candidate qualification, school/college records, and score particulars.';
-                                    const aca = student.academic || {};
-                                    const hasTenthMarks = aca.tenthMarks && aca.tenthMarks !== 'N/A' && aca.tenthMarks !== 'null';
-                                    const hasInterMarks = aca.interMarks && aca.interMarks !== 'N/A' && aca.interMarks !== 'null';
-                                    const tenthBadge = hasTenthMarks 
-                                        ? `<span class="badge-paid">${safe(aca.tenthMarks)}</span>` 
-                                        : `<span class="badge-fee-due" style="background: #f8fafc; color: #64748b; border: 1px solid #cbd5e1; font-weight: 600;">Not Filled</span>`;
-                                    const interBadge = hasInterMarks 
-                                        ? `<span class="badge-paid">${safe(aca.interMarks)}</span>` 
-                                        : `<span class="badge-fee-due" style="background: #f8fafc; color: #64748b; border: 1px solid #cbd5e1; font-weight: 600;">Not Filled</span>`;
-                                    const tenthScoreVal = hasTenthMarks 
-                                        ? `<span class="card-val font-mono" style="color: #15803d; font-weight: 700;">${safe(aca.tenthMarks)}</span>` 
-                                        : `<span class="card-val" style="color: #64748b;">Not Filled</span>`;
-                                    const interScoreVal = hasInterMarks 
-                                        ? `<span class="card-val font-mono" style="color: #15803d; font-weight: 700;">${safe(aca.interMarks)}</span>` 
-                                        : `<span class="card-val" style="color: #64748b;">Not Filled</span>`;
-
-                                    if (body) {
-                                        body.innerHTML = `
-                                            <div style="display: flex; flex-direction: column; gap: 1.25rem;">
-                                                ${!aca.isFilled ? `
-                                                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.75rem 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-                                                        <span style="font-size: 0.84rem; color: #64748b;">Academic qualification records have not been submitted by the candidate yet.</span>
-                                                        <span class="badge-fee-due">⏳ Details Pending</span>
-                                                    </div>
-                                                ` : ''}
-
-                                                <!-- Class 10 / Secondary Section -->
-                                                <div class="academic-card-block">
-                                                    <div class="academic-card-header">
-                                                        <span style="display: flex; align-items: center; gap: 8px;">
-                                                            <span>🏫</span>
-                                                            <span>Class 10 / Secondary School Particulars</span>
-                                                        </span>
-                                                        ${tenthBadge}
-                                                    </div>
-                                                    <div style="padding: 1rem 1.15rem;">
-                                                        <div class="stage-info-grid">
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">School Name</span>
-                                                                <span class="card-val" style="font-weight: 700;">${safe(aca.tenthSchool)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Board of Education</span>
-                                                                <span class="card-val">${safe(aca.tenthBoard)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">School City / Location</span>
-                                                                <span class="card-val">${safe(aca.tenthCity)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">District / State</span>
-                                                                <span class="card-val">${safe(aca.tenthDistrict)} / ${safe(aca.tenthState)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Roll / Hall Ticket No</span>
-                                                                <span class="card-val font-mono">${safe(aca.tenthRoll)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Passing Year</span>
-                                                                <span class="card-val font-mono">${safe(aca.tenthYear)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Score / CGPA</span>
-                                                                ${tenthScoreVal}
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Result Status</span>
-                                                                <span class="card-val">${safe(aca.tenthStatus)}</span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                <!-- Class 12 / Intermediate Section -->
-                                                <div class="academic-card-block">
-                                                    <div class="academic-card-header">
-                                                        <span style="display: flex; align-items: center; gap: 8px;">
-                                                            <span>🏛️</span>
-                                                            <span>Class 12 / Intermediate / PU-2 Particulars</span>
-                                                        </span>
-                                                        ${interBadge}
-                                                    </div>
-                                                    <div style="padding: 1rem 1.15rem;">
-                                                        <div class="stage-info-grid">
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">College / Junior College</span>
-                                                                <span class="card-val" style="font-weight: 700;">${safe(aca.interCollege)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Study Board / Group</span>
-                                                                <span class="card-val">${safe(aca.interBoard)}${aca.interGroup && aca.interGroup !== 'N/A' ? ` • ${safe(aca.interGroup)}` : ''}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">College City / Location</span>
-                                                                <span class="card-val">${safe(aca.interCity)}${aca.interLocation && aca.interLocation !== 'N/A' ? ` (${safe(aca.interLocation)})` : ''}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">District / State</span>
-                                                                <span class="card-val">${safe(aca.interDistrict)} / ${safe(aca.interState)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Roll / Hall Ticket No</span>
-                                                                <span class="card-val font-mono">${safe(aca.interRoll)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Passing Year</span>
-                                                                <span class="card-val font-mono">${safe(aca.interYear)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Score / Percentage</span>
-                                                                ${interScoreVal}
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Result Status</span>
-                                                                <span class="card-val">${safe(aca.interStatus)}</span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                ${aca.ugCollege && aca.ugCollege !== 'N/A' ? `
-                                                <!-- Undergraduate Degree Section (for PG & PhD Candidates) -->
-                                                <div class="academic-card-block">
-                                                    <div class="academic-card-header">
-                                                        <span style="display: flex; align-items: center; gap: 8px;">
-                                                            <span>🎓</span>
-                                                            <span>Undergraduate Degree Particulars</span>
-                                                        </span>
-                                                        <span class="badge-paid">${safe(aca.ugMarks)}</span>
-                                                    </div>
-                                                    <div style="padding: 1rem 1.15rem;">
-                                                        <div class="stage-info-grid">
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">College Name</span>
-                                                                <span class="card-val" style="font-weight: 700;">${safe(aca.ugCollege)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">University / Board</span>
-                                                                <span class="card-val">${safe(aca.ugUniversity)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">City / District / State</span>
-                                                                <span class="card-val">${safe(aca.ugCity)} • ${safe(aca.ugDistrict)} • ${safe(aca.ugState)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Roll / Reg Number</span>
-                                                                <span class="card-val font-mono">${safe(aca.ugRoll)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Passing Year</span>
-                                                                <span class="card-val font-mono">${safe(aca.ugYear)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Score / CGPA</span>
-                                                                <span class="card-val font-mono" style="color: #15803d; font-weight: 700;">${safe(aca.ugMarks)}</span>
-                                                            </div>
-                                                            ${aca.ugStatus && aca.ugStatus !== 'N/A' ? `
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Result Status</span>
-                                                                <span class="card-val">${safe(aca.ugStatus)}</span>
-                                                            </div>
-                                                            ` : ''}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                ` : ''}
-
-                                                ${aca.pgCollege && aca.pgCollege !== 'N/A' ? `
-                                                <!-- Postgraduate (PG 1) Degree Section (for PhD Candidates) -->
-                                                <div class="academic-card-block" style="margin-top: 1rem;">
-                                                    <div class="academic-card-header">
-                                                        <span style="display: flex; align-items: center; gap: 8px;">
-                                                            <span>🏛️</span>
-                                                            <span>Postgraduate (PG / Master's 1) Degree Particulars</span>
-                                                        </span>
-                                                        <span class="badge-paid">${safe(aca.pgMarks)}</span>
-                                                    </div>
-                                                    <div style="padding: 1rem 1.15rem;">
-                                                        <div class="stage-info-grid">
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">PG College Name</span>
-                                                                <span class="card-val" style="font-weight: 700;">${safe(aca.pgCollege)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">University / Board</span>
-                                                                <span class="card-val">${safe(aca.pgUniversity)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">City / District / State</span>
-                                                                <span class="card-val">${safe(aca.pgCity)} • ${safe(aca.pgDistrict)} • ${safe(aca.pgState)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Study Type / Passing Year</span>
-                                                                <span class="card-val font-mono">${safe(aca.pgStudyType)} • ${safe(aca.pgYear)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Score / CGPA</span>
-                                                                <span class="card-val font-mono" style="color: #15803d; font-weight: 700;">${safe(aca.pgMarks)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Roll / Reg Number</span>
-                                                                <span class="card-val font-mono">${safe(aca.pgRoll)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Result Status</span>
-                                                                <span class="card-val">${safe(aca.pgStatus)}</span>
-                                                            </div>
-                                                            ${aca.pg1DocType && aca.pg1DocType !== 'N/A' ? `
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Doc Type / CMM (No • CGPA • Year)</span>
-                                                                <span class="card-val font-mono">${safe(aca.pg1DocType)} | ${safe(aca.pg1CmmMemoNo)} • ${safe(aca.pg1CmmCgpa)} • ${safe(aca.pg1CmmYear)}</span>
-                                                            </div>
-                                                            ` : ''}
-                                                            ${aca.pg1PcOdNo && aca.pg1PcOdNo !== 'N/A' ? `
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">PC / OD (No • Year • Status)</span>
-                                                                <span class="card-val font-mono">${safe(aca.pg1PcOdNo)} • ${safe(aca.pg1PcOdYear)} • ${safe(aca.pg1PcOdStatus)}</span>
-                                                            </div>
-                                                            ` : ''}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                ` : ''}
-
-                                                ${aca.pg2College && aca.pg2College !== 'N/A' ? `
-                                                <!-- Postgraduate (PG 2) Degree Section -->
-                                                <div class="academic-card-block" style="margin-top: 1rem;">
-                                                    <div class="academic-card-header">
-                                                        <span style="display: flex; align-items: center; gap: 8px;">
-                                                            <span>🏛️</span>
-                                                            <span>Additional Postgraduate (PG 2) Particulars</span>
-                                                        </span>
-                                                        <span class="badge-paid">${safe(aca.pg2Marks)}</span>
-                                                    </div>
-                                                    <div style="padding: 1rem 1.15rem;">
-                                                        <div class="stage-info-grid">
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">PG 2 College Name</span>
-                                                                <span class="card-val" style="font-weight: 700;">${safe(aca.pg2College)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">University / Board</span>
-                                                                <span class="card-val">${safe(aca.pg2University)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">City / District / State</span>
-                                                                <span class="card-val">${safe(aca.pg2City)} • ${safe(aca.pg2District)} • ${safe(aca.pg2State)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Study Type / Passing Year</span>
-                                                                <span class="card-val font-mono">${safe(aca.pg2StudyType)} • ${safe(aca.pg2Year)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Score / CGPA</span>
-                                                                <span class="card-val font-mono" style="color: #15803d; font-weight: 700;">${safe(aca.pg2Marks)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Roll / Reg Number</span>
-                                                                <span class="card-val font-mono">${safe(aca.pg2Roll)}</span>
-                                                            </div>
-                                                            <div class="stage-info-card">
-                                                                <span class="card-lbl">Result Status</span>
-                                                                <span class="card-val">${safe(aca.pg2Status)}</span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                ` : ''}
-
-                                                ${aca.undertaking60 && aca.undertaking60 !== 'N/A' ? `
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">60% Minimum Marks Undertaking Accepted</span>
-                                                    <span class="card-val font-mono">${safe(aca.undertaking60)}</span>
-                                                </div>
-                                                ` : ''}
-                                            </div>
-                                        `;
-                                    }
-                                } else if (stage === 'application' || stage === 'docs') {
-                                    if (iconEl) iconEl.textContent = '📁';
-                                    if (titleEl) titleEl.textContent = 'Uploaded Documents & Live Preview';
-                                    if (footerNoteEl) footerNoteEl.textContent = 'Click Preview on any uploaded certificate or photo to inspect it inline.';
-                                    const doc = student.docs || student.application || {};
-                                    const items = Array.isArray(doc.items) ? doc.items : [];
-                                    const isUploaded = doc.isUploaded === true && items.length > 0;
-
-                                    const docCardsHtml = isUploaded
-                                        ? items.map((item) => `
-                                            <div class="stage-info-card" style="display:flex; flex-direction:column; gap:6px;">
-                                                <span class="card-lbl">${escHtml(item.label)}</span>
-                                                <span class="card-val" style="font-size:0.8rem; word-break:break-word;">
-                                                    <span class="badge-paid">✓ ${escHtml(item.name)}</span>
-                                                </span>
-                                                ${item.url ? `
-                                                    <div style="display:flex; gap:6px; margin-top:4px; flex-wrap:wrap;">
-                                                        <button type="button"
-                                                                data-url="${escHtml(item.url)}"
-                                                                data-label="${escHtml(item.label)}"
-                                                                data-name="${escHtml(item.name)}"
-                                                                onclick="previewCrmDocument(this.dataset.url, this.dataset.label, this.dataset.name)"
-                                                                style="padding: 4px 10px; font-size: 0.74rem; font-weight: 700; background: #1e40af; color: #ffffff; border: none; border-radius: 6px; cursor: pointer;">
-                                                            👁️ Preview
-                                                        </button>
-                                                        <a href="${escHtml(item.url)}" target="_blank" rel="noopener noreferrer"
-                                                           style="padding: 4px 10px; font-size: 0.74rem; font-weight: 700; background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 6px; text-decoration: none;">
-                                                            ↗ Open
-                                                        </a>
-                                                    </div>
-                                                ` : '<span style="font-size:0.74rem; color:#94a3b8;">File path missing</span>'}
-                                            </div>
-                                        `).join('')
-                                        : `<div class="stage-info-card" style="grid-column: 1 / -1;"><span class="card-val" style="color: #94a3b8;">No documents uploaded by this candidate yet.</span></div>`;
-
-                                    if (body) {
-                                        body.innerHTML = `
-                                            <div class="stage-info-grid">
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Application Number</span>
-                                                    <span class="card-val font-mono" style="color: #1e40af; font-weight: 700;">${safe(student.appliNo)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Student Full Name</span>
-                                                    <span class="card-val" style="font-weight: 700;">${safe(student.name)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Upload Status</span>
-                                                    <span class="card-val">
-                                                        ${isUploaded 
-                                                            ? `<span class="badge-paid">✓ ${items.length} Document(s) Uploaded</span>` 
-                                                            : '<span class="badge-fee-due">⏳ Documents Pending</span>'}
-                                                    </span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Upload Date & Time</span>
-                                                    <span class="card-val">${safe(doc.uploadDate, 'Pending')}</span>
-                                                </div>
-                                                ${docCardsHtml}
-                                            </div>
-                                            <div id="crmDocPreviewPane" style="display:none; margin-top: 1rem; border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc; overflow: hidden;">
-                                                <div style="display:flex; align-items:center; justify-content:space-between; padding: 0.65rem 1rem; background: #e2e8f0; border-bottom: 1px solid #cbd5e1;">
-                                                    <strong id="crmDocPreviewTitle" style="font-size: 0.85rem; color: #0f172a;">Document Preview</strong>
-                                                    <div style="display:flex; gap:8px; align-items:center;">
-                                                        <a id="crmDocPreviewOpenLink" href="#" target="_blank" rel="noopener noreferrer" style="font-size: 0.78rem; font-weight: 700; color: #1e40af; text-decoration: none;">↗ Open Full</a>
-                                                        <button type="button" onclick="document.getElementById('crmDocPreviewPane').style.display='none'" style="background: #ffffff; border: 1px solid #94a3b8; border-radius: 6px; padding: 2px 8px; font-size: 0.75rem; font-weight: 700; cursor: pointer;">✕ Close</button>
-                                                    </div>
-                                                </div>
-                                                <div id="crmDocPreviewContent" style="padding: 1rem; text-align: center; background: #ffffff;"></div>
-                                            </div>
-                                        `;
-                                    }
-                                } else if (stage === 'vsat' || stage === 'slot') {
-                                    if (iconEl) iconEl.textContent = '📅';
-                                    if (titleEl) titleEl.textContent = 'Exam Slot & Schedule Details';
-                                    const slot = student.slot || student.vsat || {};
-                                    const isDone = slot.isDone === true || slot.isBooked === true;
-
-                                    if (footerNoteEl) {
-                                        footerNoteEl.textContent = isDone 
-                                            ? 'Candidate examination slot booking and schedule particulars.' 
-                                            : 'Candidate examination schedule is pending.';
-                                    }
-
-                                    if (body) {
-                                        body.innerHTML = `
-                                            <div class="stage-info-grid">
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Application Number</span>
-                                                    <span class="card-val font-mono" style="color: #1e40af; font-weight: 700;">${safe(student.appliNo)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Student Full Name</span>
-                                                    <span class="card-val" style="font-weight: 700;">${safe(student.name)}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Exam Slot Selected</span>
-                                                    <span class="card-val font-mono" style="color: #4338ca; font-weight: 700;">${safe(slot.slotName, 'Pending Booking')}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Examination Date</span>
-                                                    <span class="card-val font-mono">${safe(slot.examDate, 'Pending')}</span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Exam / Booking Status</span>
-                                                    <span class="card-val">
-                                                        ${isDone 
-                                                            ? `<span class="badge-paid">✓ ${safe(slot.examStatus, 'Booked / Confirmed')}</span>` 
-                                                            : '<span class="badge-fee-due">⏳ Slot Pending</span>'}
-                                                    </span>
-                                                </div>
-                                                <div class="stage-info-card">
-                                                    <span class="card-lbl">Slot Booked At</span>
-                                                    <span class="card-val">${safe(slot.bookedAt)}</span>
-                                                </div>
-                                            </div>
-                                        `;
-                                    }
-                                }
-
-                                // Show modal
-                                const modal = document.getElementById('studentStageDetailModal');
-                                if (modal) {
-                                    modal.style.display = 'flex';
-                                    document.body.style.overflow = 'hidden';
-                                }
-                            } catch (e) {
-                                console.error('Error opening student stage modal:', e);
-                            }
-                        };
-
-                        window.closeStudentStageModal = function() {
-                            const modal = document.getElementById('studentStageDetailModal');
-                            if (modal) {
-                                modal.style.display = 'none';
-                            }
-                            document.body.style.overflow = '';
-                        };
-
-                        // Modal event listeners (Escape key & backdrop click)
-                        document.addEventListener('keydown', function(e) {
-                            if (e.key === 'Escape') {
-                                window.closeStudentStageModal();
-                            }
-                        });
-
-                        document.addEventListener('DOMContentLoaded', function() {
-                            const modalEl = document.getElementById('studentStageDetailModal');
-                            if (modalEl) {
-                                modalEl.addEventListener('click', function(e) {
-                                    if (e.target === this) {
-                                        window.closeStudentStageModal();
-                                    }
-                                });
-                            }
-                        });
-                    </script>
-
-                    @if($isTrackingPage)
-                        <!-- STUDENT STAGE PARTICULARS DETAIL MODAL (IN-PAGE POPUP - CRM DATA TRACKING ONLY) -->
-                        <div id="studentStageDetailModal" class="stage-detail-modal-backdrop" style="display: none;">
-                            <div class="stage-detail-modal-card">
-                                <!-- Modal Header Bar -->
-                                <div class="stage-detail-modal-header" style="padding: 1.15rem 1.5rem; background: #ffffff; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center;">
-                                    <div style="display: flex; align-items: center; gap: 10px;">
-                                        <span id="modalStageIcon" style="font-size: 1.25rem;">📝</span>
-                                        <h3 id="modalStageTitle" style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0f172a;">Registration Form Details</h3>
-                                    </div>
-                                    <button type="button" class="reg-modal-close-icon-btn" onclick="closeStudentStageModal()" title="Close (Esc)">
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                            <line x1="18" y1="6" x2="6" y2="18"></line>
-                                            <line x1="6" y1="6" x2="18" y2="18"></line>
-                                        </svg>
-                                    </button>
-                                </div>
-
-                                <!-- Modal Body: Stage Content (dynamically populated) -->
-                                <div id="modalStageBody" class="stage-detail-modal-body">
-                                    <!-- Dynamically populated based on clicked stage -->
-                                </div>
-
-                                <!-- Modal Footer Bar -->
-                                <div class="stage-detail-modal-footer">
-                                    <div style="font-size: 0.78rem; color: #64748b; display: flex; align-items: center; gap: 6px;">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                                        <span id="modalStageFooterNote">Verified candidate registration form particulars.</span>
-                                    </div>
-                                    <div style="display: flex; gap: 10px;">
-                                        <button type="button" class="btn-stage-modal-close" onclick="closeStudentStageModal()">
-                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                                <line x1="18" y1="6" x2="6" y2="18"></line>
-                                                <line x1="6" y1="6" x2="18" y2="18"></line>
-                                            </svg>
-                                            <span>Close</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    @endif
-
-                    <style>
-                        .stage-detail-modal-backdrop {
-                            position: fixed;
-                            top: 0;
-                            left: 0;
-                            width: 100vw;
-                            height: 100vh;
-                            background: rgba(15, 23, 42, 0.65);
-                            backdrop-filter: blur(4px);
-                            -webkit-backdrop-filter: blur(4px);
-                            z-index: 99999;
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                            padding: 1.25rem;
-                            animation: stageFadeIn 0.2s ease-out;
-                        }
-                        @keyframes stageFadeIn {
-                            from { opacity: 0; }
-                            to { opacity: 1; }
-                        }
-                        .stage-detail-modal-card {
-                            background: #ffffff;
-                            border-radius: 18px;
-                            max-width: 880px;
-                            width: 100%;
-                            max-height: 90vh;
-                            display: flex;
-                            flex-direction: column;
-                            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
-                            border: 1px solid #e2e8f0;
-                            overflow: hidden;
-                            animation: stageSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-                        }
-                        @keyframes stageSlideUp {
-                            from { transform: translateY(20px) scale(0.98); opacity: 0; }
-                            to { transform: translateY(0) scale(1); opacity: 1; }
-                        }
-                        .stage-detail-modal-header {
-                            padding: 1.25rem 1.5rem;
-                            background: #ffffff;
-                            border-bottom: 1px solid #f1f5f9;
-                            display: flex;
-                            justify-content: space-between;
-                            align-items: center;
-                        }
-                        .student-avatar-badge {
-                            width: 48px;
-                            height: 48px;
-                            border-radius: 12px;
-                            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-                            color: #ffffff;
-                            font-weight: 800;
-                            font-size: 1.15rem;
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                            letter-spacing: 0.5px;
-                            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
-                        }
-                        .modal-appli-tag {
-                            font-family: 'JetBrains Mono', monospace;
-                            font-size: 0.76rem;
-                            font-weight: 700;
-                            color: #1e40af;
-                            background: #eff6ff;
-                            border: 1px solid #bfdbfe;
-                            padding: 2px 8px;
-                            border-radius: 6px;
-                        }
-                        .reg-modal-close-icon-btn {
-                            background: #f1f5f9;
-                            border: 1px solid #e2e8f0;
-                            width: 34px;
-                            height: 34px;
-                            border-radius: 8px;
-                            color: #64748b;
-                            cursor: pointer;
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                            transition: all 0.15s ease;
-                        }
-                        .reg-modal-close-icon-btn:hover {
-                            background: #fee2e2;
-                            border-color: #fca5a5;
-                            color: #ef4444;
-                            transform: scale(1.05);
-                        }
-                        .reg-modal-close-icon-btn:active {
-                            transform: scale(0.96);
-                        }
-                        .stage-detail-modal-body {
-                            padding: 1.5rem 1.75rem;
-                            overflow-y: auto;
-                            flex: 1;
-                            min-height: 340px;
-                            max-height: calc(90vh - 190px);
-                        }
-                        .stage-detail-modal-footer {
-                            padding: 0.95rem 1.5rem;
-                            background: #f8fafc;
-                            border-top: 1px solid #e2e8f0;
-                            display: flex;
-                            justify-content: space-between;
-                            align-items: center;
-                        }
-                        .btn-stage-modal-close {
-                            display: inline-flex !important;
-                            align-items: center !important;
-                            justify-content: center !important;
-                            gap: 8px !important;
-                            height: 38px !important;
-                            width: auto !important;
-                            min-width: 104px !important;
-                            padding: 0 1.35rem !important;
-                            border: 1px solid #0f172a !important;
-                            background: #0f172a !important;
-                            color: #ffffff !important;
-                            border-radius: 8px !important;
-                            font-size: 0.84rem !important;
-                            font-weight: 700 !important;
-                            line-height: normal !important;
-                            letter-spacing: 0.2px !important;
-                            cursor: pointer !important;
-                            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.06) !important;
-                            transition: all 0.18s ease-in-out !important;
-                        }
-                        .btn-stage-modal-close:hover {
-                            background: #1e293b !important;
-                            border-color: #1e293b !important;
-                            color: #ffffff !important;
-                            transform: translateY(-1px) !important;
-                            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.18) !important;
-                        }
-                        .btn-stage-modal-close:active {
-                            transform: translateY(0) !important;
-                            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08) !important;
-                        }
-                        .stage-section-banner {
-                            display: flex;
-                            align-items: center;
-                            gap: 12px;
-                            margin-bottom: 1.25rem;
-                            padding-bottom: 0.85rem;
-                            border-bottom: 1px solid #f1f5f9;
-                        }
-                        .stage-banner-icon {
-                            width: 38px;
-                            height: 38px;
-                            border-radius: 10px;
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                            font-size: 1.25rem;
-                        }
-                        .stage-info-grid {
-                            display: grid;
-                            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-                            gap: 1rem;
-                        }
-                        .stage-info-card {
-                            background: #f8fafc;
-                            border: 1px solid #e2e8f0;
-                            border-radius: 10px;
-                            padding: 0.75rem 0.95rem;
-                        }
-                        .stage-info-card .card-lbl {
-                            font-size: 0.72rem;
-                            text-transform: uppercase;
-                            font-weight: 700;
-                            letter-spacing: 0.5px;
-                            color: #64748b;
-                            margin-bottom: 4px;
-                            display: block;
-                        }
-                        .stage-info-card .card-val {
-                            font-size: 0.92rem;
-                            font-weight: 600;
-                            color: #0f172a;
-                            display: block;
-                            word-break: break-word;
-                        }
-                        .stage-info-card .card-val.font-mono {
-                            font-family: 'JetBrains Mono', monospace;
-                        }
-                        .badge-paid {
-                            background: #dcfce7;
-                            color: #15803d;
-                            border: 1px solid #86efac;
-                            padding: 3px 9px;
-                            border-radius: 6px;
-                            font-size: 0.78rem;
-                            font-weight: 700;
-                            display: inline-block;
-                        }
-                        .badge-fee-due {
-                            background: #fee2e2;
-                            color: #b91c1c;
-                            border: 1px solid #fca5a5;
-                            padding: 3px 9px;
-                            border-radius: 6px;
-                            font-size: 0.78rem;
-                            font-weight: 700;
-                            display: inline-block;
-                        }
-                        .academic-card-block {
-                            background: #ffffff;
-                            border: 1px solid #e2e8f0;
-                            border-radius: 12px;
-                            overflow: hidden;
-                            margin-bottom: 1rem;
-                        }
-                        .academic-card-header {
-                            background: #f8fafc;
-                            border-bottom: 1px solid #e2e8f0;
-                            padding: 0.65rem 1rem;
-                            font-weight: 700;
-                            font-size: 0.85rem;
-                            color: #334155;
-                            display: flex;
-                            justify-content: space-between;
-                            align-items: center;
-                        }
-                        .btn-download-action {
-                            display: inline-flex;
-                            align-items: center;
-                            gap: 8px;
-                            background: #059669;
-                            color: #ffffff;
-                            font-weight: 700;
-                            font-size: 0.9rem;
-                            padding: 10px 18px;
-                            border-radius: 9px;
-                            text-decoration: none;
-                            transition: background 0.15s ease;
-                        }
-                        .btn-download-action:hover {
-                            background: #047857;
-                            color: #ffffff;
-                        }
-                    </style>
-                </div>
-
-            @elseif(($activeTab ?? '') === 'couponinfo')
-                <!-- TAB: COUPON INFO (PAYMENT & COUPON TRACKING) -->
-
-                <!-- 2. COUPON MANAGEMENT & APPLICANTS LEDGER -->
-                <div class="content-card">
-                    <div class="card-header-bar" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
-                        <div>
-                            <div class="card-title" style="display: flex; align-items: center; gap: 7px;">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--theme-accent, #2563eb);"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="13" y1="5" x2="13" y2="19" stroke-dasharray="2"/></svg>
-                                <span>Student Personal Coupon Generation</span>
-                            </div>
-                            <div class="card-subtitle">Manage candidate personal fee concessions (stored in finance.couponinfo_personal)</div>
-                        </div>
-                    </div>
-                    <!-- Search Toolbar with Live Search -->
-                    <div style="padding: 1.25rem 1.5rem; background: #ffffff; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
-                        <div style="display: flex; gap: 0.75rem; flex: 1; max-width: 580px;">
-                            <input type="text" 
-                                   id="couponListSearchInput" 
-                                   placeholder="Search by Application Number, Candidate Name, or Coupon Code..." 
-                                   style="flex: 1; height: 42px; padding: 0.55rem 1rem; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.88rem; outline: none;">
-                            <button type="button" class="btn-action-sm btn-verify" style="padding: 0 1.25rem; height: 42px; font-size: 0.84rem;">
-                                Search
-                            </button>
-                        </div>
-
-                        @php
-                            $activeDefObj = $activeDefaultCoupon ?? \App\Services\CouponService::getActiveDefaultCoupon();
-                            $activeDefCode = $activeDefObj?->couponsno ?? 'None';
-                            $activeDefDisc = $activeDefObj ? (float) $activeDefObj->discountamount : 0.00;
-                            $maxPerRemaining = max(0, 1200 - $activeDefDisc);
-                        @endphp
-                        <div class="tracking-legend">
-                            <span class="legend-item"><span class="legend-dot dot-done"></span> Paid &amp; Verified</span>
-                            <span class="legend-item" style="color: #059669; font-weight: 700;">
-                                Default Coupon: {{ $activeDefCode }}@if($activeDefDisc > 0) (-₹ {{ number_format($activeDefDisc, 0) }})@endif
-                            </span>
-                            <span class="legend-item" style="color: #6366f1; font-weight: 700;">Personal / Counseller Coupon</span>
-                        </div>
-                    </div>
-
-                    <div class="table-responsive">
-                        <table class="crm-table" id="couponInfoTable">
-                            <thead>
-                                <tr>
-                                    <th>Application Number &amp; CRM ID</th>
-                                    <th>Payment Status</th>
-                                    <th>Default Coupon</th>
-                                    <th>Personal Coupon (e.g. 261106333P1)</th>
-                                    <th>Fee Payable &amp; Paid</th>
-                                    <th>Date Time</th>
-                                    <th style="text-align: center;">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($allStudents as $idx => $std)
-                                    @php
-                                        // Exclude PhD / Doctoral students safeguard
-                                        $progLvl = strtoupper(trim((string)($std->programlevel ?? '')));
-                                        $stdCrmIdCheck = strtoupper(trim((string)($std->crmid ?? '')));
-                                        $pNameCheck = strtoupper(trim((string)($std->program?->program_name ?? '')));
-                                        $pShortCheck = strtoupper(trim((string)($std->program?->program_short_name ?? '')));
-                                        if (str_contains($progLvl, 'PHD') || str_contains($progLvl, 'DOCTOR') || str_starts_with($stdCrmIdCheck, 'PHD') || str_contains($pNameCheck, 'PHD') || str_contains($pShortCheck, 'PHD') || str_contains($pNameCheck, 'DOCTOR')) {
-                                            continue;
-                                        }
-
-                                        $appliNo = $std->application_no ?? $std->applinano ?? ('20' . str_pad($idx + 10001, 8, '0', STR_PAD_LEFT));
-                                        $expectedPersonalCode = \App\Services\CouponService::formatPersonalCouponCode($appliNo);
-                                        $last7 = strlen($appliNo) >= 7 ? substr($appliNo, -7) : $appliNo;
-                                        $last8 = strlen($appliNo) >= 8 ? substr($appliNo, -8) : $appliNo;
-                                        $candidateName = $std->personalInfo?->name ?? $std->student_name ?? $std->name ?? 'Candidate';
-                                        $phone = $std->personalInfo?->phoneno ?? $std->mobile ?? $std->phoneno ?? '';
-                                        $email = $std->personalInfo?->emailid ?? $std->personal_email ?? $std->emailid ?? ($phone ? $phone . '@student.vignan.ac.in' : 'student@vignan.ac.in');
-                                        $programName = $std->program?->program_short_name ?? $std->program?->program_name ?? $std->programlevel ?? $std->branch?->branch_short_name ?? 'B.Tech';
-                                        $stdCrmId = $std->crmid ?: \App\Services\CrmIdService::getOrGenerateByAppli($appliNo);
-                                        $regulation = $std->regulation ?? 'R25';
-                                        $timestamp = $std->log_timestamp;
-                                        $dateTimeFormatted = $timestamp ? \Carbon\Carbon::parse($timestamp)->format('d M Y, h:i A') : now()->format('d M Y, h:i A');
-
-                                        // Lookup real payment details or calculate
-                                        $payRecord = $payDetails->get($appliNo);
-                                        $receiptRecord = isset($receiptDetails) ? $receiptDetails->get($appliNo) : null;
-                                        if (!$receiptRecord && method_exists($std, 'receipt')) {
-                                            $receiptRecord = $std->receipt;
-                                        }
-
-                                        $persCouponObj = ($personalCouponsByAppli->get($appliNo) ?? null)
-                                            ?? $personalCoupons->firstWhere('applino', $appliNo)
-                                            ?? $personalCoupons->firstWhere('couponsno', $expectedPersonalCode)
-                                            ?? $personalCoupons->first(fn($c) => !empty($c->couponsno) && str_contains($c->couponsno, $last7))
-                                            ?? $personalCoupons->firstWhere('couponsno', $last8);
-
-                                        $defaultCoupon = $payRecord?->defcoupon ?: ($activeDefCode !== 'None' ? $activeDefCode : 'None');
-                                        $defaultDiscount = (float) ($payRecord?->defcouponamount ?? $activeDefDisc);
-
-                                        $personalCoupon = $payRecord?->percoupon ?? ($persCouponObj ? $persCouponObj->couponsno : null);
-                                        $personalDiscount = (float) ($payRecord?->percouponamount ?? ($persCouponObj ? $persCouponObj->discountamount : 0.00));
-                                        $perCouponType = strtoupper(trim((string) ($payRecord?->percoupon_type ?? ($persCouponObj?->coupontype ?? ($personalCoupon ? 'PERSONAL' : '')))));
-                                        $perCounsellerId = (string) ($payRecord?->counseller_id ?? ($perCouponType === 'COUNSELLER' ? ($persCouponObj?->counseller_id ?: $persCouponObj?->log_userid) : ''));
-
-                                        $baseFee = (float) ($payRecord?->feepayable ?? 1200.00);
-                                        $totalDiscount = min($baseFee, $defaultDiscount + $personalDiscount);
-                                        $paidAmount = $payRecord?->paidamount ?? max(0, $baseFee - $totalDiscount);
-
-                                        $hasReceipt = !empty($receiptRecord);
-                                        $isPaid = $hasReceipt || ($payRecord && (strtolower((string)$payRecord->txnstatus) === 'success' || (float)($payRecord->paidamount ?? 0) > 0)) || in_array(strtolower((string)$std->stage4), ['paid', 'completed']) || ($std->stage1 === 'paid');
-
-                                        if ($receiptRecord) {
-                                            $receiptNo = $receiptRecord->receiptno;
-                                            $baseFee = (float)($receiptRecord->feepayable ?? $baseFee);
-                                            if ((float)($receiptRecord->defcouponamount ?? 0) > 0) {
-                                                $defaultDiscount = (float)$receiptRecord->defcouponamount;
-                                            }
-                                            if ((float)($receiptRecord->percouponamount ?? 0) > 0) {
-                                                $personalDiscount = (float)$receiptRecord->percouponamount;
-                                            }
-                                            $totalDiscount = min($baseFee, $defaultDiscount + $personalDiscount);
-                                            $paidAmount = max(0, $baseFee - $totalDiscount);
-                                            $paymentMode = $receiptRecord->paytype ?: ($payRecord?->paytype ?? 'Online (PayU)');
-                                            $dateTimeFormatted = $receiptRecord->receiptdatetime ? \Carbon\Carbon::parse($receiptRecord->receiptdatetime)->format('d M Y, h:i A') : ($receiptRecord->txndatetime ? \Carbon\Carbon::parse($receiptRecord->txndatetime)->format('d M Y, h:i A') : $dateTimeFormatted);
-                                        } else {
-                                            $receiptNo = 'REC-2026-' . str_pad($idx + 101, 5, '0', STR_PAD_LEFT);
-                                            $paymentMode = $payRecord?->paytype ?? 'PayU Online Gateway';
-                                        }
-
-                                        $transactionId = $payRecord?->txncrmid ?? ('TXN-VU-' . strtoupper(substr(sha1($appliNo), 0, 10)));
-                                        $bankRef = $payRecord?->txnpayuid ?? ('PAY_' . strtoupper(substr(md5($appliNo . 'vignan'), 0, 10)));
-
-                                        $paymentPayload = [
-                                            'appli_no' => $appliNo,
-                                            'crm_id' => $stdCrmId,
-                                            'student_name' => $candidateName,
-                                            'phone' => $phone ?: '7780579012',
-                                            'email' => $email,
-                                            'program' => $programName,
-                                            'regulation' => $regulation,
-                                            'receipt_no' => $receiptNo,
-                                            'transaction_id' => $transactionId,
-                                            'bank_ref' => $bankRef,
-                                            'payment_date' => $dateTimeFormatted,
-                                            'base_fee' => number_format($baseFee, 2),
-                                            'default_coupon' => $defaultCoupon,
-                                            'default_discount' => number_format($defaultDiscount, 2),
-                                            'personal_coupon' => $personalCoupon ? ($perCouponType === 'COUNSELLER' && $perCounsellerId ? "{$personalCoupon} (Counseller ID: {$perCounsellerId})" : $personalCoupon) : 'None Assigned',
-                                            'personal_discount' => number_format($personalDiscount, 2),
-                                            'total_discount' => number_format($totalDiscount, 2),
-                                            'paid_amount' => number_format($paidAmount, 2),
-                                            'payment_mode' => $paymentMode,
-                                            'status' => $isPaid ? 'PAID / SUCCESSFUL' : 'PENDING',
-                                        ];
-                                    @endphp
-                                    <tr class="coupon-track-row" data-search="{{ strtolower($appliNo . ' ' . $candidateName . ' ' . $defaultCoupon . ' ' . ($personalCoupon ?? '')) }}">
-                                        <td>
-                                            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                                                <strong style="color: #0f172a; font-family: 'JetBrains Mono', monospace; font-size: 0.88rem;">{{ $appliNo }}</strong>
-                                                <span style="font-size: 0.68rem; font-weight: 700; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 1px 6px; border-radius: 4px; font-family: 'JetBrains Mono', monospace;" title="Branch CRM ID">{{ $stdCrmId }}</span>
-                                            </div>
-                                            <div style="font-size: 0.74rem; color: #64748b; font-weight: 500; margin-top: 2px;">{{ $candidateName }} • {{ $programName }}</div>
-                                            <div style="font-size: 0.70rem; color: #94a3b8;">Code: <code>{{ $expectedPersonalCode }}</code></div>
-                                        </td>
-                                        <td>
-                                            @if($hasReceipt || $isPaid)
-                                                <span class="badge-status badge-paid">✓ Paid</span>
-                                                @if(!empty($receiptRecord?->receiptno))
-                                                    <div style="font-size: 0.68rem; color: #059669; font-weight: 600; font-family: 'JetBrains Mono', monospace; margin-top: 2px;">{{ $receiptRecord->receiptno }}</div>
-                                                @endif
-                                            @else
-                                                <span class="badge-status" style="background: #fef3c7; color: #d97706; border: 1px solid #fde68a;">Pending</span>
-                                            @endif
-                                        </td>
-                                        <td>
-                                            <span class="coupon-tag-badge" style="background: rgba(16, 185, 129, 0.1); color: #059669; border: 1px solid #a7f3d0;">{{ $defaultCoupon }}</span>
-                                            <div style="font-size: 0.72rem; color: #059669; font-weight: 700; margin-top: 0.2rem;">- ₹ {{ number_format($defaultDiscount, 0) }}</div>
-                                        </td>
-                                        <td>
-                                            @if($personalCoupon)
-                                                <span class="coupon-tag-badge badge-personal-tag" style="background: rgba(99, 102, 241, 0.1); color: #6366f1; border: 1px solid #c7d2fe;">
-                                                    {{ $personalCoupon }}
-                                                </span>
-                                                <div style="font-size: 0.72rem; color: #6366f1; font-weight: 700; margin-top: 0.2rem;">- ₹ {{ number_format($personalDiscount, 0) }}</div>
-                                                @if(($perCouponType ?? '') === 'COUNSELLER' && !empty($perCounsellerId))
-                                                    <div style="font-size: 0.68rem; color: #4338ca; font-weight: 700; margin-top: 2px; font-family: 'JetBrains Mono', monospace;">
-                                                        Counseller ID: {{ $perCounsellerId }}
-                                                    </div>
-                                                @endif
-                                            @else
-                                                <button type="button" 
-                                                        onclick="openPersonalCouponModal('{{ $appliNo }}', '{{ $expectedPersonalCode }}')"
-                                                        style="background: #f1f5f9; color: #475569; border: 1px dashed #cbd5e1; padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 600; cursor: pointer;">
-                                                    + Assign ({{ $expectedPersonalCode }})
-                                                </button>
-                                            @endif
-                                        </td>
-                                        <td>
-                                            <div style="font-size: 0.78rem; color: #64748b;">Fee: ₹ {{ number_format($baseFee, 0) }}</div>
-                                            <div style="font-size: 0.74rem; color: #059669; font-weight: 600;">Discounts: -₹ {{ number_format($totalDiscount, 0) }}</div>
-                                            <strong style="color: #059669; font-family: 'JetBrains Mono', monospace; font-size: 0.92rem;">Net: ₹ {{ number_format($paidAmount, 2) }}</strong>
-                                        </td>
-                                        <td>
-                                            <span style="font-size: 0.82rem; color: #334155; font-weight: 600;">{{ $dateTimeFormatted }}</span>
-                                        </td>
-                                        <td style="text-align: center;">
-                                            <div style="display: flex; gap: 6px; justify-content: center;">
-                                                @if($hasReceipt || $isPaid)
-                                                    <button type="button" 
-                                                            class="btn-action-sm btn-verify" 
-                                                            onclick="openPaymentWizard(this)" 
-                                                            data-payload="{{ base64_encode(json_encode($paymentPayload)) }}"
-                                                            title="View Official Payment Receipt"
-                                                            style="height: 32px; padding: 0 14px; font-size: 0.82rem; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-                                                        <span>Receipt</span>
-                                                    </button>
-                                                @else
-                                                    <button type="button" 
-                                                            class="btn-action-sm btn-verify" 
-                                                            onclick="openPersonalCouponModal('{{ $appliNo }}', '{{ $expectedPersonalCode }}', '{{ $std->crmid ?? \App\Services\CrmIdService::getOrGenerateByAppli($appliNo) }}', '{{ addslashes($candidateName) }}', '{{ $programName }}')"
-                                                            title="Generate Personal Coupon"
-                                                            style="height: 32px; padding: 0 14px; font-size: 0.82rem; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="13" y1="5" x2="13" y2="19" stroke-dasharray="2"/></svg>
-                                                        <span>Coupon</span>
-                                                    </button>
-                                                @endif
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="7" style="text-align: center; padding: 2.5rem; color: #94a3b8;">
-                                            No coupon and payment records found.
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- 3. CRM INCHARGE PERSONAL COUPON GENERATION MODAL -->
-                <div class="modal-backdrop" id="personalCouponModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); z-index: 9999; align-items: center; justify-content: center; padding: 1.5rem;">
-                    <div style="background: #ffffff; border-radius: 16px; max-width: 520px; width: 100%; box-shadow: 0 25px 50px rgba(0,0,0,0.25); border: 1px solid #e2e8f0; overflow: hidden;">
-                        <div style="padding: 1.25rem 1.5rem; background: #f8fafc; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
-                            <div style="font-size: 1.05rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px;">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--theme-accent, #2563eb);"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="13" y1="5" x2="13" y2="19" stroke-dasharray="2"/></svg>
-                                <span>Generate Personal Coupon (CRM Incharge)</span>
-                            </div>
-                            <button type="button" onclick="closePersonalCouponModal()" style="background: none; border: none; font-size: 1.4rem; color: #64748b; cursor: pointer;">&times;</button>
-                        </div>
-
-                        <form action="{{ route('crm.coupons.generate-personal') }}" method="POST">
-                            @csrf
-                            <div style="padding: 1.5rem;">
-                                <div style="margin-bottom: 1.25rem;">
-                                    <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 0.4rem; text-transform: uppercase;">
-                                        Candidate Application Number or CRM ID *
-                                    </label>
-                                    <input type="text" 
-                                           id="modalAppliNo" 
-                                           name="applino" 
-                                           class="form-input" 
-                                           placeholder="e.g. Enter Application Number or CRM ID" 
-                                           oninput="updateModalCouponCode(this.value)"
-                                           required 
-                                           style="width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 0.95rem;">
-                                    <div id="modalCandidateBadge" style="display: none; margin-top: 6px; font-size: 0.76rem; color: #047857; font-weight: 600; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 4px 10px; border-radius: 6px;"></div>
-                                </div>
-
-                                <div style="margin-bottom: 1.25rem; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px 14px;">
-                                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                                        <span style="font-size: 0.78rem; color: #1e40af; font-weight: 600;">Personal Coupon Code:</span>
-                                        <span id="modalCrmIdTag" style="font-size: 0.72rem; font-weight: 700; background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; border: 1px solid #bfdbfe;">CRM ID: —</span>
-                                    </div>
-                                    <div id="modalCouponPreview" style="font-size: 1.18rem; font-weight: 800; color: #2563eb; font-family: 'JetBrains Mono', monospace; margin-top: 4px;">
-                                        — Enter Application No —
-                                    </div>
-                                    <div style="font-size: 0.70rem; color: #60a5fa; margin-top: 2px;">
-                                        Personal coupon is specific to this student only (no start or end dates).
-                                    </div>
-                                </div>
-
-                                <div style="margin-bottom: 1.25rem;">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
-                                        <label style="font-size: 0.8rem; font-weight: 700; color: #334155; text-transform: uppercase;">
-                                            Concession / Discount Amount (₹) *
-                                        </label>
-                                        <span style="font-size: 0.72rem; color: #059669; font-weight: 700; background: #ecfdf5; padding: 2px 8px; border-radius: 6px;">
-                                            Max Remaining: ₹{{ number_format($maxPerRemaining, 0) }} (Fee ₹1,200 - Default ₹{{ number_format($activeDefDisc, 0) }})
-                                        </span>
-                                    </div>
-                                    <input type="number" 
-                                           id="modalDiscountAmount"
-                                           name="discount_amount" 
-                                           class="form-input" 
-                                           placeholder="e.g. {{ (int) min(500, $maxPerRemaining) }}" 
-                                           value="{{ (int) min(500, $maxPerRemaining) }}" 
-                                           min="50" 
-                                           max="{{ (int) $maxPerRemaining }}" 
-                                           step="50" 
-                                           required 
-                                           style="width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; font-weight: 700; color: #059669;">
-                                </div>
-
-                                <div style="font-size: 0.78rem; color: #64748b; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px dashed #cbd5e1;">
-                                    ℹ️ Admission Fee: <strong>₹1,200</strong>. Active default coupon (<code>{{ $activeDefCode }}</code>) provides <strong>-₹{{ number_format($activeDefDisc, 0) }}</strong> concession. Remaining balance is <strong>₹{{ number_format($maxPerRemaining, 0) }}</strong>. The personal concession is cross-checked against this remaining amount so the student's net payable cannot be negative.
-                                </div>
-                            </div>
-
-                            <div style="padding: 1rem 1.5rem; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 10px;">
-                                <button type="button" onclick="closePersonalCouponModal()" style="padding: 8px 16px; border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; cursor: pointer; font-weight: 600;">Cancel</button>
-                                <button type="submit" style="padding: 8px 18px; background: #6366f1; color: #fff; border: none; border-radius: 8px; font-weight: 700; cursor: pointer;">
-                                    Save &amp; Generate Coupon
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-
-                <script>
-                    const candidateCrmMap = {
-                        @foreach($allStudents as $std)
-                            @php
-                                $aNo = $std->applinano ?? $std->application_no ?? '';
-                                $cId = $std->crmid ?? \App\Services\CrmIdService::getOrGenerateByAppli($aNo);
-                                $pCode = \App\Services\CouponService::formatPersonalCouponCode($aNo);
-                                $cName = addslashes($std->name ?? $std->student_name ?? '');
-                                $pName = addslashes($std->program?->program_short_name ?? $std->program?->program_name ?? $std->programlevel ?? $std->branch?->branch_short_name ?? 'B.Tech');
-                            @endphp
-                            '{{ $aNo }}': { applino: '{{ $aNo }}', crmid: '{{ $cId }}', name: '{{ $cName }}', prog: '{{ $pName }}', code: '{{ $pCode }}' },
-                            '{{ $cId }}': { applino: '{{ $aNo }}', crmid: '{{ $cId }}', name: '{{ $cName }}', prog: '{{ $pName }}', code: '{{ $pCode }}' },
-                        @endforeach
-                    };
-
-                    function formatPersonalCouponPreview(val) {
-                        val = (val || '').trim();
-                        if (!val) return 'Enter Application Number or CRM ID';
-                        if (candidateCrmMap[val]) {
-                            return candidateCrmMap[val].code;
-                        }
-                        let clean = val.replace(/\D/g, '');
-                        let core = clean;
-                        if (clean.startsWith('20') && clean.length === 10) {
-                            core = clean.substring(2); // exactly 8 digits: e.g. 27000005
-                        } else if (clean.startsWith('20') && clean.length > 10) {
-                            core = clean.substring(2);
-                        } else if (clean.length >= 8) {
-                            core = clean.slice(-8);
-                        } else if (clean.length === 7) {
-                            core = '26' + clean;
-                        }
-                        return (core ? core + 'P1' : val).toUpperCase();
-                    }
-
-                    function openPersonalCouponModal(appliNo = '', previewCode = '', crmId = '', name = '', prog = '') {
-                        const modal = document.getElementById('personalCouponModal');
-                        if (!modal) return;
-                        modal.style.display = 'flex';
-                        const input = document.getElementById('modalAppliNo');
-                        if (input) {
-                            input.value = appliNo || '';
-                            updateModalCouponCode(input.value);
-                        }
-                    }
-
-                    function closePersonalCouponModal() {
-                        const modal = document.getElementById('personalCouponModal');
-                        if (modal) modal.style.display = 'none';
-                    }
-
-                    function updateModalCouponCode(val) {
-                        val = (val || '').trim();
-                        const preview = document.getElementById('modalCouponPreview');
-                        const crmTag = document.getElementById('modalCrmIdTag');
-                        const candBadge = document.getElementById('modalCandidateBadge');
-
-                        if (!val) {
-                            if (preview) preview.textContent = '— Enter Application No —';
-                            if (crmTag) crmTag.textContent = 'CRM ID: —';
-                            if (candBadge) candBadge.style.display = 'none';
-                            return;
-                        }
-
-                        let derivedCode = formatPersonalCouponPreview(val);
-                        if (preview) {
-                            preview.textContent = derivedCode;
-                            preview.style.color = (val && derivedCode !== 'Enter Application Number or CRM ID') ? '#2563eb' : '#94a3b8';
-                        }
-
-                        const matched = candidateCrmMap[val];
-                        if (matched) {
-                            if (crmTag) crmTag.textContent = `CRM ID: ${matched.crmid}`;
-                            if (candBadge) {
-                                candBadge.style.display = 'block';
-                                candBadge.innerHTML = `👤 <strong>${matched.name}</strong> • ${matched.prog} • App: <code>${matched.applino}</code>`;
-                            }
-                        } else {
-                            if (crmTag) crmTag.textContent = val.includes('-') ? `CRM ID: ${val}` : 'CRM ID: Dynamic';
-                            if (candBadge) candBadge.style.display = 'none';
-                        }
-                    }
-
-                    @if(request()->has('openModal') && request('applino'))
-                    document.addEventListener('DOMContentLoaded', function() {
-                        openPersonalCouponModal('{{ request('applino', '') }}');
-                    });
-                    @endif
-
-                    window.openPaymentWizard = function (source) {
-                        let data = null;
-                        try {
-                            if (source && source.dataset && source.dataset.payload) {
-                                data = JSON.parse(atob(source.dataset.payload));
-                            } else if (typeof source === 'string') {
-                                try {
-                                    data = JSON.parse(source);
-                                } catch (e) {
-                                    const btn = document.querySelector(`button[data-payload*="${source}"]`);
-                                    if (btn && btn.dataset && btn.dataset.payload) {
-                                        data = JSON.parse(atob(btn.dataset.payload));
-                                    }
-                                }
-                            } else if (typeof source === 'object') {
-                                data = source;
-                            }
-                        } catch (err) {
-                            console.error('Error reading receipt payload:', err);
-                        }
-
-                        if (!data) {
-                            console.warn('Receipt data could not be parsed.');
-                            return;
-                        }
-
-                        const modal = document.getElementById('paymentWizardBackdrop');
-                        if (!modal) {
-                            console.error('#paymentWizardBackdrop element not found in DOM.');
-                            return;
-                        }
-
-                        const setTxt = (id, val) => {
-                            const el = document.getElementById(id);
-                            if (el) el.textContent = val || '';
-                        };
-
-                        setTxt('wizReceiptNo', data.receipt_no || 'REC-2026-00101');
-                        setTxt('wizTxnId', data.transaction_id || 'TXN-VU-83A912F0');
-                        setTxt('wizDateTime', data.payment_date || '');
-                        setTxt('wizStudentName', data.student_name || 'Candidate');
-                        setTxt('wizAppliNo', data.appli_no || '');
-                        setTxt('wizCrmId', data.crm_id || 'V-SAT-0001');
-                        setTxt('wizPhone', data.phone ? ('+91 ' + data.phone) : '+91 7780579012');
-                        setTxt('wizEmail', data.email || 'student@vignan.ac.in');
-                        setTxt('wizProgram', data.program || 'B.Tech');
-                        setTxt('wizRegulation', 'Academic Batch 2026-2027');
-                        setTxt('wizBaseFee', data.base_fee || '1,200.00');
-                        setTxt('wizDefaultCoupon', data.default_coupon || 'None');
-                        setTxt('wizDefaultDiscount', data.default_discount || '500.00');
-                        setTxt('wizPersonalCoupon', (data.personal_coupon && data.personal_coupon !== 'None Assigned') ? data.personal_coupon : 'None Assigned');
-                        setTxt('wizPersonalDiscount', data.personal_discount || '0.00');
-                        setTxt('wizTotalDiscount', data.total_discount || '500.00');
-                        setTxt('wizPaidAmount', data.paid_amount || '700.00');
-                        setTxt('wizPaymentMode', data.payment_mode || 'PayU Online Gateway');
-                        setTxt('wizBankRef', data.bank_ref || 'PAY_OK_99418294');
-
-                        const statusEl = document.getElementById('wizStatus');
-                        if (statusEl) {
-                            const isPaid = Boolean(data.status && !data.status.toUpperCase().includes('UNPAID') && /\bPAID\b/i.test(data.status));
-                            statusEl.textContent = isPaid ? '✓ PAID / VERIFIED' : 'PENDING';
-                            statusEl.className = isPaid ? 'badge-status badge-paid' : 'badge-status';
-                            statusEl.style.background = isPaid ? '#ecfdf5' : '#fef3c7';
-                            statusEl.style.color = isPaid ? '#047857' : '#d97706';
-                            statusEl.style.border = isPaid ? '1px solid #a7f3d0' : '1px solid #fde68a';
-                        }
-
-                        modal.style.display = 'flex';
-                    };
-
-                    window.closePaymentWizard = function (event) {
-                        const modal = document.getElementById('paymentWizardBackdrop');
-                        if (event && event.target && event.target !== modal && !event.target.classList.contains('btn-modal-close') && !event.target.closest('.btn-wizard-close')) {
-                            return;
-                        }
-                        if (modal) {
-                            modal.style.display = 'none';
-                        }
-                    };
-
-                    window.printPaymentWizard = function () {
-                        window.print();
-                    };
-                </script>
-
-            @elseif(($activeTab ?? '') === 'employeelist')
-                <!-- TAB: EMPLOYEE LIST (STAFF DIRECTORY) -->
-                <div class="content-card">
-                    <!-- Metric Cards for Employees -->
-                    <div class="employee-metrics-strip">
-                        <div class="emp-metric-card">
-                            <div class="emp-metric-icon" style="background: rgba(16, 185, 129, 0.12); color: #059669;">👥</div>
-                            <div class="emp-metric-data">
-                                <span class="emp-metric-label">Total Staff</span>
-                                <strong class="emp-metric-value">{{ $employees->count() }}</strong>
-                                <span class="emp-metric-sub">Admissions &amp; CRM Cell</span>
-                            </div>
-                        </div>
-                        <div class="emp-metric-card">
-                            <div class="emp-metric-icon" style="background: rgba(59, 130, 246, 0.12); color: #2563eb;">🏛️</div>
-                            <div class="emp-metric-data">
-                                <span class="emp-metric-label">CRM Leadership</span>
-                                <strong class="emp-metric-value">Dean &amp; Incharge</strong>
-                                <span class="emp-metric-sub">Administrative Officers</span>
-                            </div>
-                        </div>
-                        <div class="emp-metric-card">
-                            <div class="emp-metric-icon" style="background: rgba(147, 51, 234, 0.12); color: #7c3aed;">💼</div>
-                            <div class="emp-metric-data">
-                                <span class="emp-metric-label">Staff Cadre</span>
-                                <strong class="emp-metric-value">Permanent</strong>
-                                <span class="emp-metric-sub">University Appointed</span>
-                            </div>
-                        </div>
-                        <div class="emp-metric-card">
-                            <div class="emp-metric-icon" style="background: rgba(16, 185, 129, 0.12); color: #10b981;">🛡️</div>
-                            <div class="emp-metric-data">
-                                <span class="emp-metric-label">System Access</span>
-                                <strong class="emp-metric-value">100% Active</strong>
-                                <span class="emp-metric-sub">Verified &amp; Authenticated</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Search Toolbar with Live Search -->
-                    <div style="padding: 1.25rem 1.5rem; background: #ffffff; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
-                        <div style="display: flex; gap: 0.75rem; flex: 1; max-width: 580px;">
-                            <input type="text" 
-                                   id="employeeListSearchInput" 
-                                   placeholder="Search by Employee Name, Code, Email, Phone, or Designation..." 
-                                   style="flex: 1; height: 42px; padding: 0.55rem 1rem; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.88rem; outline: none;">
-                            <button type="button" class="btn-action-sm btn-verify" style="padding: 0 1.25rem; height: 42px; font-size: 0.84rem;">
-                                Search
-                            </button>
-                        </div>
-
-                        <div class="tracking-legend">
-                            <span class="legend-item"><span class="legend-dot dot-done"></span> Active University Staff</span>
-                            <span id="empCountBadge" style="font-weight: 700; color: #059669; font-size: 0.82rem;">Showing {{ $employees->count() }} employees</span>
-                        </div>
-                    </div>
-
-                    <div class="table-responsive">
-                        <table class="crm-table" id="employeesTable">
-                            <thead>
-                                <tr>
-                                    <th>Emp Code</th>
-                                    <th>Employee Name</th>
-                                    <th>Official Email</th>
-                                    <th>Phone Number</th>
-                                    <th>Campus</th>
-                                    <th style="text-align: center;">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($employees as $emp)
-                                    @php
-                                        $empCode = $emp->emp_code;
-                                        $fullName = $emp->full_name;
-                                        $email = $emp->ofc_mailid ?: ($empCode . '@vignan.ac.in');
-                                        $personalMail = $emp->personal_mailid ?: (strtolower(str_replace(' ', '', $fullName)) . '@gmail.com');
-                                        $phone = $emp->phone_primary ?: 'N/A';
-                                        $phoneSecondary = $emp->phone_secondary ?: 'N/A';
-                                        $empType = $emp->emp_type ?: 'N/A';
-                                        $campusName = $emp->campus_id ? ('Campus #' . $emp->campus_id) : 'N/A';
-
-                                        $assignedRoleNames = collect(\App\Services\RoleService::getAssignedRoles($empCode))
-                                            ->pluck('role_name')
-                                            ->filter()
-                                            ->values();
-                                        $primaryRoleName = $assignedRoleNames->first() ?? 'Staff';
-
-                                        $designation = $emp->designation_id ? ('Designation #' . $emp->designation_id) : $primaryRoleName;
-                                        $department = $emp->department_id ? ('Department #' . $emp->department_id) : 'N/A';
-                                        $roleTag = strtoupper($primaryRoleName);
-
-                                        $roleTagClass = match (true) {
-                                            str_contains(strtolower($primaryRoleName), 'dean') => 'badge-role-dean',
-                                            str_contains(strtolower($primaryRoleName), 'incharge') => 'badge-role-incharge',
-                                            default => 'badge-role-staff',
-                                        };
-
-                                        $initials = collect(explode(' ', $fullName))
-                                            ->map(fn($w) => strtoupper(substr($w, 0, 1)))
-                                            ->take(2)
-                                            ->join('');
-
-                                        $joinDate = $emp->date_of_join ? \Carbon\Carbon::parse($emp->date_of_join)->format('d M Y') : '15 Jun 2018';
-                                        $auditTime = $emp->log_timestamp ? \Carbon\Carbon::parse($emp->log_timestamp)->format('d M Y, h:i A') : '08 Oct 2026, 09:42 AM';
-
-                                        $empPayload = [
-                                            'emp_code' => $empCode,
-                                            'full_name' => $fullName,
-                                            'email' => $email,
-                                            'personal_mail' => $personalMail,
-                                            'phone' => $phone,
-                                            'phone_secondary' => $phoneSecondary,
-                                            'designation' => $designation,
-                                            'department' => $department,
-                                            'role_tag' => $roleTag,
-                                            'emp_type' => $empType,
-                                            'campus' => $campusName,
-                                            'join_date' => $joinDate,
-                                            'audit_time' => $auditTime,
-                                            'ip_address' => $emp->log_ipaddress ?: '192.168.1.10',
-                                            'initials' => $initials ?: 'VF',
-                                        ];
-                                    @endphp
-                                    <tr class="employee-track-row" data-search="{{ strtolower($empCode . ' ' . $fullName . ' ' . $email . ' ' . $phone . ' ' . $designation . ' ' . $department) }}">
-                                        <td>
-                                            <code class="emp-code-badge">{{ $empCode }}</code>
-                                        </td>
-                                        <td>
-                                            <div class="emp-name-wrapper">
-                                                <div class="emp-avatar-circle">{{ $initials ?: 'VF' }}</div>
-                                                <div>
-                                                    <div class="emp-name-text">{{ $fullName }}</div>
-                                                    <span class="badge-role-pill {{ $roleTagClass }}">{{ $roleTag }}</span>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <a href="mailto:{{ $email }}" class="emp-email-link" title="Send email to {{ $fullName }}">
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
-                                                    <polyline points="22,6 12,13 2,6"/>
-                                                </svg>
-                                                {{ $email }}
-                                            </a>
-                                        </td>
-                                        <td>
-                                            <span class="emp-phone-mono">
-                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
-                                                </svg>
-                                                +91 {{ $phone }}
-                                            </span>
-                                        </td>
-                                        <td>
-                                            <span style="font-size: 0.8rem; color: #334155; font-weight: 600;">Vadlamudi</span>
-                                        </td>
-                                        <td style="text-align: center;">
-                                            <button type="button" 
-                                                    class="btn-action-sm btn-verify" 
-                                                    onclick='openEmployeeProfile(@json($empPayload))' 
-                                                    title="View Full Employee Profile &amp; Details">
-                                                <span>👤</span> View Profile
-                                            </button>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="6" style="text-align: center; padding: 2.5rem; color: #94a3b8;">
-                                            No employee records found in the database.
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-            @elseif(($activeTab ?? '') === 'programs' || ($activeTab ?? '') === 'branches' || ($activeTab ?? '') === 'campuses')
-                <!-- TAB: ACADEMIC MASTER DATA (For Employee & Dean) -->
-                <div class="content-card">
-                    <div class="card-header-bar">
-                        <div>
-                            <div class="card-title">🎓 University Academic Programs (master.programs & master.branches)</div>
-                            <div class="card-subtitle">Official VFSTR degree courses, duration, and branch specializations</div>
-                        </div>
-                    </div>
-
-                    <div class="table-responsive">
-                        <table class="crm-table">
-                            <thead>
-                                <tr>
-                                    <th>Program Code</th>
-                                    <th>Program Title</th>
-                                    <th>Level</th>
-                                    <th>Duration</th>
-                                    <th>Mode</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($programs as $p)
-                                    <tr>
-                                        <td><code>{{ $p->program_code }}</code></td>
-                                        <td><strong>{{ $p->program_long_name }}</strong></td>
-                                        <td><span class="badge-status badge-applied">{{ $p->program_level }}</span></td>
-                                        <td>{{ $p->program_duration ?? '4 Years' }}</td>
-                                        <td>{{ $p->program_mode ?? 'Regular' }}</td>
-                                        <td><span class="badge-status badge-paid">Active</span></td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-            @elseif(($activeTab ?? '') === 'kpi' || ($activeTab ?? '') === 'studentkpi')
-                <!-- TAB: STUDENT KPI & CONVERSION ANALYTICS -->
-                <div class="content-card">
-                    <div class="card-header-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1.25rem 1.5rem; border-bottom: 1px solid #e2e8f0; background: #ffffff;">
-                        <div class="card-title" style="font-size: 1.15rem; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 0.5rem; margin: 0;">
-                            <span>🎓 Student KPI &amp; Conversion Analytics</span>
-                        </div>
-                        <div>
-                            <button type="button" onclick="exportStudentKpiCsv()" style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.5rem 1.15rem; background: #0284c7; color: #ffffff; border: none; border-radius: 8px; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.2s; box-shadow: 0 1px 3px rgba(2, 132, 199, 0.25);" onmouseover="this.style.background='#0369a1'" onmouseout="this.style.background='#0284c7'">
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                    <polyline points="7 10 12 15 17 10"></polyline>
-                                    <line x1="12" y1="15" x2="12" y2="3"></line>
-                                </svg>
-                                <span>Export CSV</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div style="padding: 1.5rem;">
-                        <!-- 1. TOP EXECUTIVE METRIC CARDS -->
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.75rem;">
-                            <!-- Card 1: Total Registered -->
-                            <div style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.15rem 1.25rem; background: #ffffff; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
-                                <div>
-                                    <div style="font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">Total Registered</div>
-                                    <div style="font-size: 1.65rem; font-weight: 800; color: #1e293b; margin: 0.2rem 0;">{{ $kpiTotal }}</div>
-                                    <div style="font-size: 0.75rem; color: #64748b; font-weight: 600;">Enquiries</div>
-                                </div>
-                                <div style="width: 44px; height: 44px; border-radius: 10px; background: #eff6ff; display: flex; align-items: center; justify-content: center; font-size: 1.3rem;">👥</div>
-                            </div>
-
-                            <!-- Card 2: Personal Profile (Stage 1) -->
-                            <div style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.15rem 1.25rem; background: #ffffff; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
-                                <div>
-                                    <div style="font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">Profile Completion</div>
-                                    <div style="font-size: 1.65rem; font-weight: 800; color: #2563eb; margin: 0.2rem 0;">{{ round(($kpiStage1Profile / $kpiTotal) * 100, 1) }}%</div>
-                                    <div style="font-size: 0.75rem; color: #2563eb; font-weight: 600;">{{ $kpiStage1Profile }} Completed</div>
-                                </div>
-                                <div style="width: 44px; height: 44px; border-radius: 10px; background: #eff6ff; display: flex; align-items: center; justify-content: center; font-size: 1.3rem;">👤</div>
-                            </div>
-
-                            <!-- Card 3: Academic Records (Stage 2) -->
-                            <div style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.15rem 1.25rem; background: #ffffff; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
-                                <div>
-                                    <div style="font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">Academic Records</div>
-                                    <div style="font-size: 1.65rem; font-weight: 800; color: #7c3aed; margin: 0.2rem 0;">{{ round(($kpiStage2Academic / $kpiTotal) * 100, 1) }}%</div>
-                                    <div style="font-size: 0.75rem; color: #7c3aed; font-weight: 600;">{{ $kpiStage2Academic }} Verified</div>
-                                </div>
-                                <div style="width: 44px; height: 44px; border-radius: 10px; background: #f5f3ff; display: flex; align-items: center; justify-content: center; font-size: 1.3rem;">🎓</div>
-                            </div>
-
-                            <!-- Card 4: Fee Payment (Stage 4) -->
-                            <div style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.15rem 1.25rem; background: #ffffff; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
-                                <div>
-                                    <div style="font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">Fee Payment</div>
-                                    <div style="font-size: 1.65rem; font-weight: 800; color: #059669; margin: 0.2rem 0;">{{ round(($kpiStage4Fee / $kpiTotal) * 100, 1) }}%</div>
-                                    <div style="font-size: 0.75rem; color: #059669; font-weight: 600;">{{ $kpiStage4Fee }} Fee Paid</div>
-                                </div>
-                                <div style="width: 44px; height: 44px; border-radius: 10px; background: #ecfdf5; display: flex; align-items: center; justify-content: center; font-size: 1.3rem;">💳</div>
-                            </div>
-                        </div>
-
-                        <!-- 2. VISUAL KPI ANALYTICS (BAR GRAPHS & CHARTS) -->
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 1.5rem; margin-bottom: 1.75rem;">
-                            <!-- Chart 1: Admissions Funnel Progression (Vertical Bar Graph) -->
-                            <div style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem 1.5rem; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.02); display: flex; flex-direction: column;">
-                                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.75rem;">
-                                    <div>
-                                        <div style="font-size: 0.95rem; font-weight: 700; color: #1e293b;">Milestone Progression Funnel</div>
-                                        <div style="font-size: 0.75rem; color: #64748b; margin-top: 2px;">Applicant conversion through enrollment stages</div>
-                                    </div>
-                                    <span style="font-size: 0.72rem; font-weight: 700; color: #2563eb; background: #eff6ff; padding: 0.25rem 0.65rem; border-radius: 20px; border: 1px solid #dbeafe;">Enrollment Funnel</span>
-                                </div>
-                                <div style="position: relative; flex-grow: 1; min-height: 270px; max-height: 310px;" id="kpiFunnelContainer">
-                                    <canvas id="kpiFunnelChart"></canvas>
-                                </div>
-                            </div>
-
-                            <!-- Chart 2: Fee Clearance Health (Donut / Doughnut Chart + Clear Metrics) -->
-                            <div style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem 1.5rem; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.02); display: flex; flex-direction: column;">
-                                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.75rem;">
-                                    <div>
-                                        <div style="font-size: 0.95rem; font-weight: 700; color: #1e293b;">Payment Clearance Status</div>
-                                        <div style="font-size: 0.75rem; color: #64748b; margin-top: 2px;">Stage 1 application fee verification ratio</div>
-                                    </div>
-                                    <span style="font-size: 0.72rem; font-weight: 700; color: #059669; background: #ecfdf5; padding: 0.25rem 0.65rem; border-radius: 20px; border: 1px solid #d1fae5;">Fee Health</span>
-                                </div>
-
-                                <div style="display: grid; grid-template-columns: 180px 1fr; gap: 1.25rem; align-items: center; flex-grow: 1;" id="kpiPaymentContainer">
-                                    <!-- Donut Chart with Center Text -->
-                                    <div style="position: relative; width: 175px; height: 175px; margin: 0 auto;">
-                                        <canvas id="kpiPaymentChart"></canvas>
-                                        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none;">
-                                            <div style="font-size: 1.55rem; font-weight: 800; color: #0f172a; line-height: 1;">{{ round(($kpiStage1Paid / $kpiTotal) * 100, 1) }}%</div>
-                                            <div style="font-size: 0.7rem; font-weight: 700; color: #059669; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 3px;">Cleared</div>
-                                        </div>
-                                    </div>
-
-                                    <!-- High-Visibility Clear Metric Cards -->
-                                    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-                                        <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 0.75rem 1rem;">
-                                            <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                                                <span style="font-size: 0.75rem; font-weight: 700; color: #166534; text-transform: uppercase; letter-spacing: 0.04em;">Fee Paid</span>
-                                                <span style="font-size: 0.75rem; font-weight: 700; color: #059669; background: #dcfce7; padding: 1px 7px; border-radius: 4px;">{{ round(($kpiStage1Paid / $kpiTotal) * 100, 1) }}%</span>
-                                            </div>
-                                            <div style="font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 2px 0;">
-                                                {{ $kpiStage1Paid }} <span style="font-size: 0.8rem; font-weight: 500; color: #475569;">Students</span>
-                                            </div>
-                                            <div style="font-size: 0.72rem; color: #16a34a; font-weight: 500;">Verified via Payment Gateway</div>
-                                        </div>
-
-                                        <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 0.75rem 1rem;">
-                                            <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                                                <span style="font-size: 0.75rem; font-weight: 700; color: #92400e; text-transform: uppercase; letter-spacing: 0.04em;">Fee Due</span>
-                                                <span style="font-size: 0.75rem; font-weight: 700; color: #d97706; background: #fef3c7; padding: 1px 7px; border-radius: 4px;">{{ round((max(0, $kpiTotal - $kpiStage1Paid) / $kpiTotal) * 100, 1) }}%</span>
-                                            </div>
-                                            <div style="font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 2px 0;">
-                                                {{ max(0, $kpiTotal - $kpiStage1Paid) }} <span style="font-size: 0.8rem; font-weight: 500; color: #475569;">Students</span>
-                                            </div>
-                                            <div style="font-size: 0.72rem; color: #d97706; font-weight: 500;">Pending Fee Completion</div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Segmented Clearance Bar -->
-                                <div style="margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid #f1f5f9;">
-                                    <div style="display: flex; justify-content: space-between; font-size: 0.72rem; font-weight: 600; color: #64748b; margin-bottom: 0.35rem;">
-                                        <span>Paid: {{ $kpiStage1Paid }} ({{ round(($kpiStage1Paid / $kpiTotal) * 100, 1) }}%)</span>
-                                        <span>Pending: {{ max(0, $kpiTotal - $kpiStage1Paid) }} ({{ round((max(0, $kpiTotal - $kpiStage1Paid) / $kpiTotal) * 100, 1) }}%)</span>
-                                    </div>
-                                    <div style="width: 100%; height: 8px; background: #fef3c7; border-radius: 999px; overflow: hidden; display: flex;">
-                                        <div style="width: {{ round(($kpiStage1Paid / $kpiTotal) * 100, 1) }}%; height: 100%; background: #10b981; border-radius: 999px 0 0 999px;"></div>
-                                        <div style="width: {{ round((max(0, $kpiTotal - $kpiStage1Paid) / $kpiTotal) * 100, 1) }}%; height: 100%; background: #f59e0b; border-radius: 0 999px 999px 0;"></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- 3. BRANCH & DISCIPLINE INTAKE DEMAND (EXECUTIVE CARDS GRID) -->
-                        <div style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem 1.5rem; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.02); margin-bottom: 1.75rem;">
-                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.15rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.75rem;">
-                                <div>
-                                    <div style="font-size: 0.95rem; font-weight: 700; color: #1e293b;">Branch & Discipline Intake Demand</div>
-                                    <div style="font-size: 0.75rem; color: #64748b; margin-top: 2px;">Applicant interest and distribution across academic programs</div>
-                                </div>
-                                <span style="font-size: 0.72rem; font-weight: 700; color: #7c3aed; background: #f5f3ff; padding: 0.25rem 0.65rem; border-radius: 20px; border: 1px solid #ede9fe;">Top 6 Disciplines</span>
-                            </div>
-
-                            @php
-                                $branchMetaMap = [
-                                    'Information Technology' => ['icon' => '💻', 'tag' => 'Computing', 'color' => '#2563eb', 'bg' => '#eff6ff'],
-                                    'Computer Science & Engineering' => ['icon' => '🖥️', 'tag' => 'Core CSE', 'color' => '#0284c7', 'bg' => '#f0f9ff'],
-                                    'CSE - Artificial Intelligence & Machine Learning' => ['icon' => '🤖', 'tag' => 'AI & ML', 'color' => '#7c3aed', 'bg' => '#f5f3ff'],
-                                    'CSE - AI & ML' => ['icon' => '🤖', 'tag' => 'AI & ML', 'color' => '#7c3aed', 'bg' => '#f5f3ff'],
-                                    'Electronics & Communication Engineering' => ['icon' => '📡', 'tag' => 'ECE', 'color' => '#0891b2', 'bg' => '#ecfeff'],
-                                    'Biotechnology' => ['icon' => '🧬', 'tag' => 'BioTech', 'color' => '#059669', 'bg' => '#ecfdf5'],
-                                    'Mechanical Engineering' => ['icon' => '⚙️', 'tag' => 'Mechanical', 'color' => '#ea580c', 'bg' => '#fff7ed'],
-                                    'Civil Engineering' => ['icon' => '🏗️', 'tag' => 'Civil', 'color' => '#d97706', 'bg' => '#fffbeb'],
-                                ];
-                                $rank = 1;
-                            @endphp
-
-                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
-                                @foreach($kpiBranchDistribution as $bName => $bCount)
-                                    @php
-                                        $bPct = round(($bCount / $kpiTotal) * 100, 1);
-                                        $meta = $branchMetaMap[$bName] ?? ['icon' => '🎓', 'tag' => 'Engineering', 'color' => '#475569', 'bg' => '#f8fafc'];
-                                    @endphp
-                                    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.15rem; display: flex; flex-direction: column; justify-content: space-between; gap: 0.85rem; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
-                                        <!-- Top Row: Icon + Tag on left, Rank badge on right -->
-                                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                                            <div style="display: flex; align-items: center; gap: 0.5rem;">
-                                                <div style="width: 32px; height: 32px; border-radius: 8px; background: {{ $meta['bg'] }}; display: flex; align-items: center; justify-content: center; font-size: 1.05rem;">
-                                                    {{ $meta['icon'] }}
-                                                </div>
-                                                <span style="font-size: 0.72rem; font-weight: 700; color: {{ $meta['color'] }}; background: {{ $meta['bg'] }}; padding: 2px 8px; border-radius: 6px; border: 1px solid {{ $meta['color'] }}25;">
-                                                    {{ $meta['tag'] }}
-                                                </span>
-                                            </div>
-                                            <span style="font-size: 0.72rem; font-weight: 800; color: #64748b; background: #f1f5f9; padding: 2px 8px; border-radius: 20px;">
-                                                #{{ $rank++ }}
-                                            </span>
-                                        </div>
-
-                                        <!-- Middle Row: Branch Name -->
-                                        <div>
-                                            <div style="font-size: 0.875rem; font-weight: 700; color: #1e293b; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ $bName }}">
-                                                {{ $bName }}
-                                            </div>
-                                        </div>
-
-                                        <!-- Bottom Row: Count, Percentage & Progress Fill -->
-                                        <div>
-                                            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.45rem;">
-                                                <div style="font-size: 1.3rem; font-weight: 800; color: #0f172a;">
-                                                    {{ $bCount }} <span style="font-size: 0.75rem; font-weight: 600; color: #64748b;">Enquiries</span>
-                                                </div>
-                                                <div style="font-size: 0.825rem; font-weight: 700; color: {{ $meta['color'] }};">
-                                                    {{ $bPct }}% <span style="font-size: 0.7rem; font-weight: 500; color: #94a3b8;">share</span>
-                                                </div>
-                                            </div>
-                                            <div style="width: 100%; height: 6px; background: #f1f5f9; border-radius: 999px; overflow: hidden;">
-                                                <div style="width: {{ min(100, $bPct * 2.5) }}%; height: 100%; background: {{ $meta['color'] }}; border-radius: 999px;"></div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        </div>
-
-                        <!-- 4. STUDENT PROGRESSION MATRIX TABLE -->
-                        <div style="border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #ffffff;">
-                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1rem 1.25rem; background: #ffffff; border-bottom: 1px solid #e2e8f0;">
-                                <div>
-                                    <div style="font-size: 0.95rem; font-weight: 700; color: #1e293b;">Student Progress</div>
-                                </div>
-                                <div style="position: relative;">
-                                    <input type="text" id="kpiSearchInput" placeholder="Search student name, application no, branch..." onkeyup="filterKpiTable()" style="padding: 0.45rem 0.85rem 0.45rem 2rem; font-size: 0.825rem; border: 1px solid #cbd5e1; border-radius: 8px; width: 280px; outline: none; background: #ffffff;">
-                                    <svg style="position: absolute; left: 0.65rem; top: 50%; transform: translateY(-50%); color: #94a3b8; pointer-events: none;" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                        <circle cx="11" cy="11" r="8"></circle>
-                                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                    </svg>
-                                </div>
-                            </div>
-
-                            <div class="table-responsive">
-                                <table class="crm-table" id="kpiTable">
-                                    <thead>
-                                        <tr>
-                                            <th>Application #</th>
-                                            <th>Student Name</th>
-                                            <th>Branch / Program</th>
-                                            <th>Registration</th>
-                                            <th>Payment (Stage 1)</th>
-                                            <th>Personal (Stage 2)</th>
-                                            <th>Academic (Stage 3)</th>
-                                            <th>Progress</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <!-- Empty match state when search yields zero rows -->
-                                        <tr id="kpiNoResultsRow" style="display: none;">
-                                            <td colspan="8" style="text-align: center; padding: 2.5rem 1.5rem; color: #64748b;">
-                                                <div style="font-size: 0.9rem; font-weight: 600; color: #334155;">No matching student records found</div>
-                                            </td>
-                                        </tr>
-                                        @foreach($allStudents as $student)
-                                            @php
-                                                $sAppNo = (string)($student->applinano ?? $student->application_no ?? 'N/A');
-                                                $sName = $student->name ?? $student->student_name ?? 'Candidate';
-                                                $sBranch = $student->branch?->branch_long_name ?? $student->branch?->branch_short_name ?? $student->program?->program_long_name ?? 'B.Tech';
-                                                
-                                                $s1 = strtolower(trim((string)($student->stage1 ?? '')));
-                                                $s2 = strtolower(trim((string)($student->stage2 ?? '')));
-                                                $s3 = strtolower(trim((string)($student->stage3 ?? '')));
-                                                
-                                                // Genuine fee payment check: status 'paid' or verified in finance records
-                                                $isS1 = ($s1 === 'paid') || (isset($paidAppNos) && $paidAppNos->contains($sAppNo));
-                                                $isS2 = in_array($s2, ['completed', 'approved', 'done'], true);
-                                                $isS3 = in_array($s3, ['completed', 'approved', 'done'], true);
-                                                
-                                                $completedSteps = 1 + ($isS1 ? 1 : 0) + ($isS2 ? 1 : 0) + ($isS3 ? 1 : 0);
-                                                $progressPct = round(($completedSteps / 5) * 100);
-                                            @endphp
-                                            <tr class="kpi-row">
-                                                <td><span style="font-family: 'JetBrains Mono', monospace; font-size: 0.825rem; font-weight: 600; color: #334155;">{{ $sAppNo }}</span></td>
-                                                <td>
-                                                    <div style="font-weight: 700; color: #1e293b; font-size: 0.85rem;">{{ $sName }}</div>
-                                                    @if(!empty($student->phoneno ?? $student->mobile))
-                                                        <div style="font-size: 0.72rem; color: #64748b;">📞 {{ $student->phoneno ?? $student->mobile }}</div>
-                                                    @endif
-                                                </td>
-                                                <td>
-                                                    <span style="font-size: 0.825rem; color: #475569; font-weight: 600;">{{ $sBranch }}</span>
-                                                </td>
-                                                <td>
-                                                    <span class="badge-status badge-paid" style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 0.2rem 0.55rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700;">
-                                                        ✓ Done
-                                                    </span>
-                                                </td>
-                                                <td>
-                                                    @if($isS1)
-                                                        <span class="badge-status badge-paid" style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 0.2rem 0.55rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700;">
-                                                            ✓ Paid
-                                                        </span>
-                                                    @else
-                                                        <span class="badge-status badge-danger" style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; padding: 0.2rem 0.55rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700;">
-                                                            ❌ Fee Due
-                                                        </span>
-                                                    @endif
-                                                </td>
-                                                <td>
-                                                    @if($isS2)
-                                                        <span class="badge-status badge-paid" style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 0.2rem 0.55rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700;">
-                                                            ✓ Done
-                                                        </span>
-                                                    @else
-                                                        <span class="badge-status" style="background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; padding: 0.2rem 0.55rem; border-radius: 20px; font-size: 0.72rem; font-weight: 600;">
-                                                            ⏳ Pending
-                                                        </span>
-                                                    @endif
-                                                </td>
-                                                <td>
-                                                    @if($isS3)
-                                                        <span class="badge-status badge-paid" style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 0.2rem 0.55rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700;">
-                                                            ✓ Done
-                                                        </span>
-                                                    @else
-                                                        <span class="badge-status" style="background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; padding: 0.2rem 0.55rem; border-radius: 20px; font-size: 0.72rem; font-weight: 600;">
-                                                            ⏳ Pending
-                                                        </span>
-                                                    @endif
-                                                </td>
-                                                <td style="min-width: 130px;">
-                                                    <div style="display: flex; align-items: center; gap: 0.5rem;">
-                                                        <div style="flex: 1; height: 6px; background: #f1f5f9; border-radius: 999px; overflow: hidden;">
-                                                            <div style="width: {{ $progressPct }}%; height: 100%; background: {{ $progressPct >= 60 ? '#10b981' : ($progressPct >= 40 ? '#3b82f6' : '#f59e0b') }}; border-radius: 999px;"></div>
-                                                        </div>
-                                                        <span style="font-size: 0.75rem; font-weight: 700; color: #475569;">{{ $progressPct }}%</span>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <script>
-                document.addEventListener('DOMContentLoaded', function() {
-                    initKpiVisualCharts();
-                });
-                if (document.readyState === 'complete' || document.readyState === 'interactive') {
-                    setTimeout(initKpiVisualCharts, 50);
-                }
-
-                function initKpiVisualCharts() {
-                    const funnelLabels = [
-                        ['Total', 'Registered'],
-                        ['Stage 1:', 'Profile'],
-                        ['Stage 2:', 'Academic'],
-                        ['Stage 3:', 'Documents'],
-                        ['Stage 4:', 'Fee Paid'],
-                        ['Stage 5:', 'Slot Booking']
-                    ];
-                    const funnelCounts = [{{ (int)$kpiTotal }}, {{ (int)$kpiStage1Profile }}, {{ (int)$kpiStage2Academic }}, {{ (int)$kpiStage3Docs }}, {{ (int)$kpiStage4Fee }}, {{ (int)$kpiStage5Slot }}];
-                    const totalApplicants = {{ (int)$kpiTotal }};
-                    const paidCount = {{ (int)$kpiStage4Fee }};
-                    const dueCount = {{ (int)max(0, $kpiTotal - $kpiStage4Fee) }};
-                    const branchLabels = {!! json_encode(array_keys($kpiBranchDistribution->toArray())) !!};
-                    const branchCounts = {!! json_encode(array_values($kpiBranchDistribution->toArray())) !!};
-
-                    if (typeof Chart !== 'undefined') {
-                        // 1. Funnel Vertical Bar Chart
-                        const funnelCanvas = document.getElementById('kpiFunnelChart');
-                        if (funnelCanvas && !funnelCanvas.dataset.chartInit) {
-                            funnelCanvas.dataset.chartInit = 'true';
-                            new Chart(funnelCanvas, {
-                                type: 'bar',
-                                data: {
-                                    labels: funnelLabels,
-                                    datasets: [{
-                                        label: 'Applicants',
-                                        data: funnelCounts,
-                                        backgroundColor: [
-                                            'rgba(2, 132, 199, 0.85)',
-                                            'rgba(16, 185, 129, 0.85)',
-                                            'rgba(37, 99, 235, 0.85)',
-                                            'rgba(124, 58, 237, 0.85)',
-                                            'rgba(234, 88, 12, 0.85)',
-                                            'rgba(8, 145, 178, 0.85)'
-                                        ],
-                                        borderColor: [
-                                            '#0284c7',
-                                            '#10b981',
-                                            '#2563eb',
-                                            '#7c3aed',
-                                            '#ea580c',
-                                            '#0891b2'
-                                        ],
-                                        borderWidth: 1.5,
-                                        borderRadius: 8,
-                                        borderSkipped: false,
-                                        maxBarThickness: 46
-                                    }]
-                                },
-                                options: {
-                                    responsive: true,
-                                    maintainAspectRatio: false,
-                                    plugins: {
-                                        legend: { display: false },
-                                        tooltip: {
-                                            backgroundColor: '#0f172a',
-                                            padding: 10,
-                                            titleFont: { size: 12, weight: 'bold' },
-                                            bodyFont: { size: 12 },
-                                            cornerRadius: 8,
-                                            callbacks: {
-                                                title: function(context) {
-                                                    const fullNames = ['Registration', 'Fee Payment', 'Personal Details', 'Academic Records', 'Application Form', 'Seat Allotment'];
-                                                    const idx = context[0].dataIndex;
-                                                    return fullNames[idx] || '';
-                                                },
-                                                label: function(context) {
-                                                    const val = context.raw;
-                                                    const pct = totalApplicants > 0 ? ((val / totalApplicants) * 100).toFixed(1) : 0;
-                                                    return ` ${val} Applicants (${pct}%)`;
-                                                }
-                                            }
-                                        }
-                                    },
-                                    scales: {
-                                        x: {
-                                            grid: { display: false },
-                                            ticks: {
-                                                font: { family: "'Plus Jakarta Sans', sans-serif", weight: '600', size: 11 },
-                                                color: '#334155',
-                                                maxRotation: 0,
-                                                minRotation: 0,
-                                                autoSkip: false,
-                                                padding: 6
-                                            }
-                                        },
-                                        y: {
-                                            beginAtZero: true,
-                                            suggestedMax: 35,
-                                            grid: { color: '#f1f5f9' },
-                                            ticks: {
-                                                font: { family: "'Plus Jakarta Sans', sans-serif", size: 11 },
-                                                color: '#64748b',
-                                                stepSize: 5
-                                            }
-                                        }
-                                    }
-                                }
-                            });
-                        }
-
-                        // 2. Fee Clearance Donut Chart (Tooltip disabled to prevent obscuring center text)
-                        const paymentCanvas = document.getElementById('kpiPaymentChart');
-                        if (paymentCanvas && !paymentCanvas.dataset.chartInit) {
-                            paymentCanvas.dataset.chartInit = 'true';
-                            new Chart(paymentCanvas, {
-                                type: 'doughnut',
-                                data: {
-                                    labels: ['Fee Paid', 'Fee Due'],
-                                    datasets: [{
-                                        data: [paidCount, dueCount],
-                                        backgroundColor: ['#10b981', '#f59e0b'],
-                                        borderColor: '#ffffff',
-                                        borderWidth: 3,
-                                        hoverOffset: 3
-                                    }]
-                                },
-                                options: {
-                                    responsive: true,
-                                    maintainAspectRatio: false,
-                                    cutout: '72%',
-                                    plugins: {
-                                        legend: { display: false },
-                                        tooltip: {
-                                            enabled: false
-                                        }
-                                    }
-                                }
-                            });
-                        }
-                    } else {
-                        // Fallback for offline or non-JS environments
-                        renderKpiSvgFallbacks(funnelLabels, funnelCounts, totalApplicants, paidCount, dueCount);
-                    }
-                }
-
-                function renderKpiSvgFallbacks(labels, counts, total, paid, due) {
-                    const funnelCont = document.getElementById('kpiFunnelContainer');
-                    if (funnelCont) {
-                        const colors = ['#0ea5e9', '#10b981', '#3b82f6', '#8b5cf6', '#f97316', '#ec4899'];
-                        const maxVal = Math.max(...counts, 1);
-                        let barsHtml = '<div style="display: flex; align-items: flex-end; justify-content: space-around; height: 220px; padding: 20px 10px 10px; gap: 8px;">';
-                        counts.forEach((cnt, idx) => {
-                            const h = maxVal > 0 ? Math.max(8, Math.round((cnt / maxVal) * 160)) : 8;
-                            const labelText = Array.isArray(labels[idx]) ? labels[idx].join('<br>') : labels[idx];
-                            barsHtml += `
-                                <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; justify-content: flex-end;">
-                                    <div style="width: 100%; max-width: 44px; height: ${h}px; background: ${colors[idx % colors.length]}; border-radius: 6px 6px 0 0;"></div>
-                                    <div style="font-size: 0.72rem; font-weight: 600; color: #334155; margin-top: 4px; text-align: center; line-height: 1.25;">${labelText}</div>
-                                </div>
-                            `;
-                        });
-                        barsHtml += '</div>';
-                        funnelCont.innerHTML = barsHtml;
-                    }
-                }
-
-                function filterKpiTable() {
-                    const input = document.getElementById('kpiSearchInput');
-                    const filter = (input ? input.value : '').toLowerCase().trim();
-                    const rows = document.querySelectorAll('#kpiTable tbody tr.kpi-row');
-                    const noResultsRow = document.getElementById('kpiNoResultsRow');
-
-                    let visibleCount = 0;
-                    rows.forEach(row => {
-                        const text = row.innerText.toLowerCase();
-                        if (!filter || text.includes(filter)) {
-                            row.style.display = '';
-                            visibleCount++;
-                        } else {
-                            row.style.display = 'none';
-                        }
-                    });
-
-                    if (noResultsRow) {
-                        noResultsRow.style.display = (visibleCount === 0) ? '' : 'none';
-                    }
-                }
-
-                function exportStudentKpiCsv() {
-                    const headers = ['#', 'Application No', 'Student Name', 'Phone', 'Branch / Program', 'Registration', 'Payment (Stage 1)', 'Personal Profile (Stage 2)', 'Academic Records (Stage 3)', 'Progress %'];
-                    const rows = [];
-                    document.querySelectorAll('#kpiTable tbody tr.kpi-row').forEach((row, i) => {
-                        if (row.style.display !== 'none') {
-                            const cells = row.querySelectorAll('td');
-                            if (cells.length >= 8) {
-                                const appNo = cells[0].innerText.trim();
-                                const name = cells[1].querySelector('div:first-child')?.innerText.trim() || cells[1].innerText.trim();
-                                const phone = cells[1].querySelector('div:nth-child(2)')?.innerText.replace(/[^0-9]/g, '').trim() || '';
-                                const branch = cells[2].innerText.trim();
-                                const reg = cells[3].innerText.trim();
-                                const s1 = cells[4].innerText.trim();
-                                const s2 = cells[5].innerText.trim();
-                                const s3 = cells[6].innerText.trim();
-                                const progress = cells[7].innerText.trim();
-                                rows.push([i + 1, appNo, name, phone, branch, reg, s1, s2, s3, progress]);
-                            }
-                        }
-                    });
-                    downloadCsv('Student_KPI_Report_2026.csv', headers, rows);
-                }
-
-                function downloadCsv(filename, headers, rows) {
-                    let csvContent = "\uFEFF";
-                    csvContent += headers.map(h => `"${h.replace(/"/g, '""')}"`).join(",") + "\r\n";
-                    rows.forEach(row => {
-                        csvContent += row.map(cell => `"${(cell ?? '').toString().replace(/"/g, '""')}"`).join(",") + "\r\n";
-                    });
-                    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-                    const link = document.createElement("a");
-                    const url = URL.createObjectURL(blob);
-                    link.setAttribute("href", url);
-                    link.setAttribute("download", filename);
-                    link.style.visibility = 'hidden';
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                }
-                </script>
-
-            @elseif(($activeTab ?? '') === 'telecallerkpi')
-                <!-- TAB: TELECALLER KPI & OUTREACH ANALYTICS -->
-                <style>
-                    .telecaller-filter-wrapper:hover {
-                        border-color: #94a3b8 !important;
-                        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08) !important;
-                    }
-                    .telecaller-filter-wrapper:focus-within {
-                        border-color: #2563eb !important;
-                        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18) !important;
-                    }
-                    .kpi-metric-card:hover {
-                        border-color: #cbd5e1 !important;
-                        transform: translateY(-2px);
-                        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06) !important;
-                    }
-                </style>
-                <div class="content-card">
-                    <div class="card-header-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1.15rem 1.5rem; border-bottom: 1px solid #e2e8f0; background: #ffffff;">
-                        <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
-                            <div class="card-title" style="font-size: 1.15rem; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 0.5rem; margin: 0; white-space: nowrap;">
-                                <span>Telecaller KPI &amp; Outreach Performance</span>
-                            </div>
-
-                            @if(empty($isTelecaller))
-                            <!-- Telecaller Selection Dropdown Filter -->
-                            <div class="telecaller-filter-wrapper" style="position: relative; display: inline-flex; align-items: center; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 9px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); overflow: hidden;">
-                                <div style="display: inline-flex; align-items: center; gap: 7px; padding: 0 13px; height: 38px; background: #f8fafc; border-right: 1.5px solid #cbd5e1; font-size: 0.74rem; font-weight: 800; color: #334155; text-transform: uppercase; letter-spacing: 0.4px; user-select: none; white-space: nowrap;">
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                                        <circle cx="9" cy="7" r="4"></circle>
-                                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                                    </svg>
-                                    <span>Telecallers:</span>
-                                    <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 6px; background: #2563eb; color: #ffffff; font-weight: 800; font-size: 0.72rem; border-radius: 999px; box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);">
-                                        {{ count($telecallerStats ?? []) }}
-                                    </span>
-                                </div>
-                                <div style="position: relative; display: inline-flex; align-items: center;">
-                                    <select id="telecallerDropdownFilter" onchange="handleTelecallerChange(this.value)" style="height: 38px; min-width: 250px; padding: 0 36px 0 13px; font-size: 0.85rem; font-weight: 700; color: #0f172a; background: #ffffff; border: none; outline: none; cursor: pointer; -webkit-appearance: none; -moz-appearance: none; appearance: none; font-family: inherit;">
-                                        <option value="all" {{ ($selectedTelecaller ?? 'all') === 'all' ? 'selected' : '' }}>
-                                            All Telecallers
-                                        </option>
-                                        @foreach(($telecallerStats ?? []) as $tOpt)
-                                            <option value="{{ $tOpt->emp_code }}" {{ ($selectedTelecaller ?? '') === $tOpt->emp_code ? 'selected' : '' }}>
-                                                {{ $tOpt->name }} (Emp: {{ $tOpt->emp_code }})
+                                <div class="custom-select-container" id="customTelecallerDropdown">
+                                    <select id="inchargeTelecallerSelect" style="position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0;" required>
+                                        <option value="" data-assigned="0">-- Choose Telecaller --</option>
+                                        @foreach($telecallers as $tc)
+                                            <option value="{{ $tc->emp_code }}" data-assigned="{{ $tc->assigned_count ?? 0 }}">
+                                                {{ $tc->full_name }} ({{ $tc->emp_code }})
                                             </option>
                                         @endforeach
                                     </select>
-                                    <svg style="position: absolute; right: 12px; pointer-events: none; color: #64748b;" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                        <polyline points="6 9 12 15 18 9"></polyline>
-                                    </svg>
+                                    <button type="button" class="custom-select-trigger" id="customTelecallerTrigger" onclick="toggleCustomDropdown('customTelecallerDropdown')">
+                                        <span class="custom-select-icon">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                                            </svg>
+                                        </span>
+                                        <span class="custom-select-value is-placeholder" id="customTelecallerValue">-- Choose Telecaller --</span>
+                                        <svg class="custom-select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                            <polyline points="6 9 12 15 18 9"/>
+                                        </svg>
+                                    </button>
+                                    <div class="custom-select-dropdown" id="customTelecallerList">
+                                        <div class="custom-select-option is-placeholder is-selected" data-value="" onclick="selectCustomOption('inchargeTelecallerSelect', '', '-- Choose Telecaller --', 'customTelecallerDropdown')">
+                                            <span>-- Choose Telecaller --</span>
+                                        </div>
+                                        @foreach($telecallers as $tc)
+                                            <div class="custom-select-option" data-value="{{ $tc->emp_code }}" data-assigned="{{ $tc->assigned_count ?? 0 }}" onclick="selectCustomOption('inchargeTelecallerSelect', '{{ $tc->emp_code }}', '{{ addslashes($tc->full_name) }}', 'customTelecallerDropdown')">
+                                                <span class="option-name">{{ $tc->full_name }}</span>
+                                            </div>
+                                        @endforeach
+                                    </div>
                                 </div>
                             </div>
-                            @endif
+
+                            <!-- 2. Allocation Target -->
+                            <div style="flex: 1 1 220px; min-width: 170px;">
+                                <label for="inchargeTargetSelect" class="incharge-label" style="font-size: 0.76rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem; display: block; white-space: nowrap;">
+                                    <span>Allocation Target<span class="required-dot" style="color: #ef4444; margin-left: 2px;">*</span></span>
+                                </label>
+                                <div class="custom-select-container" id="customTargetDropdown">
+                                    <select id="inchargeTargetSelect" style="position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0;" required>
+                                        <option value="selected">Selected Checked Leads</option>
+                                        <option value="100">Bucket: 100 Leads</option>
+                                        <option value="300">Bucket: 300 Leads</option>
+                                        <option value="500">Bucket: 500 Leads</option>
+                                        <option value="1000">Bucket: 1,000 Leads</option>
+                                        <option value="2500">Bucket: 2,500 Leads</option>
+                                        <option value="5000">Bucket: 5,000 Leads</option>
+                                        <option value="10000">Bucket: 10,000 Leads</option>
+                                        <option value="fill_bucket">Fill Remaining Leads</option>
+                                        <option value="unallocated">All Unallocated Leads</option>
+                                    </select>
+                                    <button type="button" class="custom-select-trigger" id="customTargetTrigger" onclick="toggleCustomDropdown('customTargetDropdown')">
+                                        <span class="custom-select-icon">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                                                <circle cx="9" cy="7" r="4"/>
+                                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                                                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                                            </svg>
+                                        </span>
+                                        <span class="custom-select-value" id="customTargetValue">Selected Checked Leads</span>
+                                        <svg class="custom-select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                            <polyline points="6 9 12 15 18 9"/>
+                                        </svg>
+                                    </button>
+                                    <div class="custom-select-dropdown" id="customTargetList">
+                                        <div class="custom-select-option is-selected" data-value="selected" onclick="selectCustomOption('inchargeTargetSelect', 'selected', 'Selected Checked Leads', 'customTargetDropdown')">
+                                            <span>Selected Checked Leads</span>
+                                        </div>
+                                        <div class="custom-select-option" data-value="100" onclick="selectCustomOption('inchargeTargetSelect', '100', 'Bucket: 100 Leads', 'customTargetDropdown')">
+                                            <span>Bucket: 100 Leads</span>
+                                        </div>
+                                        <div class="custom-select-option" data-value="300" onclick="selectCustomOption('inchargeTargetSelect', '300', 'Bucket: 300 Leads', 'customTargetDropdown')">
+                                            <span>Bucket: 300 Leads</span>
+                                        </div>
+                                        <div class="custom-select-option" data-value="500" onclick="selectCustomOption('inchargeTargetSelect', '500', 'Bucket: 500 Leads', 'customTargetDropdown')">
+                                            <span>Bucket: 500 Leads</span>
+                                        </div>
+                                        <div class="custom-select-option" data-value="1000" onclick="selectCustomOption('inchargeTargetSelect', '1000', 'Bucket: 1,000 Leads', 'customTargetDropdown')">
+                                            <span>Bucket: 1,000 Leads</span>
+                                        </div>
+                                        <div class="custom-select-option" data-value="2500" onclick="selectCustomOption('inchargeTargetSelect', '2500', 'Bucket: 2,500 Leads', 'customTargetDropdown')">
+                                            <span>Bucket: 2,500 Leads</span>
+                                        </div>
+                                        <div class="custom-select-option" data-value="5000" onclick="selectCustomOption('inchargeTargetSelect', '5000', 'Bucket: 5,000 Leads', 'customTargetDropdown')">
+                                            <span>Bucket: 5,000 Leads</span>
+                                        </div>
+                                        <div class="custom-select-option" data-value="10000" onclick="selectCustomOption('inchargeTargetSelect', '10000', 'Bucket: 10,000 Leads', 'customTargetDropdown')">
+                                            <span>Bucket: 10,000 Leads</span>
+                                        </div>
+                                        <div class="custom-select-option" data-value="fill_bucket" onclick="selectCustomOption('inchargeTargetSelect', 'fill_bucket', 'Fill Remaining Leads', 'customTargetDropdown')">
+                                            <span>Fill Remaining Leads</span>
+                                        </div>
+                                        <div class="custom-select-option" data-value="unallocated" onclick="selectCustomOption('inchargeTargetSelect', 'unallocated', 'All Unallocated Leads', 'customTargetDropdown')">
+                                            <span>All Unallocated Leads</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 3. Action Buttons: Allocate, Auto Allocate, 15s Engine, Download -->
+                            <div class="incharge-action-btn-group" style="flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px; margin-bottom: 1px; white-space: nowrap;">
+                                <button type="submit" id="btnInchargeAllot" class="btn-palette-action btn-palette-allocate" title="Allocate selected or bucket leads to chosen telecaller">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                                        <circle cx="9" cy="7" r="4"/>
+                                        <polyline points="16 11 18 13 22 9"/>
+                                    </svg>
+                                    <span>Allocate</span>
+                                </button>
+                                <button type="button" id="btnAutoAllocateTrigger" onclick="openAutoAllocateModal()" class="btn-palette-action btn-palette-auto" title="Auto allocate leads sequentially across all active telecallers in round-robin sequence">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                                    </svg>
+                                    <span>Auto Allocate</span>
+                                </button>
+                                <span id="autoAllocateEngineStatus" title="15-Second Auto Allocation Engine actively distributes incoming leads sequentially in ASC round-robin" style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 700; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 5px 10px; border-radius: 9999px; white-space: nowrap;">
+                                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #10b981; display: inline-block;"></span>
+                                    15s Active
+                                </span>
+                                <button type="button" id="btnDownloadLeadsTrigger" onclick="openLeadDownloadModal()" class="btn-palette-action btn-palette-download" title="Download Leads in PDF or Excel format">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                        <polyline points="7 10 12 15 17 10"/>
+                                        <line x1="12" y1="15" x2="12" y2="3"/>
+                                    </svg>
+                                    <span>Download</span>
+                                </button>
+                            </div>
                         </div>
-
-                        <!-- Right Side: Clean Metric Pills & Export Button -->
-                        <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: nowrap;">
-                            <!-- Total Leads Allotted Badge (Clearly Displayed) -->
-                            <div style="display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px; background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.02); white-space: nowrap;">
-                                <span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #2563eb;"></span>
-                                <span id="headerTeleAllottedLabel" style="font-size: 0.74rem; font-weight: 700; color: #1e40af; text-transform: uppercase; letter-spacing: 0.3px;">TOTAL LEADS ALLOTTED:</span>
-                                <strong id="headerTeleAllottedBadge" style="font-size: 0.96rem; font-weight: 800; color: #1d4ed8; font-family: 'JetBrains Mono', monospace;">
-                                    {{ number_format($totalTelecallerLeads) }}
-                                </strong>
+                    </form>
+                </div>
+            @elseif($activeTab === 'input')
+                <div class="allocation-command-card" style="padding: 0.85rem 1.15rem; margin-bottom: 0.65rem;">
+                    <div class="incharge-header-wrap" style="margin-bottom: 0; padding-bottom: 0; border-bottom: none;">
+                        <div class="incharge-brand-box">
+                            <div class="incharge-icon-emblem">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 20h9"></path>
+                                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                                </svg>
                             </div>
-
-                            <!-- Calls Logged Badge -->
-                            <div style="display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px; background: #ecfdf5; border: 1.5px solid #a7f3d0; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.02); white-space: nowrap;">
-                                <span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #16a34a;"></span>
-                                <span id="headerTeleTasksLabel" style="font-size: 0.74rem; font-weight: 700; color: #166534; text-transform: uppercase; letter-spacing: 0.3px;">CALLS LOGGED:</span>
-                                <strong id="headerTeleTasksBadge" style="font-size: 0.96rem; font-weight: 800; color: #15803d; font-family: 'JetBrains Mono', monospace;">
-                                    {{ number_format($teleTasksCount) }}
-                                </strong>
+                            <div>
+                                <h3 class="incharge-title-text">
+                                    <span>Lead Input &bull; Complete Master Leads Directory</span>
+                                </h3>
+                                <p class="incharge-sub-text">
+                                    Displays the entire leads dataset including allocated telecaller queues, branch CRM IDs, step progress, and latest task remarks.
+                                </p>
                             </div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
+                            <button type="button" onclick="openAddLeadModal()" class="incharge-btn-submit" style="height: 36px; padding: 0 1rem; font-size: 0.8rem;">
+                                <span>+ Add Lead Input</span>
+                            </button>
+                            <a href="{{ route($rp . '.allocation', ['tab' => 'allocation']) }}" style="font-size: 0.78rem; font-weight: 700; color: #b91c1c; text-decoration: none; padding: 0.45rem 0.85rem; background: #fef2f2; border: 1px solid #fecaca; border-radius: 0.45rem;">
+                                Unallocated Queue (<span id="bannerUnallocCount">{{ $unallocatedCount ?? 0 }}</span>) &rarr;
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            @endif
 
-                            <!-- Export CSV Button -->
-                            <button type="button" onclick="exportTelecallerKpiCsv()" style="height: 36px; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0 1.15rem; background: #0284c7; color: #ffffff; border: none; border-radius: 8px; font-size: 0.825rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.2s; box-shadow: 0 1px 3px rgba(2, 132, 199, 0.25);" onmouseover="this.style.background='#0369a1'" onmouseout="this.style.background='#0284c7'">
+            @if($activeTab === 'upload')
+                <!-- LEADS UPLOAD HEADER & ACTIONS BAR (SPACE SAVER) -->
+                <div class="allocation-command-card" style="padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: nowrap; overflow-x: auto;">
+                        <!-- Left Group: Title & Action Buttons -->
+                        <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
+                            <div style="font-size: 1.15rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px; white-space: nowrap;">
+                                <span>Leads Upload</span>
+                            </div>
+                            <button type="button"
+                                    onclick="openLeadUploadModal()"
+                                    class="incharge-btn-submit"
+                                    id="btnHeaderBrowseComputer"
+                                    style="height: 36px; padding: 0 1.15rem; font-size: 0.825rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; cursor: pointer; background: #2563eb; color: #ffffff; border: none; box-shadow: 0 1px 3px rgba(37,99,235,0.25); white-space: nowrap; transition: all 0.15s ease;"
+                                    onmouseover="this.style.background='#1d4ed8'"
+                                    onmouseout="this.style.background='#2563eb'">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                                </svg>
+                                <span>Browse Computer</span>
+                            </button>
+                            <a href="{{ route($rp . '.downloadSample') }}"
+                               style="height: 36px; padding: 0 1.05rem; display: inline-flex; align-items: center; gap: 6px; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 8px; color: #334155; font-size: 0.825rem; font-weight: 700; text-decoration: none; white-space: nowrap; box-shadow: 0 1px 2px rgba(0,0,0,0.03); transition: all 0.15s ease;"
+                               onmouseover="this.style.borderColor='#94a3b8'; this.style.color='#0f172a'"
+                               onmouseout="this.style.borderColor='#cbd5e1'; this.style.color='#334155'">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                                     <polyline points="7 10 12 15 17 10"></polyline>
-                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                    <line x1="12" y1="3" x2="12" y2="15"></line>
                                 </svg>
-                                <span>Export CSV</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div style="padding: 1.5rem;">
-                        <!-- 1. TOP EXECUTIVE METRIC CARDS (COMPACT SINGLE-ROW BOXES) -->
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.85rem; margin-bottom: 1.5rem;">
-                            <!-- Card 1: Allotted Leads -->
-                            <div class="kpi-metric-card" style="border: 1px solid #e2e8f0; border-radius: 9px; padding: 0.65rem 1.15rem; background: #ffffff; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);">
-                                <span style="font-size: 0.74rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;">Total Allotted Leads</span>
-                                <strong id="kpiCardAllottedValue" style="font-size: 1.35rem; font-weight: 800; color: #0f172a; line-height: 1; font-family: 'JetBrains Mono', monospace;">{{ number_format($totalTelecallerLeads) }}</strong>
-                            </div>
-
-                            <!-- Card 2: Calls Logged -->
-                            <div class="kpi-metric-card" style="border: 1px solid #e2e8f0; border-radius: 9px; padding: 0.65rem 1.15rem; background: #ffffff; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);">
-                                <span style="font-size: 0.74rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;">Call Tasks Logged</span>
-                                <strong id="kpiCardTasksValue" style="font-size: 1.35rem; font-weight: 800; color: #2563eb; line-height: 1; font-family: 'JetBrains Mono', monospace;">{{ number_format($teleTasksCount) }}</strong>
-                            </div>
-
-                            <!-- Card 3: Leads Contacted -->
-                            <div class="kpi-metric-card" style="border: 1px solid #e2e8f0; border-radius: 9px; padding: 0.65rem 1.15rem; background: #ffffff; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);">
-                                <span style="font-size: 0.74rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;">Leads Contacted</span>
-                                <strong id="kpiCardContactedValue" style="font-size: 1.35rem; font-weight: 800; color: #059669; line-height: 1; font-family: 'JetBrains Mono', monospace;">{{ number_format($teleDistinctContacted) }}</strong>
-                            </div>
-
-                            <!-- Card 4: Pending Outreach -->
-                            <div class="kpi-metric-card" style="border: 1px solid #e2e8f0; border-radius: 9px; padding: 0.65rem 1.15rem; background: #ffffff; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);">
-                                <span style="font-size: 0.74rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;">Pending Outreach</span>
-                                <strong id="kpiCardPendingValue" style="font-size: 1.35rem; font-weight: 800; color: #d97706; line-height: 1; font-family: 'JetBrains Mono', monospace;">{{ number_format($telePendingCount) }}</strong>
-                            </div>
+                                <span>Download Sample Template</span>
+                            </a>
                         </div>
 
-                        <!-- 2. GENUINE CALL STAGES & TOUCHPOINT BREAKDOWN -->
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.75rem;">
-                            <!-- Stage Breakdown List -->
-                            <div style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; background: #ffffff; display: flex; flex-direction: column;">
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
-                                    <div>
-                                        <div style="font-size: 0.95rem; font-weight: 700; color: #1e293b;">Logged Call Stages Breakdown</div>
-                                        <div style="font-size: 0.75rem; color: #64748b;">Authentic stage categories from telecaller lead tasks</div>
-                                    </div>
-                                    <span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; background: #e0f2fe; padding: 0.2rem 0.6rem; border-radius: 20px;">Task Stages</span>
-                                </div>
-                                <div id="kpiStagesContainer" style="display: flex; flex-direction: column; gap: 0.65rem; flex: 1; justify-content: center;">
-                                    @forelse($teleTaskStages as $index => $tStage)
-                                        @php
-                                            $sPct = $teleTasksCount > 0 ? round(($tStage->count / $teleTasksCount) * 100, 1) : 0;
-                                            $themeColors = [
-                                                ['bg' => '#eff6ff', 'text' => '#1d4ed8', 'badge' => '#2563eb', 'dot' => '#3b82f6'],
-                                                ['bg' => '#ecfdf5', 'text' => '#047857', 'badge' => '#059669', 'dot' => '#10b981'],
-                                                ['bg' => '#f5f3ff', 'text' => '#6d28d9', 'badge' => '#7c3aed', 'dot' => '#8b5cf6'],
-                                                ['bg' => '#fffbeb', 'text' => '#92400e', 'badge' => '#d97706', 'dot' => '#f59e0b'],
-                                            ];
-                                            $col = $themeColors[$index % count($themeColors)];
-                                        @endphp
-                                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0.95rem; background: {{ $col['bg'] }}; border-radius: 8px; border: 1px solid #e2e8f0;">
-                                            <div style="display: flex; align-items: center; gap: 8px;">
-                                                <span style="display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: {{ $col['dot'] }};"></span>
-                                                <span style="font-weight: 700; color: {{ $col['text'] }}; font-size: 0.85rem;">{{ $tStage->stage_name }}</span>
-                                            </div>
-                                            <div style="display: flex; align-items: center; gap: 6px;">
-                                                <strong style="color: {{ $col['badge'] }}; font-size: 0.95rem; font-family: 'JetBrains Mono', monospace;">{{ $tStage->count }}</strong>
-                                                <span style="font-size: 0.75rem; color: #64748b;">({{ $sPct }}%)</span>
-                                            </div>
-                                        </div>
-                                    @empty
-                                        <div style="text-align: center; padding: 2rem; color: #94a3b8; font-size: 0.85rem;">
-                                            No call stages recorded in database yet.
-                                        </div>
-                                    @endforelse
-                                </div>
+                        @php
+                            $effectiveTotalLeads = isset($totalLeadsCount) && $totalLeadsCount > 0
+                                ? $totalLeadsCount
+                                : (int) \App\Models\Lead::count();
+
+                            $effectiveNormalLeads = isset($normalLeadsCount)
+                                ? $normalLeadsCount
+                                : (int) \App\Models\Lead::where(function ($q) {
+                                      $q->whereIn('log_userid', ['PORTAL', 'SELF_REGISTER', 'AUTOSAVE', 'MANUAL'])
+                                        ->orWhereNotNull('applino')
+                                        ->orWhere('phnostatus', '!=', 'New Lead');
+                                  })->count();
+
+                            $effectiveBulkLeads = isset($bulkLeadsCount)
+                                ? $bulkLeadsCount
+                                : max(0, $effectiveTotalLeads - $effectiveNormalLeads);
+                        @endphp
+                        <!-- Right Group: Metric Badges (Strictly 1 Single Line) -->
+                        <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0; white-space: nowrap;">
+                            <!-- 1. Total Leads -->
+                            <div style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
+                                <span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #2563eb;"></span>
+                                <span style="font-size: 0.74rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.3px;">Total Leads Count:</span>
+                                <strong id="headerTotalLeadsBadge" style="font-size: 0.94rem; font-weight: 800; color: #0f172a; font-family: 'JetBrains Mono', monospace;">
+                                    {{ number_format($effectiveTotalLeads) }}
+                                </strong>
                             </div>
 
-                            <!-- Outreach Progress Summary Card -->
-                            <div style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; background: #ffffff; display: flex; flex-direction: column;">
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
-                                    <div>
-                                        <div style="font-size: 0.95rem; font-weight: 700; color: #1e293b;">Outreach Pipeline Status</div>
-                                        <div style="font-size: 0.75rem; color: #64748b;">Genuine lead disposition overview from database</div>
-                                    </div>
-                                    <span style="font-size: 0.72rem; font-weight: 700; color: #047857; background: #ecfdf5; padding: 0.2rem 0.6rem; border-radius: 20px;">Live Pipeline</span>
-                                </div>
-                                <div style="display: flex; flex-direction: column; gap: 0.65rem; flex: 1; justify-content: center;">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0.95rem; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
-                                        <span style="color: #334155; font-size: 0.85rem; font-weight: 600;">Total Allocated Leads</span>
-                                        <strong id="kpiPipeAllotted" style="color: #0f172a; font-size: 0.95rem;">{{ number_format($totalTelecallerLeads) }}</strong>
-                                    </div>
-                                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0.95rem; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
-                                        <span style="color: #334155; font-size: 0.85rem; font-weight: 600;">Unique Leads Reached</span>
-                                        <strong id="kpiPipeContacted" style="color: #059669; font-size: 0.95rem;">{{ number_format($teleDistinctContacted) }}</strong>
-                                    </div>
-                                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0.95rem; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
-                                        <span style="color: #334155; font-size: 0.85rem; font-weight: 600;">Pending First Call</span>
-                                        <strong id="kpiPipePending" style="color: #d97706; font-size: 0.95rem;">{{ number_format($telePendingCount) }}</strong>
-                                    </div>
-                                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0.95rem; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
-                                        <span style="color: #334155; font-size: 0.85rem; font-weight: 600;">Total Call Tasks Logged</span>
-                                        <strong id="kpiPipeTasks" style="color: #2563eb; font-size: 0.95rem;">{{ number_format($teleTasksCount) }}</strong>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- 3. COUNSELOR LEAD OUTREACH DIRECTORY TABLE (GENUINE CALL TASKS & REMARKS) -->
-                        <div style="border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #ffffff;">
-                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1rem 1.25rem; background: #ffffff; border-bottom: 1px solid #e2e8f0;">
-                                <div>
-                                    <div style="font-size: 0.95rem; font-weight: 700; color: #1e293b;">Counselor Lead Outreach Directory</div>
-                                    <div style="font-size: 0.75rem; color: #64748b;">Actual allotted leads and logged calling task stages from PostgreSQL</div>
-                                </div>
-                                <div style="position: relative;">
-                                    <input type="text" id="telecallerSearchInput" placeholder="Search phone, counselor, stage, remark..." onkeyup="filterTelecallerTable()" style="padding: 0.45rem 0.85rem 0.45rem 2rem; font-size: 0.825rem; border: 1px solid #cbd5e1; border-radius: 8px; width: 310px; outline: none; background: #ffffff;">
-                                    <svg style="position: absolute; left: 0.65rem; top: 50%; transform: translateY(-50%); color: #94a3b8; pointer-events: none;" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                        <circle cx="11" cy="11" r="8"></circle>
-                                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                    </svg>
-                                </div>
+                            <!-- 2. Bulk Upload -->
+                            <div style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
+                                <span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #16a34a;"></span>
+                                <span style="font-size: 0.74rem; font-weight: 700; color: #166534; text-transform: uppercase; letter-spacing: 0.3px;">Bulk Upload:</span>
+                                <strong id="headerBulkLeadsBadge" style="font-size: 0.94rem; font-weight: 800; color: #15803d; font-family: 'JetBrains Mono', monospace;">
+                                    {{ number_format($effectiveBulkLeads) }}
+                                </strong>
                             </div>
 
-                            <div class="table-responsive">
-                                <table class="crm-table" id="telecallerTable">
-                                    <thead>
-                                        <tr>
-                                            <th>#</th>
-                                            <th>Lead Contact</th>
-                                            <th>Application No</th>
-                                            <th>Assigned Counselor</th>
-                                            <th>Allocation Date</th>
-                                            <th>Latest Call Stage</th>
-                                            <th>Calls Made</th>
-                                            <th>Latest Counselor Remark</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @forelse($telecallerLeadsList as $index => $tLead)
-                                            <tr class="telecaller-row" data-empcode="{{ $tLead->empcode }}">
-                                                <td style="color: #64748b; font-weight: 600;">{{ $index + 1 }}</td>
-                                                <td>
-                                                    <span style="font-weight: 700; color: #0f172a; font-family: 'JetBrains Mono', monospace; font-size: 0.86rem;">{{ $tLead->phoneno }}</span>
-                                                </td>
-                                                <td>
-                                                    @if($tLead->applino && $tLead->applino !== '0')
-                                                        <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; font-weight: 700; color: #1e40af;">{{ $tLead->applino }}</span>
-                                                    @else
-                                                        <span style="font-size: 0.78rem; color: #94a3b8; font-style: italic;">Not Registered</span>
-                                                    @endif
-                                                </td>
-                                                <td>
-                                                    <div style="font-weight: 600; color: #1e293b;">{{ $tLead->emp_name ?? 'Ganesh kumar' }}</div>
-                                                    <div style="font-size: 0.72rem; color: #0284c7; font-weight: 600;">Emp: {{ $tLead->empcode }}</div>
-                                                </td>
-                                                <td>
-                                                    <div style="font-size: 0.8rem; color: #334155; font-weight: 600;">{{ $tLead->assigndatetime ? date('d M Y, h:i A', strtotime($tLead->assigndatetime)) : 'N/A' }}</div>
-                                                </td>
-                                                <td>
-                                                    @if($tLead->call_count > 0)
-                                                        <span style="display: inline-block; padding: 0.2rem 0.65rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">
-                                                            {{ $tLead->latest_stage }}
-                                                        </span>
-                                                    @else
-                                                        <span style="display: inline-block; padding: 0.2rem 0.65rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700; background: #fef3c7; color: #92400e; border: 1px solid #fde68a;">
-                                                            Pending Call
-                                                        </span>
-                                                    @endif
-                                                </td>
-                                                <td>
-                                                    <span style="font-size: 0.82rem; font-weight: 700; color: #1e293b;">{{ $tLead->call_count }} call(s)</span>
-                                                </td>
-                                                <td style="max-width: 280px;">
-                                                    <span style="font-size: 0.78rem; color: #475569; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ $tLead->latest_remark }}">
-                                                        {{ $tLead->latest_remark }}
-                                                    </span>
-                                                </td>
-                                            </tr>
-                                        @empty
-                                            <tr>
-                                                <td colspan="8" style="text-align: center; padding: 2rem; color: #64748b;">No telecaller allocated leads found.</td>
-                                            </tr>
-                                        @endforelse
-                                        <tr id="telecallerNoRowsFound" style="display: none;">
-                                            <td colspan="8" style="text-align: center; padding: 2.5rem; color: #64748b; font-weight: 600;">No leads allocated to this telecaller yet.</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
+                            <!-- 3. Normal Leads -->
+                            <div style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
+                                <span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #6366f1;"></span>
+                                <span style="font-size: 0.74rem; font-weight: 700; color: #1e40af; text-transform: uppercase; letter-spacing: 0.3px;">Normal:</span>
+                                <strong id="headerNormalLeadsBadge" style="font-size: 0.94rem; font-weight: 800; color: #1d4ed8; font-family: 'JetBrains Mono', monospace;">
+                                    {{ number_format($effectiveNormalLeads) }}
+                                </strong>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <script>
-                const telecallerData = {
-                    all: {
-                        emp_code: 'all',
-                        name: 'All Telecallers',
-                        allotted: {{ $totalTelecallerLeads }},
-                        tasks: {{ $teleTasksCount }},
-                        contacted: {{ $teleDistinctContacted }},
-                        pending: {{ $telePendingCount }},
-                        stages: {!! json_encode($teleTaskStages) !!}
-                    },
-                    @foreach($telecallerStats as $tStat)
-                    '{{ $tStat->emp_code }}': {
-                        emp_code: '{{ $tStat->emp_code }}',
-                        name: '{{ addslashes($tStat->name) }}',
-                        allotted: {{ $tStat->leads_count }},
-                        tasks: {{ $tStat->tasks_count }},
-                        contacted: {{ $tStat->contacted_count }},
-                        pending: {{ $tStat->pending_count }},
-                        stages: {!! json_encode($tStat->stages) !!}
-                    },
-                    @endforeach
-                };
-
-                function selectTelecaller(empCode) {
-                    const dropdown = document.getElementById('telecallerDropdownFilter');
-                    if (dropdown) {
-                        const targetVal = (dropdown.value === empCode) ? 'all' : empCode;
-                        dropdown.value = targetVal;
-                        handleTelecallerChange(targetVal);
-                    }
-                }
-
-                function handleTelecallerChange(empCode) {
-                    const data = telecallerData[empCode] || telecallerData['all'];
-
-                    // 1. Update Header Pills
-                    const allottedBadge = document.getElementById('headerTeleAllottedBadge');
-                    const allottedLabel = document.getElementById('headerTeleAllottedLabel');
-                    const tasksBadge = document.getElementById('headerTeleTasksBadge');
-                    const tasksLabel = document.getElementById('headerTeleTasksLabel');
-
-                    if (allottedBadge) allottedBadge.textContent = Number(data.allotted).toLocaleString();
-                    if (tasksBadge) tasksBadge.textContent = Number(data.tasks).toLocaleString();
-                    if (allottedLabel) {
-                        allottedLabel.textContent = (empCode === 'all') 
-                            ? 'TOTAL LEADS ALLOTTED:' 
-                            : 'LEADS ALLOTTED (' + data.name + '):';
-                    }
-                    if (tasksLabel) {
-                        tasksLabel.textContent = (empCode === 'all') 
-                            ? 'CALLS LOGGED:' 
-                            : 'CALLS LOGGED (' + data.name + '):';
-                    }
-
-                    // 2. Update Top 4 Metric Cards
-                    const cardAllottedVal = document.getElementById('kpiCardAllottedValue');
-                    const cardTasksVal = document.getElementById('kpiCardTasksValue');
-                    const cardContactedVal = document.getElementById('kpiCardContactedValue');
-                    const cardPendingVal = document.getElementById('kpiCardPendingValue');
-
-                    if (cardAllottedVal) cardAllottedVal.textContent = Number(data.allotted).toLocaleString();
-                    if (cardTasksVal) cardTasksVal.textContent = Number(data.tasks).toLocaleString();
-                    if (cardContactedVal) cardContactedVal.textContent = Number(data.contacted).toLocaleString();
-                    if (cardPendingVal) cardPendingVal.textContent = Number(data.pending).toLocaleString();
-
-                    // 3. Update Call Stages Breakdown
-                    renderStagesList(data.stages, data.tasks);
-
-                    // 4. Update Pipeline Status Card
-                    const pipeAllotted = document.getElementById('kpiPipeAllotted');
-                    const pipeContacted = document.getElementById('kpiPipeContacted');
-                    const pipePending = document.getElementById('kpiPipePending');
-                    const pipeTasks = document.getElementById('kpiPipeTasks');
-                    if (pipeAllotted) pipeAllotted.textContent = Number(data.allotted).toLocaleString();
-                    if (pipeContacted) pipeContacted.textContent = Number(data.contacted).toLocaleString();
-                    if (pipePending) pipePending.textContent = Number(data.pending).toLocaleString();
-                    if (pipeTasks) pipeTasks.textContent = Number(data.tasks).toLocaleString();
-
-                    // 5. Filter Directory Table
-                    filterTelecallerTable();
-
-                    // 6. Update URL without page reload
-                    try {
-                        const url = new URL(window.location.href);
-                        if (empCode !== 'all') {
-                            url.searchParams.set('telecaller', empCode);
-                        } else {
-                            url.searchParams.delete('telecaller');
-                        }
-                        window.history.replaceState(null, '', url.toString());
-                    } catch (e) {}
-                }
-
-                function renderStagesList(stages, totalTasks) {
-                    const container = document.getElementById('kpiStagesContainer');
-                    if (!container) return;
-                    if (!stages || stages.length === 0) {
-                        container.innerHTML = '<div style="text-align: center; padding: 2rem; color: #94a3b8; font-size: 0.85rem;">No call stages recorded in database for this telecaller yet.</div>';
-                        return;
-                    }
-                    const themeColors = [
-                        { bg: '#eff6ff', text: '#1d4ed8', badge: '#2563eb', dot: '#3b82f6' },
-                        { bg: '#ecfdf5', text: '#047857', badge: '#059669', dot: '#10b981' },
-                        { bg: '#f5f3ff', text: '#6d28d9', badge: '#7c3aed', dot: '#8b5cf6' },
-                        { bg: '#fffbeb', text: '#92400e', badge: '#d97706', dot: '#f59e0b' }
-                    ];
-                    let html = '';
-                    stages.forEach((stg, i) => {
-                        const col = themeColors[i % themeColors.length];
-                        const count = Number(stg.count || 0);
-                        const pct = totalTasks > 0 ? ((count / totalTasks) * 100).toFixed(1) : 0;
-                        html += `
-                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0.95rem; background: ${col.bg}; border-radius: 8px; border: 1px solid #e2e8f0;">
-                            <div style="display: flex; align-items: center; gap: 8px;">
-                                <span style="display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: ${col.dot};"></span>
-                                <span style="font-weight: 700; color: ${col.text}; font-size: 0.85rem;">${stg.stage_name}</span>
-                            </div>
-                            <div style="display: flex; align-items: center; gap: 6px;">
-                                <strong style="color: ${col.badge}; font-size: 0.95rem; font-family: 'JetBrains Mono', monospace;">${count}</strong>
-                                <span style="font-size: 0.75rem; color: #64748b;">(${pct}%)</span>
-                            </div>
-                        </div>`;
-                    });
-                    container.innerHTML = html;
-                }
-
-                function filterTelecallerTable() {
-                    const dropdown = document.getElementById('telecallerDropdownFilter');
-                    const selectedEmp = dropdown ? dropdown.value : 'all';
-                    const input = document.getElementById('telecallerSearchInput');
-                    const filter = (input ? input.value : '').toLowerCase().trim();
-                    const rows = document.querySelectorAll('#telecallerTable tbody tr.telecaller-row');
-                    const noRows = document.getElementById('telecallerNoRowsFound');
-                    
-                    let visibleCount = 0;
-                    rows.forEach(row => {
-                        const rowEmp = row.getAttribute('data-empcode');
-                        const matchesEmp = (selectedEmp === 'all' || rowEmp === selectedEmp);
-                        const text = row.innerText.toLowerCase();
-                        const matchesText = !filter || text.includes(filter);
-
-                        if (matchesEmp && matchesText) {
-                            row.style.display = '';
-                            visibleCount++;
-                        } else {
-                            row.style.display = 'none';
-                        }
-                    });
-
-                    if (noRows) {
-                        noRows.style.display = (visibleCount === 0) ? '' : 'none';
-                        if (visibleCount === 0 && selectedEmp !== 'all') {
-                            const name = (telecallerData[selectedEmp] && telecallerData[selectedEmp].name) 
-                                ? telecallerData[selectedEmp].name 
-                                : 'this telecaller';
-                            noRows.querySelector('td').textContent = 'No leads allocated to ' + name + ' yet.';
-                        } else if (visibleCount === 0) {
-                            noRows.querySelector('td').textContent = 'No matching allocated leads found.';
-                        }
-                    }
-                }
-
-                function exportTelecallerKpiCsv() {
-                    const dropdown = document.getElementById('telecallerDropdownFilter');
-                    const selectedEmp = dropdown ? dropdown.value : 'all';
-                    const opt = dropdown ? dropdown.options[dropdown.selectedIndex] : null;
-                    const suffix = (selectedEmp === 'all') ? 'All' : (selectedEmp);
-
-                    const headers = ['#', 'Lead Phone', 'Application No', 'Assigned Counselor', 'Counselor Emp Code', 'Allocation Date', 'Call Stage', 'Calls Made', 'Latest Remark'];
-                    const rows = [];
-                    document.querySelectorAll('#telecallerTable tbody tr.telecaller-row').forEach((row, i) => {
-                        if (row.style.display !== 'none') {
-                            const cells = row.querySelectorAll('td');
-                            if (cells.length >= 8) {
-                                const phone = cells[1].innerText.replace(/\n.*/, '').trim();
-                                const applino = cells[2].innerText.trim();
-                                const counselor = cells[3].innerText.replace(/\n.*/, '').trim();
-                                const empCode = (cells[3].innerText.match(/Emp:\s*(\S+)/) || [])[1] || '03434';
-                                const allocDate = cells[4].innerText.trim();
-                                const stage = cells[5].innerText.trim();
-                                const callsCount = cells[6].innerText.trim();
-                                const remark = cells[7].innerText.trim();
-                                rows.push([i + 1, phone, applino, counselor, empCode, allocDate, stage, callsCount, remark]);
-                            }
-                        }
-                    });
-                    downloadCsv('Telecaller_KPI_Report_' + suffix + '.csv', headers, rows);
-                }
-
-                function downloadCsv(filename, headers, rows) {
-                    let csvContent = "\uFEFF";
-                    csvContent += headers.map(h => `"${h.replace(/"/g, '""')}"`).join(",") + "\r\n";
-                    rows.forEach(row => {
-                        csvContent += row.map(cell => `"${(cell ?? '').toString().replace(/"/g, '""')}"`).join(",") + "\r\n";
-                    });
-                    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-                    const link = document.createElement("a");
-                    const url = URL.createObjectURL(blob);
-                    link.setAttribute("href", url);
-                    link.setAttribute("download", filename);
-                    link.style.visibility = 'hidden';
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                }
-
-                function initTelecallerKpi() {
-                    const dropdown = document.getElementById('telecallerDropdownFilter');
-                    if (dropdown && dropdown.value && dropdown.value !== 'all') {
-                        handleTelecallerChange(dropdown.value);
-                    }
-                }
-                if (document.readyState === 'loading') {
-                    document.addEventListener('DOMContentLoaded', initTelecallerKpi);
-                } else {
-                    initTelecallerKpi();
-                }
-                </script>
-
-@elseif(($activeTab ?? '') === 'leadskpi')
-                <!-- TAB: LEADS KPI & ACQUISITION ANALYTICS -->
-                <div class="content-card">
-                    <div class="card-header-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1.15rem 1.5rem; border-bottom: 1px solid #e2e8f0; background: #ffffff;">
-                        <div class="card-title" style="font-size: 1.15rem; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 0.5rem; margin: 0; white-space: nowrap;">
-                            <span>Leads KPI &amp; Acquisition Analytics</span>
-                        </div>
-                        <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: nowrap;">
-                            <div style="display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px; background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.02); white-space: nowrap;">
-                                <span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #2563eb;"></span>
-                                <span style="font-size: 0.74rem; font-weight: 700; color: #1e40af; text-transform: uppercase; letter-spacing: 0.3px;">TOTAL INFLOW:</span>
-                                <strong style="font-size: 0.96rem; font-weight: 800; color: #1d4ed8; font-family: 'JetBrains Mono', monospace;">
-                                    {{ number_format($totalRawLeads) }}
-                                </strong>
-                            </div>
-                            <div style="display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px; background: #ecfdf5; border: 1.5px solid #a7f3d0; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.02); white-space: nowrap;">
-                                <span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #16a34a;"></span>
-                                <span style="font-size: 0.74rem; font-weight: 700; color: #166534; text-transform: uppercase; letter-spacing: 0.3px;">ALLOTTED:</span>
-                                <strong style="font-size: 0.96rem; font-weight: 800; color: #15803d; font-family: 'JetBrains Mono', monospace;">
-                                    {{ number_format($allocatedLeadsCount) }}
-                                </strong>
-                            </div>
-                            <button type="button" onclick="exportLeadsKpiCsv()" style="height: 36px; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0 1.15rem; background: #0284c7; color: #ffffff; border: none; border-radius: 8px; font-size: 0.825rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.2s; box-shadow: 0 1px 3px rgba(2, 132, 199, 0.25);" onmouseover="this.style.background='#0369a1'" onmouseout="this.style.background='#0284c7'">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                    <polyline points="7 10 12 15 17 10"></polyline>
-                                    <line x1="12" y1="15" x2="12" y2="3"></line>
-                                </svg>
-                                <span>Export CSV</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div style="padding: 1.5rem;">
-                        <!-- 1. TOP EXECUTIVE METRIC CARDS (100% GENUINE DATABASE DATA) -->
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.75rem;">
-                            <!-- Card 1: Total Inflow Leads -->
-                            <div class="kpi-metric-card" style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem 1.4rem; background: #ffffff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);">
-                                <div style="font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.45rem;">Total Inflow Leads</div>
-                                <div style="font-size: 1.95rem; font-weight: 800; color: #0f172a; line-height: 1.1; font-family: 'JetBrains Mono', monospace;">{{ number_format($totalRawLeads) }}</div>
-                            </div>
-
-                            <!-- Card 2: Assigned for Outreach -->
-                            <div class="kpi-metric-card" style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem 1.4rem; background: #ffffff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);">
-                                <div style="font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.45rem;">Assigned for Outreach</div>
-                                <div style="font-size: 1.95rem; font-weight: 800; color: #2563eb; line-height: 1.1; font-family: 'JetBrains Mono', monospace;">{{ number_format($allocatedLeadsCount) }}</div>
-                            </div>
-
-                            <!-- Card 3: Unallocated Pool -->
-                            <div class="kpi-metric-card" style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem 1.4rem; background: #ffffff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);">
-                                <div style="font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.45rem;">Unallocated Pool</div>
-                                <div style="font-size: 1.95rem; font-weight: 800; color: #ea580c; line-height: 1.1; font-family: 'JetBrains Mono', monospace;">{{ number_format($unallocatedPoolCount) }}</div>
-                            </div>
-
-                            <!-- Card 4: Registered Leads -->
-                            <div class="kpi-metric-card" style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem 1.4rem; background: #ffffff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);">
-                                <div style="font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.45rem;">Registered Leads</div>
-                                <div style="font-size: 1.95rem; font-weight: 800; color: #059669; line-height: 1.1; font-family: 'JetBrains Mono', monospace;">{{ number_format($leadsRegCount) }}</div>
-                            </div>
-                        </div>
-
-                        <!-- 2. VISUAL ANALYTICS ROW (100% GENUINE DYNAMIC DATA) -->
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.75rem;">
-                            <!-- Chart 1: Daily Inflow Trend -->
-                            <div style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; background: #ffffff; display: flex; flex-direction: column;">
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem;">
-                                    <div style="font-size: 0.95rem; font-weight: 700; color: #1e293b;">Daily Lead Inflow Trend</div>
-                                    <span id="kpiTrendPeriodBadge" style="font-size: 0.74rem; font-weight: 700; color: #1d4ed8; background: #eff6ff; border: 1.5px solid #bfdbfe; padding: 0.25rem 0.75rem; border-radius: 20px; font-family: 'JetBrains Mono', monospace;">
-                                        {{ number_format($totalRawLeads) }} Leads Total
-                                    </span>
+                <!-- Prominent Notifications for Upload (Session Alerts & AJAX Feedback) -->
+                <div id="uploadNotificationArea">
+                    @if(session('upload_success'))
+                        <div class="upload-alert-box" style="background: #f0fdf4; border: 2px solid #22c55e; border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 4px 16px rgba(34,197,94,0.12);">
+                            <div style="display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+                                <div style="display: flex; align-items: flex-start; gap: 14px;">
+                                    <div style="width: 44px; height: 44px; border-radius: 50%; background: #dcfce7; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: #16a34a; flex-shrink: 0; font-weight: 800;">
+                                        ✓
+                                    </div>
+                                    <div>
+                                        <div style="font-size: 1.15rem; font-weight: 800; color: #15803d;">
+                                            File Uploaded Successfully!
+                                        </div>
+                                        <div style="font-size: 0.9rem; font-weight: 600; color: #166534; margin-top: 4px;">
+                                            {{ session('upload_success') }}
+                                        </div>
+                                        @if(session('upload_summary'))
+                                            @php $sum = session('upload_summary'); @endphp
+                                            <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #bbf7d0; font-size: 0.82rem;">
+                                                <span style="background: #ffffff; border: 1px solid #bbf7d0; border-radius: 6px; padding: 4px 10px; font-weight: 700; color: #0f172a;">
+                                                    📊 Total in File: <span style="color: #2563eb;">{{ number_format($sum['total_rows'] ?? 0) }}</span>
+                                                </span>
+                                                <span style="background: #ffffff; border: 1px solid #86efac; border-radius: 6px; padding: 4px 10px; font-weight: 700; color: #15803d;">
+                                                    🟢 New Leads Added: <span style="color: #16a34a;">{{ number_format($sum['inserted_count'] ?? 0) }}</span>
+                                                </span>
+                                                @if(($sum['total_duplicates'] ?? 0) > 0)
+                                                    <span style="background: #ffffff; border: 1px solid #fde047; border-radius: 6px; padding: 4px 10px; font-weight: 700; color: #854d0e;">
+                                                        ⚠️ Duplicates Skipped: <span style="color: #d97706;">{{ number_format($sum['total_duplicates']) }}</span>
+                                                    </span>
+                                                @endif
+                                            </div>
+                                        @endif
+                                    </div>
                                 </div>
+                                <a href="{{ route($rp . '.allocation', ['tab' => 'allocation']) }}" style="padding: 0.65rem 1.25rem; background: #16a34a; color: #ffffff; border-radius: 8px; font-size: 0.84rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(22,163,74,0.3);">
+                                    <span>Go to Leads Allocation &rarr;</span>
+                                </a>
+                            </div>
+                        </div>
+                    @endif
 
-                                <!-- LIVE FILTERS: Year, Month, Date (Professional Toolbar) -->
-                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 0.45rem 0.75rem; margin-bottom: 1.15rem; flex-wrap: nowrap; overflow-x: auto;">
-                                    <div style="display: flex; align-items: center; gap: 0.85rem; flex-wrap: nowrap; flex-shrink: 0;">
-                                        <!-- Year Filter -->
-                                        <div style="display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap;">
-                                            <label for="trendFilterYear" style="font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">Year:</label>
-                                            <select id="trendFilterYear" onchange="handleTrendFilterChange('year')" style="height: 31px; font-size: 0.8rem; font-weight: 600; color: #0f172a; padding: 0 1.6rem 0 0.6rem; border: 1.5px solid #cbd5e1; border-radius: 6px; background: #ffffff url(&quot;data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%23475569' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E&quot;) no-repeat right 0.55rem center; appearance: none; -webkit-appearance: none; cursor: pointer; outline: none; transition: border-color 0.15s ease;" onfocus="this.style.borderColor='#2563eb'" onblur="this.style.borderColor='#cbd5e1'">
-                                                <option value="all">All Years</option>
-                                                @foreach($availableYears as $yr)
-                                                    <option value="{{ $yr }}" {{ $yr == '2026' ? 'selected' : '' }}>{{ $yr }}</option>
-                                                @endforeach
-                                            </select>
+                    @if(session('upload_error'))
+                        <div class="upload-alert-box" style="background: #fef2f2; border: 2px solid #ef4444; border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem;">
+                            <div style="display: flex; align-items: center; gap: 14px;">
+                                <div style="width: 44px; height: 44px; border-radius: 50%; background: #fee2e2; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: #dc2626; flex-shrink: 0; font-weight: 800;">
+                                    ✕
+                                </div>
+                                <div>
+                                    <div style="font-size: 1.05rem; font-weight: 800; color: #991b1b;">
+                                        Upload Failed / Error
+                                    </div>
+                                    <div style="font-size: 0.86rem; color: #b91c1c; font-weight: 600; margin-top: 4px;">
+                                        {{ session('upload_error') }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+
+                    @if($errors->any())
+                        <div class="upload-alert-box" style="background: #fef2f2; border: 2px solid #ef4444; border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem;">
+                            <div style="display: flex; align-items: center; gap: 14px;">
+                                <div style="width: 44px; height: 44px; border-radius: 50%; background: #fee2e2; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: #dc2626; flex-shrink: 0; font-weight: 800;">
+                                    ✕
+                                </div>
+                                <div>
+                                    <div style="font-size: 1.05rem; font-weight: 800; color: #991b1b;">
+                                        Validation Error
+                                    </div>
+                                    <div style="font-size: 0.86rem; color: #b91c1c; font-weight: 600; margin-top: 4px;">
+                                        @foreach($errors->all() as $err)
+                                            <div>&bull; {{ $err }}</div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+                </div>
+
+                <!-- ================= POPUP MODAL: LEADS UPLOAD ================= -->
+                <div class="wizard-overlay" id="leadUploadModal" onclick="if(event.target.id==='leadUploadModal') closeLeadUploadModal()">
+                    <div class="wizard-modal-box" style="max-width: 620px; border-radius: 1rem; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);">
+                        <!-- Modal Header -->
+                        <div class="wizard-modal-header" style="padding: 1.15rem 1.5rem; background: #0f172a; display: flex; justify-content: space-between; align-items: center;">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <div>
+                                    <div class="candidate-header-name" style="font-size: 1.1rem; font-weight: 800; color: #ffffff;">Leads Upload</div>
+                                    <div class="candidate-header-sub" style="font-size: 0.78rem; color: #94a3b8; margin-top: 2px;">Select or drop Excel/CSV file to ingest leads into system</div>
+                                </div>
+                            </div>
+                            <button type="button" class="btn-close-modal" onclick="closeLeadUploadModal()" title="Close">✕</button>
+                        </div>
+
+                        <!-- Modal Body Content -->
+                        <div class="modal-body-content" style="padding: 1.5rem 1.75rem; background: #ffffff;">
+                            <div id="modalUploadNotificationArea"></div>
+                            <form action="{{ route($rp . '.uploadExcel') }}" method="POST" enctype="multipart/form-data" id="leadExcelUploadForm">
+                                @csrf
+                                <div style="max-width: 100%; margin: 0 auto;">
+                                    <!-- Dropzone Box -->
+                                    <div style="border: 2px dashed #93c5fd; background: #f8fafc; border-radius: 14px; padding: 2.25rem 1.75rem; text-align: center; cursor: pointer; transition: all 0.2s ease; position: relative;"
+                                         id="uploadDropzone"
+                                         onclick="document.getElementById('leadsFileInput').click()">
+                                        <input type="file"
+                                               name="leads_file"
+                                               id="leadsFileInput"
+                                               accept=".xlsx, .xls, .csv, .txt, .XLSX, .XLS, .CSV, .TXT"
+                                               required
+                                               style="display: none;"
+                                               onchange="handleLeadFileSelected(this)">
+
+                                        <div style="width: 52px; height: 52px; margin: 0 auto 0.85rem auto; background: #eff6ff; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #2563eb;">
+                                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                                <polyline points="17 8 12 3 7 8"></polyline>
+                                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                                            </svg>
                                         </div>
-
-                                        <!-- Month Filter -->
-                                        <div style="display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap;">
-                                            <label for="trendFilterMonth" style="font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">Month:</label>
-                                            <select id="trendFilterMonth" onchange="handleTrendFilterChange('month')" style="height: 31px; font-size: 0.8rem; font-weight: 600; color: #0f172a; padding: 0 1.6rem 0 0.6rem; border: 1.5px solid #cbd5e1; border-radius: 6px; background: #ffffff url(&quot;data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%23475569' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E&quot;) no-repeat right 0.55rem center; appearance: none; -webkit-appearance: none; cursor: pointer; outline: none; transition: border-color 0.15s ease;" onfocus="this.style.borderColor='#2563eb'" onblur="this.style.borderColor='#cbd5e1'">
-                                                <option value="all">All Months</option>
-                                                @foreach($availableMonths as $mo)
-                                                    <option value="{{ $mo->month }}">{{ $mo->label }}</option>
-                                                @endforeach
-                                            </select>
+                                        <div style="font-size: 1.05rem; font-weight: 700; color: #0f172a; margin-bottom: 0.35rem;" id="dropzoneMainText">
+                                            Click to select Excel/CSV file or drag &amp; drop here
                                         </div>
+                                        <div style="font-size: 0.8rem; color: #64748b; margin-bottom: 1.25rem;" id="dropzoneSubText">
+                                            Supports .xlsx, .xls, .csv &bull; Max file size 20MB
+                                        </div>
+                                        <button type="button" class="btn-action-sm btn-verify" style="padding: 0.55rem 1.5rem; font-size: 0.84rem; pointer-events: none;">
+                                            Browse Computer
+                                        </button>
+                                    </div>
 
-                                        <!-- Date Filter -->
-                                        <div style="display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap;">
-                                            <label for="trendFilterDateSelect" style="font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">Date:</label>
-                                            <select id="trendFilterDateSelect" onchange="handleTrendFilterChange('dateselect')" style="height: 31px; font-size: 0.8rem; font-weight: 600; color: #0f172a; padding: 0 1.6rem 0 0.6rem; border: 1.5px solid #cbd5e1; border-radius: 6px; background: #ffffff url(&quot;data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%23475569' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E&quot;) no-repeat right 0.55rem center; appearance: none; -webkit-appearance: none; cursor: pointer; outline: none; transition: border-color 0.15s ease;" onfocus="this.style.borderColor='#2563eb'" onblur="this.style.borderColor='#cbd5e1'">
-                                                <option value="all">All Dates</option>
-                                                @foreach($leadsByDate->reverse() as $dItem)
-                                                    <option value="{{ $dItem->enquirydate }}">{{ $dItem->short_date }} ({{ number_format($dItem->count) }})</option>
-                                                @endforeach
-                                            </select>
+                                    <!-- Selected File Preview Badge -->
+                                    <div id="fileSelectedBox" style="display: none; background: #ffffff; border: 1.5px solid #2563eb; border-radius: 10px; padding: 0.85rem 1.15rem; margin-top: 1rem; box-shadow: 0 4px 12px rgba(37,99,235,0.08);">
+                                        <div style="display: flex; align-items: center; justify-content: space-between;">
+                                            <div style="display: flex; align-items: center; gap: 10px;">
+                                                <div style="text-align: left;">
+                                                    <div style="font-weight: 800; color: #0f172a; font-size: 0.9rem;" id="previewFileName">filename.xlsx</div>
+                                                    <div style="font-size: 0.74rem; color: #64748b;" id="previewFileSize">128 KB &bull; Ready to upload</div>
+                                                </div>
+                                            </div>
+                                            <span style="font-size: 0.74rem; font-weight: 700; background: #ecfdf5; color: #059669; padding: 4px 10px; border-radius: 9999px; border: 1px solid #a7f3d0;">
+                                                ✓ File Selected
+                                            </span>
                                         </div>
                                     </div>
 
-                                    <!-- Reset Button -->
-                                    <div style="flex-shrink: 0;">
-                                        <button type="button" onclick="resetTrendFilters()" style="height: 31px; font-size: 0.76rem; font-weight: 700; color: #475569; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 0 0.8rem; cursor: pointer; transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 5px; box-shadow: 0 1px 2px rgba(0,0,0,0.02);" onmouseover="this.style.background='#f1f5f9'; this.style.borderColor='#94a3b8'" onmouseout="this.style.background='#ffffff'; this.style.borderColor='#cbd5e1'">
-                                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-                                                <path d="M3 3v5h5"></path>
+                                    <!-- Upload Progress Status -->
+                                    <div id="uploadProgressStatus" style="display: none; margin-top: 1rem; padding: 0.85rem 1rem; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; color: #1e40af; font-size: 0.84rem; font-weight: 600; text-align: center;">
+                                        ⏳ Uploading file and ingesting mobile numbers into <code>crm.bulkleads</code>... Please wait.
+                                    </div>
+
+                                    <div style="margin-top: 1.5rem; display: flex; justify-content: flex-end; gap: 0.75rem; align-items: center;">
+                                        <button type="button" onclick="closeLeadUploadModal()" class="tele-btn-action" style="background: #f8fafc; border: 1px solid var(--card-border); color: #475569; padding: 0.6rem 1.25rem; font-size: 0.84rem; border-radius: 8px; font-weight: 600;">
+                                            Cancel
+                                        </button>
+                                        <button type="submit" id="btnSubmitUpload" class="incharge-btn-submit" style="min-width: 220px; height: 42px; font-size: 0.88rem; display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);" disabled>
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path>
+                                                <path d="M12 12v9"></path>
+                                                <path d="m16 16-4-4-4 4"></path>
                                             </svg>
-                                            <span>Reset</span>
+                                            <span>Upload &amp; Ingest Leads</span>
                                         </button>
                                     </div>
                                 </div>
-
-                                <div style="height: 250px; position: relative;">
-                                    <canvas id="kpiLeadsTrendChart"></canvas>
-                                </div>
-                            </div>
-
-                            <!-- Card 2: Leads Ingestion Source Breakdown (Clean, Minimal & Professional) -->
-                            <div style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; background: #ffffff; display: flex; flex-direction: column;">
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                                    <div style="font-size: 0.95rem; font-weight: 700; color: #1e293b;">Leads Ingestion Source Breakdown</div>
-                                    <span style="font-size: 0.74rem; font-weight: 700; color: #047857; background: #ecfdf5; border: 1.5px solid #a7f3d0; padding: 0.25rem 0.75rem; border-radius: 20px; font-family: 'JetBrains Mono', monospace;">
-                                        {{ number_format($totalRawLeads) }} Total Leads
-                                    </span>
-                                </div>
-
-                                <!-- Proportional Distribution Meter Bar -->
-                                <div style="height: 8px; width: 100%; background: #f1f5f9; border-radius: 5px; overflow: hidden; display: flex; border: 1px solid #e2e8f0; margin-bottom: 1.25rem;">
-                                    @foreach($leadsBySource as $sIdx => $lSource)
-                                        @php
-                                            $sPct = $totalRawLeads > 0 ? round(($lSource->count / $totalRawLeads) * 100, 2) : 0;
-                                            $barColors = ['#2563eb', '#10b981', '#7c3aed', '#f59e0b'];
-                                            $bColor = $barColors[$sIdx % count($barColors)];
-                                            $minWidth = ($lSource->count > 0 && $sPct < 1) ? '6px' : ($sPct . '%');
-                                        @endphp
-                                        <div style="width: {{ $sPct }}%; min-width: {{ $minWidth }}; background: {{ $bColor }};" title="{{ $lSource->source_name }}: {{ number_format($lSource->count) }} ({{ $sPct }}%)"></div>
-                                    @endforeach
-                                </div>
-
-                                <!-- Clean, Minimal Source Rows -->
-                                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-                                    @foreach($leadsBySource as $sIdx => $lSource)
-                                        @php
-                                            $sPct = $totalRawLeads > 0 ? round(($lSource->count / $totalRawLeads) * 100, 2) : 0;
-                                            $sourceThemes = [
-                                                ['dot' => '#2563eb', 'text' => '#1d4ed8', 'tagBg' => '#eff6ff', 'tagBorder' => '#bfdbfe', 'numColor' => '#0f172a'],
-                                                ['dot' => '#10b981', 'text' => '#047857', 'tagBg' => '#ecfdf5', 'tagBorder' => '#a7f3d0', 'numColor' => '#059669'],
-                                                ['dot' => '#7c3aed', 'text' => '#6d28d9', 'tagBg' => '#f5f3ff', 'tagBorder' => '#ddd6fe', 'numColor' => '#7c3aed'],
-                                                ['dot' => '#f59e0b', 'text' => '#92400e', 'tagBg' => '#fffbeb', 'tagBorder' => '#fde68a', 'numColor' => '#d97706'],
-                                            ];
-                                            $st = $sourceThemes[$sIdx % count($sourceThemes)];
-                                        @endphp
-                                        <div style="display: flex; justify-content: space-between; align-items: center; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.85rem 1.15rem; transition: all 0.15s ease;">
-                                            <div style="display: flex; align-items: center; gap: 0.65rem;">
-                                                <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: {{ $st['dot'] }};"></span>
-                                                <span style="font-size: 0.88rem; font-weight: 700; color: #1e293b;">{{ $lSource->source_name }}</span>
-                                                <span style="font-size: 0.72rem; font-weight: 700; color: {{ $st['text'] }}; background: {{ $st['tagBg'] }}; border: 1px solid {{ $st['tagBorder'] }}; padding: 0.15rem 0.55rem; border-radius: 12px; font-family: 'JetBrains Mono', monospace;">
-                                                    {{ $sPct }}%
-                                                </span>
-                                            </div>
-                                            <div style="font-family: 'JetBrains Mono', monospace; font-size: 1.25rem; font-weight: 800; color: {{ $st['numColor'] }};">
-                                                {{ number_format($lSource->count) }}
-                                            </div>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- 3. RAW LEADS ACQUISITION DIRECTORY TABLE WITH CSV EXPORT -->
-                        <div style="border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #ffffff;">
-                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1rem 1.25rem; background: #ffffff; border-bottom: 1px solid #e2e8f0;">
-                                <div>
-                                    <div style="font-size: 0.95rem; font-weight: 700; color: #1e293b;">Raw Leads Acquisition Directory</div>
-                                    <div style="font-size: 0.75rem; color: #64748b;">Genuine candidate inquiries captured in PostgreSQL database</div>
-                                </div>
-                                <div style="position: relative;">
-                                    <input type="text" id="leadsSearchInput" placeholder="Search phone, status, counselor..." onkeyup="filterLeadsTable()" style="padding: 0.45rem 0.85rem 0.45rem 2rem; font-size: 0.825rem; border: 1px solid #cbd5e1; border-radius: 8px; width: 280px; outline: none; background: #ffffff;">
-                                    <svg style="position: absolute; left: 0.65rem; top: 50%; transform: translateY(-50%); color: #94a3b8; pointer-events: none;" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                        <circle cx="11" cy="11" r="8"></circle>
-                                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                    </svg>
-                                </div>
-                            </div>
-
-                            <div class="table-responsive">
-                                <table class="crm-table" id="leadsTable">
-                                    <thead>
-                                        <tr>
-                                            <th>#</th>
-                                            <th>Lead Phone Number</th>
-                                            <th>Inflow Date</th>
-                                            <th>Lead Status</th>
-                                            <th>Allocation Status</th>
-                                            <th>Assigned Counselor</th>
-                                            <th>Ingest Mode</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @forelse($rawLeadsList as $index => $rLead)
-                                            @php
-                                                $isAllotted = ($rLead->empcode && $rLead->empcode !== '0');
-                                            @endphp
-                                            <tr class="leads-row" data-enquirydate="{{ $rLead->enquirydate }}">
-                                                <td style="color: #64748b; font-weight: 600;">{{ $index + 1 }}</td>
-                                                <td>
-                                                    <span style="font-weight: 700; color: #0f172a; font-family: 'JetBrains Mono', monospace; font-size: 0.86rem;">{{ $rLead->phoneno }}</span>
-                                                </td>
-                                                <td>
-                                                    <div style="font-size: 0.8rem; color: #334155; font-weight: 600;">{{ $rLead->enquirydate ? date('d M Y', strtotime($rLead->enquirydate)) : 'N/A' }}</div>
-                                                </td>
-                                                <td>
-                                                    @if($rLead->phnostatus === 'Registered')
-                                                        <span style="display: inline-block; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">
-                                                            Registered
-                                                        </span>
-                                                    @else
-                                                        <span style="display: inline-block; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;">
-                                                            New Lead
-                                                        </span>
-                                                    @endif
-                                                </td>
-                                                <td>
-                                                    @if($isAllotted)
-                                                        <span style="display: inline-block; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">
-                                                            ✓ Allotted
-                                                        </span>
-                                                    @else
-                                                        <span style="display: inline-block; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700; background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa;">
-                                                            Unallocated Pool
-                                                        </span>
-                                                    @endif
-                                                </td>
-                                                <td>
-                                                    @if($isAllotted)
-                                                        <div style="font-weight: 600; color: #1e293b;">Ganesh kumar</div>
-                                                        <div style="font-size: 0.72rem; color: #0284c7; font-weight: 600;">Emp: {{ $rLead->empcode }}</div>
-                                                    @else
-                                                        <span style="font-size: 0.78rem; color: #94a3b8; font-style: italic;">Pending Assignment</span>
-                                                    @endif
-                                                </td>
-                                                <td>
-                                                    <span style="font-size: 0.8rem; font-weight: 600; color: #334155;">Bulk Upload (02598)</span>
-                                                </td>
-                                            </tr>
-                                        @empty
-                                            <tr>
-                                                <td colspan="7" style="text-align: center; padding: 2rem; color: #64748b;">No raw leads found.</td>
-                                            </tr>
-                                        @endforelse
-                                    </tbody>
-                                </table>
-                            </div>
+                            </form>
                         </div>
                     </div>
                 </div>
 
-                <script>
-                let leadsTrendChartInstance = null;
-                const allLeadsDateData = {!! json_encode($leadsByDate) !!};
-
-                document.addEventListener('DOMContentLoaded', function() {
-                    initLeadsKpiCharts();
-                });
-
-                function initLeadsKpiCharts() {
-                    if (typeof Chart === 'undefined') return;
-
-                    // 1. Lead Inflow Trend Chart
-                    const trendCtx = document.getElementById('kpiLeadsTrendChart');
-                    if (trendCtx && !leadsTrendChartInstance) {
-                        const initialLabels = allLeadsDateData.map(d => d.short_date);
-                        const initialCounts = allLeadsDateData.map(d => Number(d.count));
-
-                        leadsTrendChartInstance = new Chart(trendCtx, {
-                            type: 'bar',
-                            data: {
-                                labels: initialLabels.length > 0 ? initialLabels : ['No Data'],
-                                datasets: [{
-                                    data: initialCounts.length > 0 ? initialCounts : [0],
-                                    backgroundColor: '#2563eb',
-                                    borderRadius: 8,
-                                    borderSkipped: false,
-                                    maxBarThickness: 42
-                                }]
-                            },
-                            options: {
-                                responsive: true,
-                                maintainAspectRatio: false,
-                                plugins: {
-                                    legend: { display: false },
-                                    tooltip: {
-                                        backgroundColor: '#0f172a',
-                                        padding: 10,
-                                        titleFont: { size: 12, weight: 'bold' },
-                                        bodyFont: { size: 12 },
-                                        cornerRadius: 8,
-                                        callbacks: {
-                                            label: function(context) {
-                                                return ` ${Number(context.raw).toLocaleString()} Inflow Enquiries`;
-                                            }
-                                        }
-                                    }
-                                },
-                                scales: {
-                                    x: { grid: { display: false }, ticks: { font: { weight: '600', size: 11 }, color: '#334155' } },
-                                    y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 11 }, color: '#64748b' } }
-                                }
-                            }
-                        });
-                    }
-                }
-
-                function handleTrendFilterChange(source) {
-                    const yearSelect = document.getElementById('trendFilterYear');
-                    const monthSelect = document.getElementById('trendFilterMonth');
-                    const dateSelect = document.getElementById('trendFilterDateSelect');
-                    const badge = document.getElementById('kpiTrendPeriodBadge');
-
-                    let selYear = yearSelect ? yearSelect.value : 'all';
-                    let selMonth = monthSelect ? monthSelect.value : 'all';
-                    let selDate = dateSelect ? dateSelect.value : 'all';
-
-                    if (source === 'month' || source === 'year') {
-                        // Clear specific date selection when changing year or month
-                        selDate = 'all';
-                        if (dateSelect) dateSelect.value = 'all';
-                        updateDateSelectOptions(selYear, selMonth);
-                    } else if (source === 'dateselect') {
-                        if (selDate !== 'all') {
-                            const parts = selDate.split('-');
-                            if (parts.length === 3) {
-                                selYear = parts[0];
-                                selMonth = parts[1];
-                                if (yearSelect && yearSelect.value !== selYear) yearSelect.value = selYear;
-                                if (monthSelect && monthSelect.value !== selMonth) monthSelect.value = selMonth;
-                            }
-                        }
-                    }
-
-                    // Filter dataset
-                    let filtered = allLeadsDateData.filter(d => {
-                        if (selDate !== 'all') {
-                            return d.enquirydate === selDate;
-                        }
-                        let match = true;
-                        if (selYear !== 'all' && d.year !== selYear) match = false;
-                        if (selMonth !== 'all' && d.month !== selMonth) match = false;
-                        return match;
-                    });
-
-                    // Update Chart
-                    if (leadsTrendChartInstance) {
-                        let labels = [];
-                        let counts = [];
-
-                        if (filtered.length === 0) {
-                            labels = ['No Inflow'];
-                            counts = [0];
-                        } else {
-                            labels = filtered.map(d => (selDate !== 'all' ? d.formatted_date : d.short_date));
-                            counts = filtered.map(d => Number(d.count));
-                        }
-
-                        leadsTrendChartInstance.data.labels = labels;
-                        leadsTrendChartInstance.data.datasets[0].data = counts;
-                        leadsTrendChartInstance.update();
-                    }
-
-                    // Update Live Summary Badge
-                    const totalCount = filtered.reduce((acc, curr) => acc + Number(curr.count), 0);
-                    if (badge) {
-                        if (selDate !== 'all') {
-                            badge.textContent = `${totalCount.toLocaleString()} Leads (${selDate})`;
-                        } else if (selMonth !== 'all') {
-                            const moName = monthSelect && monthSelect.selectedIndex >= 0 ? monthSelect.options[monthSelect.selectedIndex].text : '';
-                            badge.textContent = `${totalCount.toLocaleString()} Leads (${moName})`;
-                        } else if (selYear !== 'all') {
-                            badge.textContent = `${totalCount.toLocaleString()} Leads (${selYear})`;
-                        } else {
-                            badge.textContent = `${totalCount.toLocaleString()} Leads Total`;
-                        }
-                    }
-
-                    // Filter the Leads Directory table synchronously
-                    filterLeadsTable();
-                }
-
-                function updateDateSelectOptions(yr, mo) {
-                    const dateSelect = document.getElementById('trendFilterDateSelect');
-                    if (!dateSelect) return;
-
-                    let available = allLeadsDateData.filter(d => {
-                        let m = true;
-                        if (yr !== 'all' && d.year !== yr) m = false;
-                        if (mo !== 'all' && d.month !== mo) m = false;
-                        return m;
-                    });
-
-                    let html = '<option value="all">All Dates</option>';
-                    available.slice().reverse().forEach(d => {
-                        html += `<option value="${d.enquirydate}">${d.short_date} (${Number(d.count).toLocaleString()})</option>`;
-                    });
-                    dateSelect.innerHTML = html;
-                }
-
-                function resetTrendFilters() {
-                    const yearSelect = document.getElementById('trendFilterYear');
-                    const monthSelect = document.getElementById('trendFilterMonth');
-                    const dateSelect = document.getElementById('trendFilterDateSelect');
-
-                    if (yearSelect) yearSelect.value = 'all';
-                    if (monthSelect) monthSelect.value = 'all';
-                    if (dateSelect) dateSelect.value = 'all';
-
-                    updateDateSelectOptions('all', 'all');
-                    handleTrendFilterChange('reset');
-                }
-
-                function filterLeadsTable() {
-                    const input = document.getElementById('leadsSearchInput');
-                    const textFilter = (input ? input.value : '').toLowerCase().trim();
-                    const yrFilter = document.getElementById('trendFilterYear') ? document.getElementById('trendFilterYear').value : 'all';
-                    const moFilter = document.getElementById('trendFilterMonth') ? document.getElementById('trendFilterMonth').value : 'all';
-                    const dtSelect = document.getElementById('trendFilterDateSelect') ? document.getElementById('trendFilterDateSelect').value : 'all';
-                    const activeDate = (dtSelect !== 'all') ? dtSelect : '';
-
-                    const rows = document.querySelectorAll('#leadsTable tbody tr.leads-row');
-                    rows.forEach(row => {
-                        const rowDate = row.getAttribute('data-enquirydate') || '';
-                        let dateMatch = true;
-
-                        if (activeDate) {
-                            dateMatch = (rowDate === activeDate);
-                        } else {
-                            if (yrFilter !== 'all' && !rowDate.startsWith(yrFilter)) {
-                                dateMatch = false;
-                            }
-                            if (moFilter !== 'all') {
-                                const parts = rowDate.split('-');
-                                if (parts.length >= 2 && parts[1] !== moFilter) {
-                                    dateMatch = false;
-                                }
-                            }
-                        }
-
-                        const text = row.innerText.toLowerCase();
-                        const textMatch = !textFilter || text.includes(textFilter);
-
-                        row.style.display = (dateMatch && textMatch) ? '' : 'none';
-                    });
-                }
-
-                function exportLeadsKpiCsv() {
-                    const headers = ['#', 'Lead Phone Number', 'Inflow Date', 'Lead Status', 'Allocation Status', 'Assigned Counselor', 'Ingest Mode'];
-                    const rows = [];
-                    document.querySelectorAll('#leadsTable tbody tr.leads-row').forEach((row, i) => {
-                        if (row.style.display !== 'none') {
-                            const cells = row.querySelectorAll('td');
-                            if (cells.length >= 7) {
-                                const phone = cells[1].innerText.replace(/\n.*/, '').trim();
-                                const date = cells[2].innerText.trim();
-                                const status = cells[3].innerText.trim();
-                                const alloc = cells[4].innerText.trim();
-                                const counselor = cells[5].innerText.replace(/\n.*/, '').trim();
-                                const source = cells[6].innerText.trim();
-                                rows.push([i + 1, phone, date, status, alloc, counselor, source]);
-                            }
-                        }
-                    });
-                    downloadCsv('Leads_KPI_Report_2026.csv', headers, rows);
-                }
-
-                function downloadCsv(filename, headers, rows) {
-                    let csvContent = "\uFEFF";
-                    csvContent += headers.map(h => `"${h.replace(/"/g, '""')}"`).join(",") + "\r\n";
-                    rows.forEach(row => {
-                        csvContent += row.map(cell => `"${(cell ?? '').toString().replace(/"/g, '""')}"`).join(",") + "\r\n";
-                    });
-                    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-                    const link = document.createElement("a");
-                    const url = URL.createObjectURL(blob);
-                    link.setAttribute("href", url);
-                    link.setAttribute("download", filename);
-                    link.style.visibility = 'hidden';
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                }
-
-                </script>
-
-@elseif(($activeTab ?? '') === 'overview')
-                <!-- TAB: OVERVIEW DASHBOARD (HIDDEN BY DEFAULT) -->
-                <div class="content-card">
-                    <div class="card-header-bar">
-                        <div>
-                            <div class="card-title">
-                                @if($roleId == 3)
-                                    🏛️ Executive Admissions Pipeline
-                                @elseif($roleId == 2)
-                                    👔 Daily Incharge Operations & Verification
-                                @else
-                                    💼 Administrative Registry
-                                @endif
-                            </div>
-                            <div class="card-subtitle">Real-time candidate registrations and status</div>
+                <!-- RECENTLY UPLOADED FILES HISTORY TABLE -->
+                <div class="portal-card-shell" style="margin-top: 1.5rem;">
+                    <div class="portal-card-topbar" style="padding: 0.85rem 1.25rem;">
+                        <div style="font-size: 0.95rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px;">
+                            Recently Uploaded Files
                         </div>
-                        <a href="{{ route('crm.stddata') }}" class="btn-action-sm btn-verify">View All Enquiries &rarr;</a>
                     </div>
 
                     <div class="table-responsive">
-                        <table class="crm-table">
+                        <table class="crm-table" id="recentUploadedFilesTable">
                             <thead>
                                 <tr>
-                                    <th>Application ID</th>
-                                    <th>Candidate Name</th>
-                                    <th>Mobile Number</th>
-                                    <th>Email ID</th>
-                                    <th>Campus</th>
-                                    <th>Status</th>
-                                    <th>Quick Actions</th>
+                                    <th>File Name</th>
+                                    <th>File Size</th>
+                                    <th>Total Records</th>
+                                    <th>New Leads Added</th>
+                                    <th>Duplicates Skipped</th>
+                                    <th>Upload Status</th>
+                                    <th>Uploaded By</th>
+                                    <th>Upload Date &amp; Time</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                @forelse($recentStudents as $student)
+                                @forelse($recentUploadedFiles as $file)
+                                    @php
+                                        $fName = is_array($file) ? ($file['file_name'] ?? $file['filename'] ?? 'uploaded_leads.xlsx') : ($file->file_name ?? $file->filename ?? 'uploaded_leads.xlsx');
+                                        $fSize = is_array($file) ? ($file['file_size'] ?? $file['filesize'] ?? 'N/A') : ($file->file_size ?? $file->filesize ?? 'N/A');
+                                        $fTotal = is_array($file) ? ($file['total_records'] ?? 0) : ($file->total_records ?? 0);
+                                        $fNew = is_array($file) ? ($file['new_leads_added'] ?? $file['inserted_count'] ?? 0) : ($file->new_leads_added ?? $file->inserted_count ?? 0);
+                                        $fDup = is_array($file) ? ($file['duplicates_skipped'] ?? $file['duplicates_count'] ?? 0) : ($file->duplicates_skipped ?? $file->duplicates_count ?? 0);
+                                        $fStatus = is_array($file) ? ($file['upload_status'] ?? $file['status'] ?? 'Completed') : ($file->upload_status ?? $file->status ?? 'Completed');
+                                        $fUser = is_array($file) ? ($file['uploaded_by'] ?? '-') : ($file->uploaded_by ?? '-');
+                                        $rawTime = is_array($file) ? ($file['upload_date_time'] ?? $file['uploaded_at'] ?? null) : ($file->upload_date_time ?? $file->uploaded_at ?? null);
+                                        $fTime = $rawTime instanceof \Carbon\Carbon
+                                            ? $rawTime->format('d M Y, h:i A')
+                                            : ($rawTime ?? 'Just now');
+                                    @endphp
                                     <tr>
-                                        <td><strong>{{ $student->application_no ?? $student->applinano ?? 'N/A' }}</strong></td>
-                                        <td>{{ $student->student_name ?? $student->name ?? 'Candidate' }}</td>
-                                        <td>📞 +91 {{ $student->mobile ?? $student->phoneno ?? 'N/A' }}</td>
-                                        <td>{{ $student->personal_email ?? $student->emailid ?? 'N/A' }}</td>
-                                        <td>Vadlamudi (Main)</td>
-                                        <td><span class="badge-status badge-applied">{{ $student->std_status ?? 'Registered' }}</span></td>
                                         <td>
-                                            <a href="tel:{{ $student->mobile ?? $student->phoneno }}" class="btn-action-sm btn-call">📞 Call</a>
+                                            <div style="display: flex; align-items: center; gap: 8px;">
+                                                <strong style="font-family: 'JetBrains Mono', monospace; font-size: 0.86rem; color: #0f172a;">
+                                                    {{ $fName }}
+                                                </strong>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span style="font-size: 0.8rem; color: #64748b; font-weight: 600;">
+                                                {{ $fSize }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <strong style="font-size: 0.84rem; color: #0f172a;">
+                                                {{ number_format($fTotal) }} Leads
+                                            </strong>
+                                        </td>
+                                        <td>
+                                            <span class="tracking-pill pill-done" style="font-weight: 700;">
+                                                ✓ {{ number_format($fNew) }} New
+                                            </span>
+                                        </td>
+                                        <td>
+                                            @if($fDup > 0)
+                                                <span class="tracking-pill pill-pending" style="font-weight: 700;">
+                                                    ⚠️ {{ number_format($fDup) }} Skipped
+                                                </span>
+                                            @else
+                                                <span class="tracking-pill pill-awaiting">0 Skipped</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            <span class="tracking-pill pill-done" style="font-weight: 700;">
+                                                ✓ {{ $fStatus }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span style="font-size: 0.82rem; font-weight: 600; color: #0f172a;">
+                                                {{ $fUser }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span style="font-size: 0.78rem; color: #64748b;">
+                                                {{ $fTime }}
+                                            </span>
                                         </td>
                                     </tr>
                                 @empty
-                                    <tr>
-                                        <td colspan="7" style="text-align: center; padding: 2rem; color: #94a3b8;">
-                                            No recent registrations found in database.
+                                    <tr class="no-files-row">
+                                        <td colspan="8" style="text-align: center; padding: 2.5rem; color: #94a3b8;">
+                                            No files uploaded yet. Select an Excel or CSV file above to ingest leads.
                                         </td>
                                     </tr>
                                 @endforelse
@@ -4432,736 +2561,1512 @@
                         </table>
                     </div>
                 </div>
+
+                <script>
+                    function escapeHtmlLead(text) {
+                        if (!text) return '';
+                        const div = document.createElement('div');
+                        div.textContent = text;
+                        return div.innerHTML;
+                    }
+
+                    window.openLeadUploadModal = function() {
+                        const modal = document.getElementById('leadUploadModal');
+                        if (modal) {
+                            modal.classList.add('active');
+                            document.body.style.overflow = 'hidden';
+                        }
+                    };
+
+                    window.closeLeadUploadModal = function() {
+                        const modal = document.getElementById('leadUploadModal');
+                        if (modal) {
+                            modal.classList.remove('active');
+                            document.body.style.overflow = '';
+                        }
+                    };
+
+                    document.addEventListener('keydown', function(e) {
+                        if (e.key === 'Escape') {
+                            const modal = document.getElementById('leadUploadModal');
+                            if (modal && modal.classList.contains('active')) {
+                                window.closeLeadUploadModal();
+                            }
+                        }
+                    });
+
+                    function handleLeadFileSelected(input) {
+                        const file = input.files ? input.files[0] : null;
+                        const btn = document.getElementById('btnSubmitUpload');
+                        const mainTxt = document.getElementById('dropzoneMainText');
+                        const subTxt = document.getElementById('dropzoneSubText');
+                        const filePreview = document.getElementById('fileSelectedBox');
+                        const previewName = document.getElementById('previewFileName');
+                        const previewSize = document.getElementById('previewFileSize');
+
+                        if (file) {
+                            mainTxt.innerHTML = 'Selected: <strong style="color: #2563eb;">' + escapeHtmlLead(file.name) + '</strong>';
+                            subTxt.textContent = 'Click to change file';
+                            if (previewName) previewName.textContent = file.name;
+                            if (previewSize) previewSize.textContent = (file.size / 1024).toFixed(1) + ' KB • Ready for upload';
+                            if (filePreview) filePreview.style.display = 'block';
+                            if (btn) {
+                                btn.disabled = false;
+                                btn.style.pointerEvents = 'auto';
+                                btn.style.opacity = '1';
+                                btn.innerHTML = `
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path>
+                                        <path d="M12 12v9"></path>
+                                        <path d="m16 16-4-4-4 4"></path>
+                                    </svg>
+                                    <span>Upload &amp; Ingest Leads (${escapeHtmlLead(file.name)})</span>
+                                `;
+                            }
+                        } else {
+                            mainTxt.textContent = 'Click to select Excel/CSV file or drag & drop here';
+                            subTxt.textContent = 'Supports .xlsx, .xls, .csv • Max file size 20MB';
+                            if (filePreview) filePreview.style.display = 'none';
+                            if (btn) {
+                                btn.disabled = true;
+                                btn.innerHTML = `
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path>
+                                        <path d="M12 12v9"></path>
+                                        <path d="m16 16-4-4-4 4"></path>
+                                    </svg>
+                                    <span>Upload &amp; Ingest Leads</span>
+                                `;
+                            }
+                        }
+                    }
+
+                    // Form submit handler with AJAX and instant feedback
+                    document.addEventListener('DOMContentLoaded', function() {
+                        const form = document.getElementById('leadExcelUploadForm');
+                        if (form) {
+                            form.addEventListener('submit', function(e) {
+                                e.preventDefault();
+                                const btn = document.getElementById('btnSubmitUpload');
+                                const input = document.getElementById('leadsFileInput');
+                                const notifyArea = document.getElementById('uploadNotificationArea');
+                                const progressDiv = document.getElementById('uploadProgressStatus');
+
+                                if (!input || !input.files || input.files.length === 0) {
+                                    alert('Please select an Excel or CSV file first.');
+                                    return;
+                                }
+
+                                const file = input.files[0];
+
+                                if (btn) {
+                                    btn.style.pointerEvents = 'none';
+                                    btn.style.opacity = '0.85';
+                                    btn.innerHTML = '<span>⏳</span> Uploading and validating leads... Please wait';
+                                }
+                                if (progressDiv) {
+                                    progressDiv.style.display = 'block';
+                                }
+
+                                const formData = new FormData(form);
+                                const tokenInput = form.querySelector('input[name="_token"]');
+                                const csrfToken = tokenInput ? tokenInput.value : '';
+
+                                fetch(form.action, {
+                                    method: 'POST',
+                                    body: formData,
+                                    headers: {
+                                        'X-Requested-With': 'XMLHttpRequest',
+                                        'Accept': 'application/json',
+                                        'X-CSRF-TOKEN': csrfToken
+                                    }
+                                })
+                                .then(response => {
+                                    return response.json().then(data => ({
+                                        status: response.status,
+                                        ok: response.ok,
+                                        data: data
+                                    }));
+                                })
+                                .then(res => {
+                                    if (progressDiv) progressDiv.style.display = 'none';
+                                    if (btn) {
+                                        btn.style.pointerEvents = 'auto';
+                                        btn.style.opacity = '1';
+                                    }
+
+                                    if (res.ok && res.data && res.data.success) {
+                                        const d = res.data;
+                                        // Show green success alert box
+                                        if (notifyArea) {
+                                            notifyArea.innerHTML = `
+                                                <div class="upload-alert-box" style="background: #f0fdf4; border: 2px solid #22c55e; border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 4px 16px rgba(34,197,94,0.12); animation: fadeIn 0.3s ease;">
+                                                    <div style="display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+                                                        <div style="display: flex; align-items: flex-start; gap: 14px;">
+                                                            <div style="width: 44px; height: 44px; border-radius: 50%; background: #dcfce7; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: #16a34a; flex-shrink: 0; font-weight: 800;">
+                                                                ✓
+                                                            </div>
+                                                            <div>
+                                                                <div style="font-size: 1.15rem; font-weight: 800; color: #15803d;">
+                                                                    File Uploaded Successfully!
+                                                                </div>
+                                                                <div style="font-size: 0.9rem; font-weight: 600; color: #166534; margin-top: 4px;">
+                                                                    ${escapeHtmlLead(d.message)}
+                                                                </div>
+                                                                <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #bbf7d0; font-size: 0.82rem;">
+                                                                    <span style="background: #ffffff; border: 1px solid #bbf7d0; border-radius: 6px; padding: 4px 10px; font-weight: 700; color: #0f172a;">
+                                                                        📊 Total Records: <span style="color: #2563eb;">${d.summary.total_rows}</span>
+                                                                    </span>
+                                                                    <span style="background: #ffffff; border: 1px solid #86efac; border-radius: 6px; padding: 4px 10px; font-weight: 700; color: #15803d;">
+                                                                        🟢 New Leads Added: <span style="color: #16a34a;">${d.summary.inserted_count}</span>
+                                                                    </span>
+                                                                    ${d.summary.total_duplicates > 0 ? `
+                                                                        <span style="background: #ffffff; border: 1px solid #fde047; border-radius: 6px; padding: 4px 10px; font-weight: 700; color: #854d0e;">
+                                                                            ⚠️ Duplicates Skipped: <span style="color: #d97706;">${d.summary.total_duplicates}</span>
+                                                                        </span>
+                                                                    ` : ''}
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <a href="{{ route($rp . '.allocation', ['tab' => 'allocation']) }}" style="padding: 0.65rem 1.25rem; background: #16a34a; color: #ffffff; border-radius: 8px; font-size: 0.84rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(22,163,74,0.3);">
+                                                            <span>Go to Leads Allocation &rarr;</span>
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                            `;
+                                            notifyArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                        }
+
+                                        // Append to Recently Uploaded Files table
+                                        if (d.file_record) {
+                                            const tableBody = document.querySelector('#recentUploadedFilesTable tbody');
+                                            if (tableBody) {
+                                                const emptyRow = tableBody.querySelector('.no-files-row');
+                                                if (emptyRow) emptyRow.remove();
+
+                                                const tr = document.createElement('tr');
+                                                tr.innerHTML = `
+                                                    <td>
+                                                        <div style="display: flex; align-items: center; gap: 8px;">
+                                                            <strong style="font-family: 'JetBrains Mono', monospace; font-size: 0.86rem; color: #0f172a;">
+                                                                ${escapeHtmlLead(d.file_record.filename)}
+                                                            </strong>
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <span style="font-size: 0.8rem; color: #64748b; font-weight: 600;">
+                                                            ${escapeHtmlLead(d.file_record.filesize)}
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        <strong style="font-size: 0.84rem; color: #0f172a;">
+                                                            ${d.file_record.total_records} Leads
+                                                        </strong>
+                                                    </td>
+                                                    <td>
+                                                        <span class="tracking-pill pill-done" style="font-weight: 700;">
+                                                            ✓ ${d.file_record.inserted_count} New
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        ${d.file_record.duplicates_count > 0 ? `
+                                                            <span class="tracking-pill pill-pending" style="font-weight: 700;">
+                                                                ⚠️ ${d.file_record.duplicates_count} Skipped
+                                                            </span>
+                                                        ` : `
+                                                            <span class="tracking-pill pill-awaiting">0 Skipped</span>
+                                                        `}
+                                                    </td>
+                                                    <td>
+                                                        <span class="tracking-pill pill-done" style="font-weight: 700;">
+                                                            ✓ Completed
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        <span style="font-size: 0.82rem; font-weight: 600; color: #0f172a;">
+                                                            ${escapeHtmlLead(d.file_record.uploaded_by)}
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        <span style="font-size: 0.78rem; color: #64748b;">
+                                                            ${escapeHtmlLead(d.file_record.uploaded_at)}
+                                                        </span>
+                                                    </td>
+                                                `;
+                                                tableBody.insertBefore(tr, tableBody.firstChild);
+                                            }
+                                        }
+
+                                        // Update live metric counters in header
+                                        const leadsBadge = document.getElementById('headerTotalLeadsBadge');
+                                        const bulkBadge = document.getElementById('headerBulkLeadsBadge');
+                                        if (d.summary) {
+                                            const addedLeads = parseInt(d.summary.total_rows || d.summary.inserted_count || 0, 10) || 0;
+                                            if (leadsBadge) {
+                                                const currentLeads = parseInt((leadsBadge.textContent || '0').replace(/,/g, ''), 10) || 0;
+                                                leadsBadge.textContent = (currentLeads + addedLeads).toLocaleString();
+                                            }
+                                            if (bulkBadge) {
+                                                const currentBulk = parseInt((bulkBadge.textContent || '0').replace(/,/g, ''), 10) || 0;
+                                                bulkBadge.textContent = (currentBulk + addedLeads).toLocaleString();
+                                            }
+                                        }
+
+                                        // Reset form
+                                        form.reset();
+                                        handleLeadFileSelected(input);
+                                        if (typeof window.closeLeadUploadModal === 'function') {
+                                            window.closeLeadUploadModal();
+                                        }
+                                    } else {
+                                        const errMsg = (res.data && res.data.message) ? res.data.message : 'An error occurred during file upload.';
+                                        const modalNotify = document.getElementById('modalUploadNotificationArea');
+                                        if (modalNotify) {
+                                            modalNotify.innerHTML = `
+                                                <div class="upload-alert-box" style="background: #fef2f2; border: 2px solid #ef4444; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+                                                    <div style="font-size: 0.95rem; font-weight: 800; color: #991b1b;">Upload Failed</div>
+                                                    <div style="font-size: 0.84rem; color: #b91c1c; font-weight: 600; margin-top: 3px;">${escapeHtmlLead(errMsg)}</div>
+                                                </div>
+                                            `;
+                                        }
+                                        if (notifyArea) {
+                                            notifyArea.innerHTML = `
+                                                <div class="upload-alert-box" style="background: #fef2f2; border: 2px solid #ef4444; border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; animation: fadeIn 0.3s ease;">
+                                                    <div style="display: flex; align-items: center; gap: 14px;">
+                                                        <div style="width: 44px; height: 44px; border-radius: 50%; background: #fee2e2; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: #dc2626; flex-shrink: 0; font-weight: 800;">
+                                                            ✕
+                                                        </div>
+                                                        <div>
+                                                            <div style="font-size: 1.05rem; font-weight: 800; color: #991b1b;">
+                                                                Upload Failed / Error
+                                                            </div>
+                                                            <div style="font-size: 0.86rem; color: #b91c1c; font-weight: 600; margin-top: 4px;">
+                                                                ${escapeHtmlLead(errMsg)}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            `;
+                                            notifyArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                        }
+                                        if (btn) {
+                                            btn.innerHTML = `
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path>
+                                                    <path d="M12 12v9"></path>
+                                                    <path d="m16 16-4-4-4 4"></path>
+                                                </svg>
+                                                <span>Try Again (${escapeHtmlLead(file.name)})</span>
+                                            `;
+                                        }
+                                    }
+                                })
+                                .catch(err => {
+                                    if (progressDiv) progressDiv.style.display = 'none';
+                                    if (btn) {
+                                        btn.style.pointerEvents = 'auto';
+                                        btn.style.opacity = '1';
+                                        btn.disabled = false;
+                                        btn.innerHTML = `
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path>
+                                                <path d="M12 12v9"></path>
+                                                <path d="m16 16-4-4-4 4"></path>
+                                            </svg>
+                                            <span>Upload &amp; Ingest Leads</span>
+                                        `;
+                                    }
+                                    if (notifyArea) {
+                                        notifyArea.innerHTML = `
+                                            <div class="upload-alert-box" style="background: #fef2f2; border: 2px solid #ef4444; border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem;">
+                                                <div style="display: flex; align-items: center; gap: 14px;">
+                                                    <div style="width: 44px; height: 44px; border-radius: 50%; background: #fee2e2; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: #dc2626; flex-shrink: 0; font-weight: 800;">
+                                                        ✕
+                                                    </div>
+                                                    <div>
+                                                        <div style="font-size: 1.05rem; font-weight: 800; color: #991b1b;">
+                                                            Network / Server Error
+                                                        </div>
+                                                        <div style="font-size: 0.86rem; color: #b91c1c; font-weight: 600; margin-top: 4px;">
+                                                            Could not complete file upload. Please check your connection or file size.
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        `;
+                                    }
+                                });
+                            });
+                        }
+
+                        // Drag and drop support
+                        const dz = document.getElementById('uploadDropzone');
+                        if (dz) {
+                            ['dragenter', 'dragover'].forEach(eventName => {
+                                dz.addEventListener(eventName, (e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    dz.style.borderColor = '#2563eb';
+                                    dz.style.background = '#eff6ff';
+                                }, false);
+                            });
+                            ['dragleave', 'drop'].forEach(eventName => {
+                                dz.addEventListener(eventName, (e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    dz.style.borderColor = '#93c5fd';
+                                    dz.style.background = '#f8fafc';
+                                }, false);
+                            });
+                            dz.addEventListener('drop', (e) => {
+                                const dt = e.dataTransfer;
+                                const files = dt.files;
+                                if (files.length > 0) {
+                                    const input = document.getElementById('leadsFileInput');
+                                    input.files = files;
+                                    handleLeadFileSelected(input);
+                                }
+                            }, false);
+                        }
+                    });
+                </script>
+            @else
+                <!-- PORTAL TABLE CARD -->
+                <div class="portal-card-shell">
+                <!-- Top Toolbar -->
+                <div class="portal-card-topbar" style="padding: 0.55rem 0.95rem; gap: 0.5rem;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.65rem; width: 100%;">
+                        <div class="filter-nav-pills" id="statusFilterPills">
+                            @if($activeTab === 'input')
+                                <button type="button" onclick="applyStatusFilter('all', this)" class="filter-nav-pill {{ ($statusFilter ?? 'all') === 'all' ? 'is-active' : '' }}" style="background: none; cursor: pointer;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;">
+                                        <rect x="3" y="3" width="7" height="7"></rect>
+                                        <rect x="14" y="3" width="7" height="7"></rect>
+                                        <rect x="14" y="14" width="7" height="7"></rect>
+                                        <rect x="3" y="14" width="7" height="7"></rect>
+                                    </svg>All Leads
+                                </button>
+                                <button type="button" onclick="applyStatusFilter('telecaller', this)" class="filter-nav-pill {{ ($statusFilter ?? '') === 'telecaller' ? 'is-active' : '' }}" style="background: none; cursor: pointer;">Telecaller Stage</button>
+                                <button type="button" onclick="applyStatusFilter('register', this)" class="filter-nav-pill {{ ($statusFilter ?? '') === 'register' ? 'is-active' : '' }}" style="background: none; cursor: pointer;">Register Form</button>
+                                <button type="button" onclick="applyStatusFilter('payment', this)" class="filter-nav-pill {{ in_array(($statusFilter ?? ''), ['payment', 'stage1']) ? 'is-active' : '' }}" style="background: none; cursor: pointer;">Payment Stage</button>
+                                <button type="button" onclick="applyStatusFilter('personal', this)" class="filter-nav-pill {{ in_array(($statusFilter ?? ''), ['personal', 'stage2']) ? 'is-active' : '' }}" style="background: none; cursor: pointer;">Personal Details</button>
+                                <button type="button" onclick="applyStatusFilter('academic', this)" class="filter-nav-pill {{ in_array(($statusFilter ?? ''), ['academic', 'stage3']) ? 'is-active' : '' }}" style="background: none; cursor: pointer;">Academic Details</button>
+                            @elseif($activeTab === 'allotted')
+                                <div style="font-size: 0.84rem; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 6px;">
+                                    My Allotted Leads
+                                </div>
+                            @else
+                                <div style="font-size: 0.84rem; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 6px;">
+                                    Leads Table Directory
+                                </div>
+                            @endif
+                        </div>
+
+                        <div class="leads-dir-toolbar" style="display: flex; gap: 0.45rem; align-items: center; flex-wrap: wrap;">
+                            @if($activeTab !== 'allotted')
+                                <select id="allocStatusFilterSelect" onchange="applyExtraFilter('alloc_status', this.value)" style="padding: 0.38rem 0.65rem; border: 1.5px solid var(--card-border); border-radius: 0.45rem; font-size: 0.78rem; font-weight: 600; color: #334155; background: #ffffff; outline: none;">
+                                    <option value="all" {{ ($allocStatusFilter ?? 'all') === 'all' ? 'selected' : '' }}>Status: All Leads</option>
+                                    <option value="unallocated" {{ ($allocStatusFilter ?? '') === 'unallocated' ? 'selected' : '' }}>Unallocated (empcode = 0)</option>
+                                    <option value="allocated" {{ ($allocStatusFilter ?? '') === 'allocated' ? 'selected' : '' }}>Allocated (empcode != 0)</option>
+                                    <option value="completed" {{ ($allocStatusFilter ?? '') === 'completed' ? 'selected' : '' }}>Completed (In Exam Schedule)</option>
+                                </select>
+
+                                <select id="callerFilterSelect" onchange="applyExtraFilter('caller', this.value)" style="padding: 0.38rem 0.65rem; border: 1.5px solid var(--card-border); border-radius: 0.45rem; font-size: 0.78rem; font-weight: 600; color: #334155; background: #ffffff; outline: none;">
+                                    <option value="all">Telecaller: All</option>
+                                    @foreach($telecallers as $tc)
+                                        <option value="{{ $tc->emp_code }}" {{ ($callerFilter ?? '') === $tc->emp_code ? 'selected' : '' }}>{{ $tc->full_name }} ({{ $tc->emp_code }})</option>
+                                    @endforeach
+                                </select>
+                            @endif
+
+                            @if($activeTab === 'input')
+                                <select id="programFilterSelect" onchange="applyExtraFilter('program', this.value)" style="padding: 0.38rem 0.65rem; border: 1.5px solid var(--card-border); border-radius: 0.45rem; font-size: 0.78rem; font-weight: 600; color: #334155; background: #ffffff; outline: none;">
+                                    <option value="all">Program: All</option>
+                                    @foreach($availablePrograms as $prog)
+                                        <option value="{{ $prog->program_id }}" {{ (string)($programFilter ?? '') === (string)$prog->program_id ? 'selected' : '' }}>{{ $prog->program_short_name }}</option>
+                                    @endforeach
+                                </select>
+                            @endif
+
+                            <!-- Search Input -->
+                            <div class="leads-search-wrapper" style="position: relative; display: flex; align-items: center;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; left: 10px;">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                </svg>
+                                <input type="text" id="liveSearchInput" value="{{ $searchQuery ?? '' }}" oninput="handleLiveSearch(this.value)" placeholder="{{ $activeTab === 'allocation' ? 'Search phone, empcode...' : 'Search name, phone, app #, CRM ID...' }}" style="padding: 0.4rem 2rem 0.4rem 2rem; border: 1.5px solid var(--card-border); border-radius: 0.45rem; font-size: 0.78rem; width: 190px; outline: none; transition: border-color 0.15s ease;">
+                                <div class="live-search-spinner" id="searchSpinner"></div>
+                            </div>
+
+                            <!-- Filter Reset Button (Right of Search) -->
+                            <button type="button"
+                                    id="btnResetFilters"
+                                    onclick="resetAllFilters()"
+                                    title="Reset all search & filters to default"
+                                    style="padding: 0.4rem 0.65rem; border: 1.5px solid var(--card-border); border-radius: 0.45rem; font-size: 0.78rem; font-weight: 600; color: #475569; background: #ffffff; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; outline: none; transition: all 0.15s ease;"
+                                    onmouseover="this.style.background='#f1f5f9'; this.style.color='#0f172a';"
+                                    onmouseout="this.style.background='#ffffff'; this.style.color='#475569';">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                                    <path d="M3 3v5h5"/>
+                                </svg>
+                                <span>Reset</span>
+                            </button>
+
+                            <!-- Table Size (Limit Enforced: Max Leads Table Size) (Right of Search) -->
+                            <div class="leads-size-wrapper" style="display: inline-flex; align-items: center; gap: 4px; background: #ffffff; border: 1.5px solid var(--card-border); border-radius: 0.45rem; padding: 0.1rem 0.45rem; height: 32px;" title="Rows per page (Limit up to leads table size: {{ $maxPageLimit ?? 100 }})">
+                                <label for="tablePageSizeInput" style="font-size: 0.74rem; font-weight: 700; color: #64748b; margin: 0; white-space: nowrap;">Size:</label>
+                                <input type="number"
+                                       id="tablePageSizeInput"
+                                       min="1"
+                                       max="{{ $maxPageLimit ?? 100 }}"
+                                       value="{{ $perPage ?? request('per_page', 25) }}"
+                                       oninput="enforcePageSizeLimit(this)"
+                                       onchange="handlePageSizeChange(this.value)"
+                                       onkeydown="if(event.key === 'Enter'){ event.preventDefault(); handlePageSizeChange(this.value); }"
+                                       placeholder="25"
+                                       title="Enter number of rows per page (Max limit: {{ $maxPageLimit ?? 100 }})"
+                                       style="width: 65px; border: none; font-size: 0.78rem; font-weight: 700; color: #0f172a; text-align: center; outline: none; background: transparent; padding: 0;">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Clean Table Shell Container (Updated dynamically via Live Search) -->
+                <div id="leadsTableContainer">
+                    @include('leads::partials.leads_table', [
+                        'leads' => $leads,
+                        'activeTab' => $activeTab,
+                        'stageEligibilityMap' => $stageEligibilityMap ?? [],
+                        'latestStageTasksByPhone' => $latestStageTasksByPhone ?? collect(),
+                        'latestStageTasksByAppli' => $latestStageTasksByAppli ?? collect(),
+                    ])
+                </div>
+            </div>
             @endif
         </main>
     </div>
 </div>
 
-<!-- ==========================================================================
-     ALLOTMENT MODAL BOX (Opens right on this page when clicking Assign)
-     ========================================================================== -->
-<div id="assignModalBackdrop" class="modal-backdrop-custom" style="display: none;" onclick="closeAssignBox(event)">
-    <div class="assign-modal-card" onclick="event.stopPropagation()">
-        <!-- Modal Header -->
-        <div class="modal-card-header">
-            <div class="modal-title-group">
-                <div class="modal-icon-badge">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+<!-- ================= POPUP ACTION MODAL ================= -->
+<div class="wizard-overlay" id="wizardModal" onclick="closeWizardModalOnBackdrop(event)">
+    <div class="wizard-modal-box" style="max-width: 580px;">
+        <!-- Header -->
+        <div class="wizard-modal-header">
+            <div>
+                <div class="candidate-header-info">
+                    <span class="candidate-header-name" id="modalCandidateName">Candidate Assessment</span>
+                    <span class="candidate-header-badge" id="modalCandidateAppNo">APP#</span>
+                </div>
+                <div class="candidate-header-sub" id="modalCandidateSub">Program: B.Tech | +91 9912996788</div>
+            </div>
+            <button type="button" class="btn-close-modal" onclick="closeWizardModal()" title="Close Dialog">✕</button>
+        </div>
+
+        <!-- Modal Body Content -->
+        <div class="modal-body-content" style="padding: 1.25rem 1.5rem;">
+            <!-- Stage Call Task Details (Logged to crm.telecaller_leads_tasks) -->
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem;">
+                <div>
+                    <label for="modalStageNameSelect" style="display: block; font-size: 0.78rem; font-weight: 700; color: #475569; margin-bottom: 0.35rem;">
+                        Stage Name <span style="color: #ef4444;">*</span>
+                    </label>
+                    <select id="modalStageNameSelect" class="incharge-select incharge-input-no-icon" style="height: 38px; font-size: 0.8rem;">
+                        <option value="Telecaller Stage">Telecaller Stage</option>
+                        <option value="Register Form completed">Register Form completed</option>
+                        <option value="Personal Details completed">Personal Details completed</option>
+                        <option value="Academic Info completed">Academic Info completed</option>
+                        <option value="Document Upload completed">Document Upload completed</option>
+                        <option value="Fee Payment completed">Fee Payment completed</option>
+                        <option value="Exam Slot Booking completed" id="optSlotBooking">Exam Slot Booking completed</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="modalStageCallPerson" style="display: block; font-size: 0.78rem; font-weight: 700; color: #475569; margin-bottom: 0.35rem;">
+                        Stage Call Person
+                    </label>
+                    <select id="modalStageCallPerson" class="incharge-select incharge-input-no-icon" style="height: 38px; font-size: 0.8rem;">
+                        <option value="Student / Candidate">Student / Candidate</option>
+                        <option value="Father">Father</option>
+                        <option value="Mother">Mother</option>
+                        <option value="Guardian">Guardian</option>
+                        <option value="Brother / Sister">Brother / Sister</option>
+                        <option value="Other Family Member">Other Family Member</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="modalStageCallTime" style="display: block; font-size: 0.78rem; font-weight: 700; color: #475569; margin-bottom: 0.35rem;">
+                        Stage Call Date &amp; Time
+                    </label>
+                    <input type="datetime-local" id="modalStageCallTime" class="incharge-input incharge-input-no-icon" style="height: 38px; font-size: 0.8rem;">
+                </div>
+
+                <div>
+                    <label for="modalCallDuration" style="display: block; font-size: 0.78rem; font-weight: 700; color: #475569; margin-bottom: 0.35rem;">
+                        Call Duration
+                    </label>
+                    <div class="duration-input-wrap" id="durationInputWrap">
+                        <input type="text" id="modalCallDuration" class="incharge-input incharge-input-no-icon" style="height: 38px; font-size: 0.8rem; padding-right: 2.1rem; cursor: pointer;" placeholder="e.g. 5 mins" value="5 mins" onfocus="openDurationRoller()" onclick="openDurationRoller()">
+                        <button type="button" class="duration-roller-trigger" onclick="toggleDurationRoller(event)" title="Select call duration">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Remarks -->
+            <div class="remarks-field-box" style="margin-top: 1rem;">
+                <label for="modalStageRemarks" style="font-size: 0.78rem; font-weight: 700; color: #475569; display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem;">
+                    <span>Telecaller Calling Remarks</span>
+                    <span style="font-size: 0.68rem; color: #64748b; font-weight: 500; background: #e2e8f0; padding: 0.1rem 0.45rem; border-radius: 4px;">Saved in DB</span>
+                </label>
+                <textarea id="modalStageRemarks" class="remarks-textarea" rows="3" placeholder="Enter counseling notes, discussion summary, or callback details..."></textarea>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="wizard-modal-footer">
+            <div></div>
+            <div style="display: flex; gap: 0.6rem; align-items: center;">
+                <button type="button" class="tele-btn-action" style="background: #f8fafc; border: 1px solid var(--card-border); color: #475569; padding: 0.5rem 1rem;" onclick="closeWizardModal()">
+                    Cancel
+                </button>
+                <button type="button" class="tele-btn-action tele-btn-wizard" onclick="saveActiveStageUpdate()" style="padding: 0.5rem 1.4rem;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                        <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                        <polyline points="7 3 7 8 15 8"></polyline>
+                    </svg>
+                    <span>Save Stage Status</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Student Previous Task History (shown when records exist in crm.telecaller_leads_tasks) -->
+        <div id="modalStudentHistorySection" style="display: none; border-top: 1px solid var(--card-border); background: #f8fafc; padding: 0.9rem 1.75rem 1.15rem; max-height: 210px; overflow-y: auto;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.55rem;">
+                <span style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #334155;">
+                    Previous Telecaller History
+                </span>
+                <span id="modalHistoryCount" style="font-size: 0.7rem; font-weight: 700; color: #475569; background: #e2e8f0; padding: 1px 7px; border-radius: 999px;">0</span>
+            </div>
+            <div id="modalStudentHistoryList" style="display: flex; flex-direction: column; gap: 0.45rem;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ================= STUDENT STAGE PARTICULARS DETAIL MODAL (ALLOTTED LEADS & TRACKING) ================= -->
+<div id="studentStageDetailModal" class="stage-detail-modal-backdrop" style="display: none;" onclick="if(event.target.id==='studentStageDetailModal') closeStudentStageModal()">
+    <div class="stage-detail-modal-card">
+        <!-- Modal Header Bar -->
+        <div class="stage-detail-modal-header" style="padding: 1.15rem 1.5rem; background: #ffffff; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <span id="modalStageIcon" style="font-size: 1.25rem;">📝</span>
+                <div>
+                    <h3 id="modalStageTitle" style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0f172a;">Registration Form Details</h3>
+                    <div id="modalStageSubtitle" style="font-size: 0.76rem; color: #64748b; font-weight: 500; margin-top: 2px;">Candidate Assessment</div>
+                </div>
+            </div>
+            <button type="button" class="reg-modal-close-icon-btn" onclick="closeStudentStageModal()" title="Close (Esc)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Modal Body: Stage Content (dynamically populated) -->
+        <div id="modalStageBody" class="stage-detail-modal-body">
+            <!-- Dynamically populated based on clicked stage -->
+        </div>
+
+        <!-- Modal Footer Bar -->
+        <div class="stage-detail-modal-footer">
+            <div style="font-size: 0.78rem; color: #64748b; display: flex; align-items: center; gap: 6px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <span id="modalStageFooterNote">Candidate counseling particulars and telecaller logs.</span>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button type="button" class="btn-stage-modal-close" onclick="closeStudentStageModal()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                    <span>Close</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .widget-call-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 9px;
+        border: 1px solid #15803d;
+        background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+        color: #ffffff;
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(22, 163, 74, 0.28);
+        transition: all 0.16s ease;
+    }
+    .widget-call-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(22, 163, 74, 0.36);
+        background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+    }
+    .widget-call-btn:disabled {
+        opacity: 0.72;
+        cursor: not-allowed;
+        transform: none;
+    }
+    .fcw-card {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        width: 390px;
+        max-width: calc(100vw - 32px);
+        background: #0f172a;
+        color: #f8fafc;
+        border-radius: 16px;
+        box-shadow: 0 22px 55px rgba(15, 23, 42, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        z-index: 2147483000;
+        overflow: hidden;
+        font-family: inherit;
+    }
+    .fcw-head {
+        padding: 0.9rem 1.15rem;
+        background: rgba(255, 255, 255, 0.08);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .fcw-body { padding: 1.05rem 1.15rem; }
+    .fcw-btn {
+        height: 38px;
+        padding: 0 15px;
+        border-radius: 8px;
+        font-size: 0.84rem;
+        font-weight: 700;
+        border: none;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: opacity 0.15s ease;
+    }
+    .fcw-btn:hover { opacity: 0.9; }
+    .fcw-btn-end { background: #dc2626; color: #fff; }
+    .fcw-btn-test { background: #2563eb; color: #fff; }
+    .fcw-btn-ghost { background: rgba(255,255,255,0.12); color: #e2e8f0; }
+
+    .stage-detail-modal-backdrop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(15, 23, 42, 0.65);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        z-index: 99999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.25rem;
+        animation: stageFadeIn 0.2s ease-out;
+    }
+    @keyframes stageFadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+    .stage-detail-modal-card {
+        background: #ffffff;
+        border-radius: 18px;
+        max-width: 880px;
+        width: 100%;
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
+        border: 1px solid #e2e8f0;
+        overflow: hidden;
+        animation: stageSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes stageSlideUp {
+        from { transform: translateY(20px) scale(0.98); opacity: 0; }
+        to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .reg-modal-close-icon-btn {
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        color: #64748b;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.15s ease;
+    }
+    .reg-modal-close-icon-btn:hover {
+        background: #fee2e2;
+        border-color: #fca5a5;
+        color: #ef4444;
+        transform: scale(1.05);
+    }
+    .stage-detail-modal-body {
+        padding: 1.5rem 1.75rem;
+        overflow-y: auto;
+        flex: 1;
+        min-height: 300px;
+        max-height: calc(90vh - 170px);
+    }
+    .stage-detail-modal-footer {
+        padding: 0.95rem 1.5rem;
+        background: #f8fafc;
+        border-top: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .btn-stage-modal-close {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 8px !important;
+        height: 38px !important;
+        min-width: 100px !important;
+        padding: 0 1.25rem !important;
+        border: 1px solid #0f172a !important;
+        background: #0f172a !important;
+        color: #ffffff !important;
+        border-radius: 8px !important;
+        font-size: 0.84rem !important;
+        font-weight: 700 !important;
+        cursor: pointer !important;
+        transition: all 0.18s ease-in-out !important;
+    }
+    .btn-stage-modal-close:hover {
+        background: #1e293b !important;
+        color: #ffffff !important;
+    }
+    .stage-info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 1rem;
+    }
+    .stage-info-card {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 0.75rem 0.95rem;
+    }
+    .stage-info-card .card-lbl {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        color: #64748b;
+        margin-bottom: 4px;
+        display: block;
+    }
+    .stage-info-card .card-val {
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: #0f172a;
+        display: block;
+        word-break: break-word;
+    }
+    .stage-info-card .card-val.font-mono {
+        font-family: 'JetBrains Mono', monospace;
+    }
+    .badge-paid {
+        background: #dcfce7;
+        color: #15803d;
+        border: 1px solid #86efac;
+        padding: 3px 9px;
+        border-radius: 6px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        display: inline-block;
+    }
+    .badge-fee-due {
+        background: #fee2e2;
+        color: #b91c1c;
+        border: 1px solid #fca5a5;
+        padding: 3px 9px;
+        border-radius: 6px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        display: inline-block;
+    }
+    .academic-card-block {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        overflow: hidden;
+        margin-bottom: 1rem;
+    }
+    .academic-card-header {
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 0.65rem 1rem;
+        font-weight: 700;
+        font-size: 0.85rem;
+        color: #334155;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+</style>
+
+<!-- ================= ADD LEAD INPUT MODAL ================= -->
+<div class="wizard-overlay" id="addLeadModal" onclick="if(event.target.id==='addLeadModal') closeAddLeadModal()">
+    <div class="wizard-modal-box" style="max-width: 520px;">
+        <div class="wizard-modal-header">
+            <div>
+                <div class="candidate-header-name">Add New Candidate Lead</div>
+                <div class="candidate-header-sub">Creates candidate in crm.student_registration with auto CRM ID</div>
+            </div>
+            <button type="button" class="btn-close-modal" onclick="closeAddLeadModal()" title="Close">✕</button>
+        </div>
+        <form onsubmit="event.preventDefault(); submitAddLeadModal();" style="padding: 1.5rem 1.75rem;">
+            <div style="display: grid; gap: 0.9rem;">
+                <div>
+                    <label class="incharge-label">Candidate Name <span class="required-dot">*</span></label>
+                    <input type="text" id="newLeadName" class="incharge-input incharge-input-no-icon" required placeholder="Full Name">
+                </div>
+                <div>
+                    <label class="incharge-label">Mobile Number (10 digits) <span class="required-dot">*</span></label>
+                    <input type="text" id="newLeadPhone" class="incharge-input incharge-input-no-icon" required pattern="[0-9]{10}" maxlength="10" placeholder="e.g. 9876543210">
+                </div>
+                <div>
+                    <label class="incharge-label">Email Address</label>
+                    <input type="email" id="newLeadEmail" class="incharge-input incharge-input-no-icon" placeholder="student@example.com">
+                </div>
+                <div>
+                    <label class="incharge-label">Program <span class="required-dot">*</span></label>
+                    <select id="newLeadProgram" class="incharge-select incharge-input-no-icon" required>
+                        @foreach($availablePrograms as $prog)
+                            <option value="{{ $prog->program_id }}">{{ $prog->program_short_name }} — {{ $prog->program_long_name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="incharge-label">Assign Telecaller (Optional)</label>
+                    <select id="newLeadCaller" class="incharge-select incharge-input-no-icon">
+                        <option value="">-- Leave Unallocated (Goes to Leads Allocation) --</option>
+                        @foreach($telecallers as $tc)
+                            <option value="{{ $tc->emp_code }}">{{ $tc->full_name }} ({{ $tc->emp_code }})</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div id="addLeadNotice" style="display: none; font-size: 0.8rem; font-weight: 600;"></div>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 0.65rem; margin-top: 1.25rem;">
+                <button type="button" onclick="closeAddLeadModal()" class="tele-btn-action" style="background: #f8fafc; border: 1px solid var(--card-border); color: #475569; padding: 0.5rem 1rem;">Cancel</button>
+                <button type="submit" id="btnSubmitNewLead" class="incharge-btn-submit" style="height: 36px; padding: 0 1.25rem;">Save Lead</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ================= AUTO ALLOCATE MODAL WIDGET ================= -->
+<div class="wizard-overlay" id="autoAllocateModal" onclick="if(event.target.id==='autoAllocateModal') closeAutoAllocateModal()">
+    <div class="wizard-modal-box" style="max-width: 580px; max-height: 90vh; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);">
+        <div class="wizard-modal-header" style="flex-shrink: 0; background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); padding: 1.15rem 1.5rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1);">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; color: #fff;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="candidate-header-name" style="color: #ffffff; font-size: 1.05rem; font-weight: 700;">Auto Allocate Leads</div>
+                    <div class="candidate-header-sub" style="color: #c7d2fe; font-size: 0.76rem;">Sequential Round-Robin Distribution across Active Telecallers</div>
+                </div>
+            </div>
+            <button type="button" class="btn-close-modal" onclick="closeAutoAllocateModal()" title="Close" style="color: #ffffff; opacity: 0.8; font-size: 1.25rem;">✕</button>
+        </div>
+
+        <form id="autoAllocateForm" onsubmit="event.preventDefault(); executeAutoAllocate();" style="padding: 1.4rem 1.6rem; background: #ffffff; overflow-y: auto; flex: 1 1 auto;">
+            <!-- Summary stats row (2 database-driven cards) -->
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.65rem; margin-bottom: 1.15rem;">
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 0.65rem 0.5rem; text-align: center;">
+                    <div style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 2px;">Telecallers</div>
+                    <div style="font-size: 1.25rem; font-weight: 800; color: #1e293b; line-height: 1.2;" id="autoModalTelecallerCount">{{ $telecallers->count() }}</div>
+                    <div style="font-size: 0.66rem; color: #10b981; font-weight: 600;">Active</div>
+                </div>
+                <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 9px; padding: 0.65rem 0.5rem; text-align: center;">
+                    <div style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: #2563eb; margin-bottom: 2px;">In Queue</div>
+                    <div style="font-size: 1.25rem; font-weight: 800; color: #1d4ed8; line-height: 1.2;" id="autoModalAvailableCount">{{ $unallocatedCount ?? 0 }}</div>
+                    <div style="font-size: 0.66rem; color: #2563eb; font-weight: 600;">Unallocated</div>
+                </div>
+            </div>
+
+            <!-- Next in queue banner -->
+            @php
+                $nextName = $nextTelecallerInfo['next_telecaller']?->full_name ?? ($nextTelecallerInfo['next_telecaller']?->emp_code ?? 'None');
+                $nextCode = $nextTelecallerInfo['next_telecaller']?->emp_code ?? '';
+                $maxAllocatable = $unallocatedCount ?? 0;
+            @endphp
+            <div style="background: #fdf4ff; border: 1px solid #f0abfc; border-radius: 8px; padding: 0.65rem 0.95rem; margin-bottom: 1.15rem; display: flex; align-items: center; justify-content: space-between;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #c026d3;"></span>
+                    <span style="font-size: 0.78rem; font-weight: 600; color: #86198f;">Next in Sequence:</span>
+                </div>
+                <div style="font-size: 0.8rem; font-weight: 700; color: #701a75;" id="autoModalNextTelecaller">
+                    {{ $nextName }} @if($nextCode) <span style="font-weight: 500; font-size: 0.72rem; opacity: 0.85;">({{ $nextCode }})</span> @endif
+                </div>
+            </div>
+
+            <!-- Input to specify count to allocate -->
+            <div style="margin-bottom: 1.15rem;">
+                <label for="autoAllocateCountInput" style="display: block; font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 0.4rem;">
+                    Number of Students to Allocate <span class="required-dot" style="color: #ef4444;">*</span>
+                </label>
+                <div style="position: relative;">
+                    <input
+                        type="number"
+                        id="autoAllocateCountInput"
+                        name="count"
+                        min="1"
+                        max="{{ $maxAllocatable }}"
+                        placeholder="Enter number (Max {{ number_format($maxAllocatable) }})"
+                        class="incharge-input incharge-input-no-icon"
+                        style="height: 42px; font-size: 0.92rem; font-weight: 600; padding: 0.5rem 0.85rem; border: 2px solid #cbd5e1; border-radius: 8px; width: 100%; box-sizing: border-box;"
+                        required
+                        oninput="validateAutoAllocateInput(this)"
+                    >
+                    <button type="button" onclick="setAutoAllocatePreset('max');" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 0.72rem; font-weight: 700; background: #e0e7ff; color: #4338ca; border: none; border-radius: 5px; padding: 4px 8px; cursor: pointer;">
+                        MAX ({{ number_format($maxAllocatable) }})
+                    </button>
+                </div>
+                <div id="autoAllocateValidationMsg" style="font-size: 0.75rem; color: #64748b; margin-top: 5px;">
+                    Enter a count between 1 and {{ number_format($maxAllocatable) }}. Leads are distributed sequentially in round-robin fashion across active telecallers.
+                </div>
+            </div>
+
+            <!-- Telecaller Assigned Breakdown Drawer -->
+            <details style="margin-bottom: 1.15rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.76rem;">
+                <summary style="font-weight: 700; color: #334155; cursor: pointer; user-select: none;">
+                    View Telecaller Statuses ({{ $telecallers->count() }} Employees)
+                </summary>
+                <div style="max-height: 160px; overflow-y: auto; margin-top: 0.5rem; display: flex; flex-direction: column; gap: 4px;">
+                    @foreach($telecallers as $tc)
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 6px; background: #ffffff; border: 1px solid #f1f5f9; border-radius: 6px;">
+                            <span style="font-weight: 600; color: #1e293b;">{{ $tc->full_name }} ({{ $tc->emp_code }})</span>
+                            <span style="font-size: 0.72rem; font-weight: 700; color: #059669;">
+                                {{ number_format($tc->assigned_count ?? 0) }} Assigned
+                            </span>
+                        </div>
+                    @endforeach
+                </div>
+            </details>
+
+            <!-- Action buttons -->
+            <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; border-top: 1px solid #f1f5f9; padding-top: 1rem;">
+                <button type="button" onclick="closeAutoAllocateModal()" class="tele-btn-action" style="background: #f8fafc; border: 1px solid #cbd5e1; color: #475569; padding: 0.55rem 1.15rem; font-size: 0.82rem; font-weight: 600; border-radius: 7px; cursor: pointer;">
+                    Cancel
+                </button>
+                <button type="submit" id="btnConfirmAutoAllocate" class="incharge-btn-submit" style="height: 40px; padding: 0 1.4rem; font-size: 0.84rem; font-weight: 600; background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%); border: none; border-radius: 7px; color: #ffffff; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);">
+                    <svg id="autoAllocateSpinner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display: none; animation: spin 1s linear infinite;">
+                        <circle cx="12" cy="12" r="10" stroke-opacity="0.25"></circle>
+                        <path d="M12 2a10 10 0 0 1 10 10"></path>
+                    </svg>
+                    <span id="autoAllocateBtnText">Allocate Leads Now</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ================= DOWNLOAD LEADS MODAL ================= -->
+<div class="wizard-overlay" id="leadDownloadModal" onclick="if(event.target.id==='leadDownloadModal') closeLeadDownloadModal()">
+    <div class="wizard-modal-box" style="max-width: 490px; border-radius: 14px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);">
+        <div class="wizard-modal-header" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 1.1rem 1.4rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1);">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 36px; height: 36px; border-radius: 9px; background: rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center; color: #fff;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                </div>
+                <div>
+                    <div style="color: #ffffff; font-size: 1rem; font-weight: 700;">Download Leads Report</div>
+                    <div style="color: #94a3b8; font-size: 0.74rem;">Export leads into Excel or PDF document</div>
+                </div>
+            </div>
+            <button type="button" class="btn-close-modal" onclick="closeLeadDownloadModal()" title="Close" style="color: #ffffff; opacity: 0.8; font-size: 1.25rem;">✕</button>
+        </div>
+
+        <form id="leadDownloadForm" onsubmit="event.preventDefault(); submitLeadDownload();" style="padding: 1.35rem 1.5rem; background: #ffffff;">
+            <!-- Format Choice: Excel (.csv) vs PDF -->
+            <div style="margin-bottom: 1.2rem;">
+                <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 0.45rem;">
+                    1. Select Format <span style="color: #ef4444;">*</span>
+                </label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                    <label id="formatCardExcel" style="border: 2px solid #10b981; background: #f0fdf4; border-radius: 10px; padding: 0.75rem 0.9rem; display: flex; align-items: center; gap: 10px; cursor: pointer; transition: all 0.2s;">
+                        <input type="radio" name="download_format" value="excel" checked onchange="onDownloadFormatChange('excel')" style="accent-color: #059669; width: 16px; height: 16px;">
+                        <div>
+                            <div style="font-size: 0.85rem; font-weight: 700; color: #065f46;">📊 Excel (.csv)</div>
+                            <div style="font-size: 0.7rem; color: #047857;">Spreadsheet Data</div>
+                        </div>
+                    </label>
+                    <label id="formatCardPdf" style="border: 2px solid #e2e8f0; background: #f8fafc; border-radius: 10px; padding: 0.75rem 0.9rem; display: flex; align-items: center; gap: 10px; cursor: pointer; transition: all 0.2s;">
+                        <input type="radio" name="download_format" value="pdf" onchange="onDownloadFormatChange('pdf')" style="accent-color: #dc2626; width: 16px; height: 16px;">
+                        <div>
+                            <div style="font-size: 0.85rem; font-weight: 700; color: #991b1b;">PDF Document</div>
+                            <div style="font-size: 0.7rem; color: #7f1d1d;">Formatted PDF</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 3 Checkboxes: All Leads, Allocated, Not Allocated -->
+            <div style="margin-bottom: 1.25rem;">
+                <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 0.45rem;">
+                    2. Select Category (Checkboxes) <span style="color: #ef4444;">*</span>
+                </label>
+                <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 0.85rem 1rem; display: flex; flex-direction: column; gap: 0.7rem;">
+                    <!-- Checkbox 1: All Leads -->
+                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.82rem; font-weight: 600; color: #1e293b;">
+                        <input type="checkbox" id="dl_chk_all" name="dl_status[]" value="all" checked onchange="toggleDownloadAllCheckboxes(this)" style="width: 17px; height: 17px; accent-color: #0f172a; cursor: pointer;">
+                        <span>All Leads <span style="font-size: 0.72rem; color: #64748b; font-weight: 500;">(Complete lead directory)</span></span>
+                    </label>
+
+                    <div style="height: 1px; background: #e2e8f0; margin: 1px 0;"></div>
+
+                    <!-- Checkbox 2: Allocated -->
+                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.82rem; font-weight: 600; color: #1e293b;">
+                        <input type="checkbox" id="dl_chk_allocated" name="dl_status[]" value="allocated" checked onchange="onDownloadChildCheckboxChange()" style="width: 17px; height: 17px; accent-color: #10b981; cursor: pointer;">
+                        <span>Allocated <span style="font-size: 0.72rem; color: #059669; font-weight: 500;">(Assigned to telecaller)</span></span>
+                    </label>
+
+                    <!-- Checkbox 3: Not Allocated -->
+                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.82rem; font-weight: 600; color: #1e293b;">
+                        <input type="checkbox" id="dl_chk_unallocated" name="dl_status[]" value="unallocated" checked onchange="onDownloadChildCheckboxChange()" style="width: 17px; height: 17px; accent-color: #f59e0b; cursor: pointer;">
+                        <span>Not Allocated <span style="font-size: 0.72rem; color: #d97706; font-weight: 500;">(Unassigned pool)</span></span>
+                    </label>
+                </div>
+                <div id="dlValidationMsg" style="display: none; font-size: 0.74rem; color: #ef4444; font-weight: 600; margin-top: 5px;">
+                    Please select at least one checkbox to download.
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; border-top: 1px solid #f1f5f9; padding-top: 1rem;">
+                <button type="button" onclick="closeLeadDownloadModal()" class="tele-btn-action" style="background: #f8fafc; border: 1px solid #cbd5e1; color: #475569; padding: 0.55rem 1.15rem; font-size: 0.82rem; font-weight: 600; border-radius: 7px; cursor: pointer;">
+                    Cancel
+                </button>
+                <button type="submit" id="btnExecuteDownload" style="height: 38px; padding: 0 1.35rem; font-size: 0.82rem; font-weight: 600; background: #0f172a; border: none; border-radius: 7px; color: #ffffff; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 3px 8px rgba(15, 23, 42, 0.25);">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    <span>Download File</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ================= ALLOCATE CONFIRMATION MODAL ================= -->
+<div class="wizard-overlay" id="allocateConfirmModal" onclick="if(event.target.id==='allocateConfirmModal') closeAllocateConfirmModal()">
+    <div class="wizard-modal-box" style="max-width: 480px; border-radius: 14px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);">
+        <div class="wizard-modal-header" style="background: linear-gradient(135deg, #065f46 0%, #047857 100%); padding: 1.1rem 1.4rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1);">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 36px; height: 36px; border-radius: 9px; background: rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; color: #fff;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
                         <circle cx="9" cy="7" r="4"/>
                         <polyline points="16 11 18 13 22 9"/>
                     </svg>
                 </div>
                 <div>
-                    <h3 class="modal-main-title">Allot Admission Enquiry</h3>
-                    <p class="modal-sub-title">Select employee and allotment mode to assign enquiries</p>
+                    <div style="color: #ffffff; font-size: 1rem; font-weight: 700;">Confirm Leads Allocation</div>
+                    <div style="color: #a7f3d0; font-size: 0.74rem;">Review and confirm allocation details</div>
                 </div>
             </div>
-            <button type="button" class="btn-modal-close" onclick="closeAssignBox()" title="Close dialog">&times;</button>
+            <button type="button" class="btn-close-modal" onclick="closeAllocateConfirmModal()" title="Close" style="color: #ffffff; opacity: 0.8; font-size: 1.25rem;">✕</button>
         </div>
 
-        <!-- Modal Body -->
-        <div class="modal-card-body">
-            <!-- Selected Enquiry Pill (Context) -->
-            <div id="modalTargetEnquiryPill" class="target-enquiry-banner">
-                <span class="banner-badge">Enquiry</span>
-                <div class="enquiry-text-group">
-                    <span id="modalTargetAppliNo" class="enquiry-target-value">20########</span>
-                    <span id="modalTargetName" class="enquiry-candidate-name">(Hemanth Kumar Vucha)</span>
+        <div style="padding: 1.35rem 1.5rem; background: #ffffff;">
+            <div style="background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 10px; padding: 0.95rem 1.1rem; margin-bottom: 1.15rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; font-size: 0.82rem;">
+                    <span style="color: #64748b; font-weight: 600;">Selected Telecaller:</span>
+                    <strong style="color: #065f46; font-size: 0.86rem;" id="allocConfirmTelecallerName">-</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem;">
+                    <span style="color: #64748b; font-weight: 600;">Allocation Target:</span>
+                    <strong style="color: #065f46; font-size: 0.86rem;" id="allocConfirmTargetName">-</strong>
                 </div>
             </div>
-
-            <form id="assignEnquiryForm" onsubmit="event.preventDefault(); submitAllotment();">
-                <input type="hidden" id="modalTargetAppliNoInput" value="">
-                
-                <!-- 1. Select Telecaller Dropdown (Filtered by Role 4) -->
-                <div class="form-group-custom">
-                    <label for="assignEmployeeSelect" class="form-label-custom">
-                        Select Telecaller (Role: Tele Caller) <span class="required-asterisk">*</span>
-                    </label>
-                    <div class="select-wrapper-custom">
-                        <select id="assignEmployeeSelect" class="form-control-custom" required>
-                            <option value="">-- Choose Telecaller --</option>
-                            @if(isset($telecallers) && $telecallers->isNotEmpty())
-                                <optgroup label="📞 Telecallers (Role: Tele Caller)">
-                                    @foreach($telecallers as $tc)
-                                        <option value="{{ $tc->emp_code }}" data-code="{{ $tc->emp_code }}" data-name="{{ $tc->full_name }}">
-                                            {{ $tc->full_name }} ({{ $tc->emp_code }}) - Tele Caller
-                                        </option>
-                                    @endforeach
-                                </optgroup>
-                            @endif
-                            @php
-                                $otherStaff = $employees->whereNotIn('emp_code', $telecallers?->pluck('emp_code') ?? collect());
-                            @endphp
-                            @if($otherStaff->isNotEmpty())
-                                <optgroup label="👥 Other Admissions Staff">
-                                    @foreach($otherStaff as $emp)
-                                        <option value="{{ $emp->emp_code }}" data-code="{{ $emp->emp_code }}" data-name="{{ $emp->full_name }}">
-                                            {{ $emp->full_name }} ({{ $emp->emp_code }}{{ $emp->emp_type ? ' - ' . $emp->emp_type : '' }})
-                                        </option>
-                                    @endforeach
-                                </optgroup>
-                            @endif
-                        </select>
-                    </div>
-                    <span class="input-hint" style="color: #059669; font-weight: 600;">Directly allocates leads to telecaller's queue in crm.telecaller_leads</span>
-                </div>
-
-                <!-- 2. Allot Mode Dropdown -->
-                <div class="form-group-custom">
-                    <label for="assignAllotModeSelect" class="form-label-custom">
-                        Allot Mode <span class="required-asterisk">*</span>
-                    </label>
-                    <div class="select-wrapper-custom">
-                        <select id="assignAllotModeSelect" class="form-control-custom" onchange="onAllotModeChange(this.value)" required>
-                            <option value="unallocated">All Unallocated Leads ({{ $unallocatedLeadsCount ?? 0 }} Leads)</option>
-                            <option value="first 50">First 50 Leads</option>
-                            <option value="first 100">First 100 Leads</option>
-                            <option value="custom">Custom Lead Count</option>
-                            <option value="datewise">Date-wise (Target Date)</option>
-                        </select>
-                    </div>
-                    <!-- Dedicated Info Callout Box -->
-                    <div class="mode-help-banner" id="modeHelpBanner">
-                        <span class="banner-info-icon">ℹ️</span>
-                        <span id="modeHelpText">Allots unallocated candidate leads to the selected telecaller.</span>
-                    </div>
-                </div>
-
-                <!-- 3. Assign Initial Step / Task to Telecaller (Stored in crm.telecaller_leads_tasks) -->
-                <div class="form-group-custom">
-                    <label for="assignStageSelect" class="form-label-custom">
-                        Assign Initial Step / Task <span class="required-asterisk">*</span>
-                    </label>
-                    <div class="select-wrapper-custom">
-                        <select id="assignStageSelect" class="form-control-custom" required>
-                            <option value="Stage 1: Calling & Verification">Stage 1: Calling &amp; Verification</option>
-                            <option value="Stage 1: Fee Payment Follow-up">Stage 1: Fee Payment Follow-up</option>
-                            <option value="Stage 2: Personal Profile Completion">Stage 2: Personal Profile Completion</option>
-                            <option value="Stage 3: Academic Details Entry">Stage 3: Academic Details Entry</option>
-                            <option value="Stage 4: Document Verification">Stage 4: Document Verification</option>
-                            <option value="Stage 5: Scholarship & Concession Grant">Stage 5: Scholarship &amp; Concession Grant</option>
-                        </select>
-                    </div>
-                    <span class="input-hint">Persisted into <code>crm.telecaller_leads_tasks</code> for telecaller tracking.</span>
-                </div>
-
-                <!-- 4. Remarks Field -->
-                <div class="form-group-custom">
-                    <label for="assignRemarksInput" class="form-label-custom">
-                        Telecaller Task Remarks
-                    </label>
-                    <input type="text" id="assignRemarksInput" class="form-control-custom" placeholder="e.g. Call candidate regarding provisional seat and early bird concession" value="Initial telecalling allocation for admission counseling">
-                </div>
-
-                <!-- Dynamic Extra Field: Datewise Input -->
-                <div id="datewiseFieldGroup" class="form-group-custom" style="display: none;">
-                    <label for="allotDatewiseInput" class="form-label-custom">
-                        Target Enquiry Date:
-                    </label>
-                    <input type="date" id="allotDatewiseInput" class="form-control-custom" value="{{ date('Y-m-d') }}">
-                    <span class="input-hint">All enquiries matching this date will be allotted to the selected employee.</span>
-                </div>
-
-                <!-- Dynamic Extra Field: Custom Count Input -->
-                <div id="customCountFieldGroup" class="form-group-custom" style="display: none;">
-                    <label for="allotCustomCountInput" class="form-label-custom">
-                        Enter Number of Enquiries:
-                    </label>
-                    <input type="number" id="allotCustomCountInput" class="form-control-custom" min="1" max="1000" placeholder="e.g. 25" value="25">
-                    <span class="input-hint">Specify the number of enquiries to allot in sequence.</span>
-                </div>
-
-                <!-- Modal Actions -->
-                <div class="modal-card-footer">
-                    <button type="button" class="btn-modal-cancel" onclick="closeAssignBox()">Cancel</button>
-                    <button type="button" class="btn-modal-submit" id="btnSubmitAllotment" onclick="submitAllotment()">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="20 6 9 17 4 12"/>
-                        </svg>
-                        Allot
-                    </button>
-                </div>
-            </form>
+            <p style="font-size: 0.82rem; color: #475569; margin: 0 0 1.25rem 0; line-height: 1.45;">
+                Click <strong>Confirm & Allocate</strong> below to assign these leads to the selected telecaller.
+            </p>
+            <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; border-top: 1px solid #f1f5f9; padding-top: 1rem;">
+                <button type="button" onclick="closeAllocateConfirmModal()" class="tele-btn-action" style="background: #f8fafc; border: 1px solid #cbd5e1; color: #475569; padding: 0.55rem 1.15rem; font-size: 0.82rem; font-weight: 600; border-radius: 7px; cursor: pointer;">
+                    Cancel
+                </button>
+                <button type="button" id="btnConfirmExecuteAllocate" onclick="executeInchargeAllocationConfirmed()" style="height: 38px; padding: 0 1.35rem; font-size: 0.82rem; font-weight: 600; background: #059669; border: none; border-radius: 7px; color: #ffffff; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 3px 8px rgba(5, 150, 105, 0.3);">
+                    <span>Confirm & Allocate</span>
+                </button>
+            </div>
         </div>
     </div>
 </div>
 
-<!-- ==========================================================================
-     PAYMENT & COUPON RECEIPT WIZARD MODAL (Opens when clicking Action in Coupon Info)
-     ========================================================================== -->
-<div id="paymentWizardBackdrop" class="modal-backdrop-custom" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(4px); z-index: 99999; align-items: center; justify-content: center; padding: 1.5rem; box-sizing: border-box;" onclick="closePaymentWizard(event)">
-    <div class="payment-wizard-card" onclick="event.stopPropagation()" style="width: 95%; max-width: 820px; max-height: 92vh; background: #ffffff; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4); display: flex; flex-direction: column; overflow: hidden;">
-        <!-- Wizard Header -->
-        <div class="wizard-card-header" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 1.15rem 1.75rem; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255, 255, 255, 0.1);">
-            <div class="wizard-header-brand" style="display: flex; align-items: center; gap: 14px;">
-                <div style="background: #ffffff; border-radius: 8px; padding: 4px 10px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.2);">
-                    <img src="/images/vignan-logo.png" alt="Vignan's University" style="height: 36px; object-fit: contain;">
-                </div>
-                <div>
-                    <div class="wizard-uni-name" style="color: #94a3b8; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;">VIGNAN'S FOUNDATION FOR SCIENCE, TECHNOLOGY &amp; RESEARCH</div>
-                    <h3 class="wizard-title" style="color: #ffffff; font-size: 1.15rem; font-weight: 800; margin: 0; letter-spacing: -0.01em;">Admission Fee Payment &amp; Concession Receipt</h3>
-                </div>
-            </div>
-            <button type="button" class="btn-modal-close no-print" onclick="closePaymentWizard()" title="Close dialog" style="color: #cbd5e1; font-size: 1.7rem; background: transparent; border: none; cursor: pointer; line-height: 1;">&times;</button>
-        </div>
-
-        <!-- Wizard Stepper Indicator -->
-        <div class="wizard-stepper-bar no-print">
-            <div class="wizard-step completed">
-                <div class="step-circle">1</div>
-                <div class="step-text">Application Fee</div>
-            </div>
-            <div class="wizard-step-line completed"></div>
-            <div class="wizard-step completed">
-                <div class="step-circle">2</div>
-                <div class="step-text">Coupons Applied</div>
-            </div>
-            <div class="wizard-step-line completed"></div>
-            <div class="wizard-step completed">
-                <div class="step-circle">3</div>
-                <div class="step-text">Gateway Payment</div>
-            </div>
-            <div class="wizard-step-line completed"></div>
-            <div class="wizard-step completed">
-                <div class="step-circle">✓</div>
-                <div class="step-text">Verified Receipt</div>
-            </div>
-        </div>
-
-        <!-- Wizard Body Content -->
-        <div class="wizard-card-body" id="printablePaymentArea" style="overflow-y: auto; padding: 1.5rem 1.75rem; background: #ffffff;">
-            <!-- Official University Letterhead Banner -->
-            <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 1rem; border-bottom: 2px solid #1e3a8a; margin-bottom: 1.25rem; gap: 1rem;">
-                <div style="display: flex; align-items: center; gap: 14px;">
-                    <img src="/images/vignan-logo.png" alt="Vignan Logo" style="height: 55px; max-width: 170px; object-fit: contain;">
-                    <div style="border-left: 2px solid #e2e8f0; padding-left: 14px;">
-                        <div style="font-size: 1.05rem; font-weight: 800; color: #1e3a8a; text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.25;">
-                            Vignan's Foundation for Science, Technology &amp; Research
-                        </div>
-                        <div style="font-size: 0.76rem; color: #475569; font-weight: 600; margin-top: 2px;">
-                            (Deemed to be University estd. u/s 3 of UGC Act 1956) • NAAC 'A+' Accredited
-                        </div>
-                        <div style="font-size: 0.72rem; color: #64748b; font-weight: 500;">
-                            Vadlamudi, Guntur - 522 213, Andhra Pradesh, India
-                        </div>
-                    </div>
-                </div>
-                <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end;">
-                    <img src="/images/vignan-shield-logo.png" alt="VFSTR Shield" style="height: 50px; object-fit: contain;">
-                    <span style="font-size: 0.68rem; font-weight: 800; color: #1e3a8a; background: #e0f2fe; padding: 3px 8px; border-radius: 4px; margin-top: 4px; letter-spacing: 0.05em; text-transform: uppercase; border: 1px solid #bfdbfe;">
-                        Official E-Receipt
-                    </span>
-                </div>
-            </div>
-
-            <!-- Official Watermark / Badge Banner -->
-            <div class="receipt-meta-banner">
-                <div class="meta-item">
-                    <span class="meta-label">RECEIPT NUMBER</span>
-                    <strong class="meta-value" id="wizReceiptNo">REC-2026-00101</strong>
-                </div>
-                <div class="meta-item">
-                    <span class="meta-label">TRANSACTION ID</span>
-                    <strong class="meta-value" id="wizTxnId">TXN-VU-83A912F0</strong>
-                </div>
-                <div class="meta-item">
-                    <span class="meta-label">PAYMENT DATE &amp; TIME</span>
-                    <span class="meta-value" id="wizDateTime">04 Nov 2026, 03:09 PM</span>
-                </div>
-                <div class="meta-item">
-                    <span class="meta-label">STATUS</span>
-                    <span class="badge-status badge-paid" id="wizStatus">✓ PAID / VERIFIED</span>
-                </div>
-            </div>
-
-            <!-- Student Profile Grid -->
-            <div class="wizard-section-title">
-                <span>👤</span> Candidate &amp; Program Information
-            </div>
-            <div class="wizard-grid-info">
-                <div class="info-cell">
-                    <span class="cell-label">Student Name:</span>
-                    <strong class="cell-val" id="wizStudentName">Candidate</strong>
-                </div>
-                <div class="info-cell">
-                    <span class="cell-label">Application Number:</span>
-                    <strong class="cell-val cell-code" id="wizAppliNo">20261106333</strong>
-                </div>
-                <div class="info-cell">
-                    <span class="cell-label">Branch CRM ID:</span>
-                    <strong class="cell-val cell-code" id="wizCrmId" style="color: #1d4ed8; background: #eff6ff; padding: 2px 8px; border-radius: 4px; border: 1px solid #bfdbfe;">V-SAT-0001</strong>
-                </div>
-                <div class="info-cell">
-                    <span class="cell-label">Mobile Number:</span>
-                    <span class="cell-val" id="wizPhone">+91 7780579012</span>
-                </div>
-                <div class="info-cell">
-                    <span class="cell-label">Email ID:</span>
-                    <span class="cell-val" id="wizEmail">student@vignan.ac.in</span>
-                </div>
-                <div class="info-cell">
-                    <span class="cell-label">Enrolled Program:</span>
-                    <strong class="cell-val" id="wizProgram">B.Tech</strong>
-                </div>
-                <div class="info-cell" style="grid-column: span 3;">
-                    <span class="cell-label">Academic Batch:</span>
-                    <span class="cell-val" id="wizRegulation">Academic Batch 2026-2027</span>
-                </div>
-            </div>
-
-            <!-- Coupon & Fee Breakdown Table -->
-            <div class="wizard-section-title" style="margin-top: 1.25rem;">
-                <span>🏷️</span> Fee Assessment &amp; Coupon Deductions
-            </div>
-            <table class="wizard-breakdown-table">
-                <thead>
-                    <tr>
-                        <th>Fee Particulars / Coupon Description</th>
-                        <th>Coupon Code</th>
-                        <th style="text-align: right;">Amount (INR)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>
-                            <strong>Standard Application &amp; Registration Fee</strong>
-                            <div class="breakdown-sub">Official prospectus and entrance assessment processing</div>
-                        </td>
-                        <td><span class="breakdown-plain">—</span></td>
-                        <td style="text-align: right; font-weight: 700;">₹ <span id="wizBaseFee">1,200.00</span></td>
-                    </tr>
-                    <tr class="discount-row">
-                        <td>
-                            <strong>Default Institutional Concession</strong>
-                            <div class="breakdown-sub">Active default coupon from Discount Coupon Master</div>
-                        </td>
-                        <td><span class="coupon-tag-badge" id="wizDefaultCoupon">None</span></td>
-                        <td style="text-align: right; color: #059669; font-weight: 700;">- ₹ <span id="wizDefaultDiscount">0.00</span></td>
-                    </tr>
-                    <tr class="discount-row">
-                        <td>
-                            <strong>Personal Concession Coupon</strong>
-                            <div class="breakdown-sub">Special admission council referral redemption</div>
-                        </td>
-                        <td><span class="coupon-tag-badge badge-personal-tag" id="wizPersonalCoupon">261106333P1</span></td>
-                        <td style="text-align: right; color: #059669; font-weight: 700;">- ₹ <span id="wizPersonalDiscount">600.00</span></td>
-                    </tr>
-                    <tr class="subtotal-row">
-                        <td colspan="2">
-                            <strong>Total Concession Applied</strong>
-                        </td>
-                        <td style="text-align: right; color: #059669; font-weight: 800;">- ₹ <span id="wizTotalDiscount">1,100.00</span></td>
-                    </tr>
-                    <tr class="net-total-row">
-                        <td colspan="2">
-                            <div class="net-title">NET AMOUNT PAID</div>
-                            <div class="net-subtitle">Confirmed by Payment Gateway • No Additional Dues</div>
-                        </td>
-                        <td style="text-align: right;">
-                            <div class="net-amount">₹ <span id="wizPaidAmount">100.00</span></div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-
-            <!-- Banking & Gateway Details -->
-            <div class="wizard-gateway-strip">
-                <div class="gateway-item">
-                    <span class="gw-label">Payment Gateway:</span>
-                    <strong class="gw-val" id="wizPaymentMode">PayU Online Gateway</strong>
-                </div>
-                <div class="gateway-item">
-                    <span class="gw-label">Bank Reference / UTR:</span>
-                    <code class="gw-val" id="wizBankRef">PAY_OK_99418294</code>
-                </div>
-                <div class="gateway-item">
-                    <span class="gw-label">Reconciliation:</span>
-                    <span class="gw-val" style="color: #059669; font-weight: 700;">✓ Auto-Reconciled &amp; Accounts Audited</span>
-                </div>
-            </div>
-
-            <!-- Authentic Seal Footer -->
-            <div class="wizard-seal-footer" style="margin-top: 1.25rem;">
-                <div class="seal-text-group" style="display: flex; align-items: center; gap: 12px;">
-                    <img src="/images/vignan-shield-logo.png" alt="VFSTR Seal" style="height: 44px; object-fit: contain;">
-                    <div>
-                        <div class="seal-heading" style="font-size: 0.82rem; font-weight: 700; color: #1e3a8a;">Admissions Accounts &amp; Financial Division</div>
-                        <div class="seal-sub" style="font-size: 0.74rem; color: #475569;">VFSTR Deemed to be University, Vadlamudi, Guntur, AP - 522213</div>
-                        <div class="seal-note" style="font-size: 0.70rem; color: #64748b; margin-top: 2px;">This document is an electronically verified admission payment receipt. Valid without physical signature under IT Act 2000.</div>
-                    </div>
-                </div>
-                <div class="seal-stamp-box">
-                    <div class="stamp-verified-circle">
-                        <span>PAID</span>
-                        <small>VFSTR CRM</small>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Down Wizard Actions: Print and Close (Strictly Required Options) -->
-        <div class="wizard-actions-footer no-print" style="padding: 1rem 1.75rem; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 12px;">
-            <button type="button" class="btn-wizard-print" onclick="printPaymentWizard()" title="Print Payment Receipt" style="display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 8px; background: #1e3a8a; color: #ffffff; border: none; font-weight: 700; cursor: pointer; font-size: 0.88rem;">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="6 9 6 2 18 2 18 9"/>
-                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
-                    <rect x="6" y="14" width="12" height="8"/>
-                </svg>
-                <span>Print Receipt</span>
-            </button>
-            <button type="button" class="btn-wizard-close" onclick="closePaymentWizard()" title="Close Wizard" style="display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 8px; background: #ffffff; color: #475569; border: 1px solid #cbd5e1; font-weight: 600; cursor: pointer; font-size: 0.88rem;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="18" y1="6" x2="6" y2="18"/>
-                    <line x1="6" y1="6" x2="18" y2="18"/>
-                </svg>
-                <span>Close</span>
-            </button>
-        </div>
+<!-- Toast -->
+<!-- Call Duration 3-Column Roller Popover -->
+<div id="durationRollerPopover" class="duration-roller-popover" role="dialog" aria-label="Call Duration Picker">
+    <div class="duration-roller-headers">
+        <div class="duration-roller-hdr">Hrs</div>
+        <div class="duration-roller-hdr">Min</div>
+        <div class="duration-roller-hdr">Sec</div>
+    </div>
+    <div class="duration-roller-cols">
+        <div class="duration-roller-col" id="rollerColHrs"></div>
+        <div class="duration-roller-col" id="rollerColMins"></div>
+        <div class="duration-roller-col" id="rollerColSecs"></div>
+    </div>
+    <div class="duration-roller-footer">
+        <span id="durationRollerPreview" style="font-size: 0.72rem; font-weight: 600; color: #475569;">00:05:00</span>
+        <button type="button" class="duration-roller-done" onclick="closeDurationRoller()">Done</button>
     </div>
 </div>
 
-<!-- ==========================================================================
-     EMPLOYEE PROFILE MODAL (Opens when clicking View Profile in Employee List)
-     ========================================================================== -->
-<div id="employeeProfileModalBackdrop" class="modal-backdrop-custom" style="display: none;" onclick="closeEmployeeProfile(event)">
-    <div class="emp-profile-card" onclick="event.stopPropagation()">
-        <!-- Header -->
-        <div class="emp-profile-header">
-            <div class="emp-profile-avatar-large" id="modalEmpAvatar">GK</div>
-            <div class="emp-profile-header-info">
-                <div class="emp-profile-code-strip">
-                    <span class="emp-code-badge" id="modalEmpCode">03434</span>
-                    <span class="badge-role-pill badge-role-incharge" id="modalEmpRole">CRM INCHARGE</span>
-                    <span class="badge-status badge-verified">✓ Active</span>
-                </div>
-                <h3 class="emp-profile-name" id="modalEmpName">Ganesh kumar</h3>
-                <div class="emp-profile-desig" id="modalEmpDesignation">Admissions Incharge &amp; Operations Head</div>
-            </div>
-            <button type="button" class="btn-modal-close" onclick="closeEmployeeProfile()" title="Close dialog">&times;</button>
-        </div>
-
-        <!-- Body -->
-        <div class="emp-profile-body">
-            <!-- Section 1: Contact Information -->
-            <div class="profile-section-heading">
-                <span>📞</span> Official &amp; Personal Contact
-            </div>
-            <div class="profile-details-grid">
-                <div class="profile-detail-cell">
-                    <span class="detail-label">Official Email:</span>
-                    <strong class="detail-val" id="modalEmpEmail">mskv_mgt@vignan.ac.in</strong>
-                </div>
-                <div class="profile-detail-cell">
-                    <span class="detail-label">Personal Email:</span>
-                    <span class="detail-val" id="modalEmpPersonalMail">ganesh.mgmt@gmail.com</span>
-                </div>
-                <div class="profile-detail-cell">
-                    <span class="detail-label">Primary Mobile:</span>
-                    <strong class="detail-val cell-mono" id="modalEmpPhone">+91 9391364210</strong>
-                </div>
-                <div class="profile-detail-cell">
-                    <span class="detail-label">Secondary / Office Ext:</span>
-                    <span class="detail-val cell-mono" id="modalEmpPhoneSec">0863-2344700</span>
-                </div>
-            </div>
-
-            <!-- Section 2: Department & Academic Posting -->
-            <div class="profile-section-heading" style="margin-top: 1.25rem;">
-                <span>🏛️</span> University Directorate &amp; Posting
-            </div>
-            <div class="profile-details-grid">
-                <div class="profile-detail-cell">
-                    <span class="detail-label">Assigned Department:</span>
-                    <strong class="detail-val" id="modalEmpDepartment">Management Studies &amp; CRM Cell</strong>
-                </div>
-                <div class="profile-detail-cell">
-                    <span class="detail-label">Campus Location:</span>
-                    <span class="detail-val" id="modalEmpCampus">VFSTR Vadlamudi Main Campus</span>
-                </div>
-                <div class="profile-detail-cell">
-                    <span class="detail-label">Cadre / Employment Type:</span>
-                    <span class="badge-status badge-paid" id="modalEmpType">PERMANENT</span>
-                </div>
-                <div class="profile-detail-cell">
-                    <span class="detail-label">Date of Joining:</span>
-                    <span class="detail-val" id="modalEmpJoinDate">15 Jun 2018</span>
-                </div>
-            </div>
-
-            <!-- Section 3: CRM System Privileges -->
-            <div class="profile-section-heading" style="margin-top: 1.25rem;">
-                <span>🛡️</span> CRM Module Privileges &amp; Responsibilities
-            </div>
-            <div class="profile-privileges-box">
-                <div class="privilege-item">
-                    <span class="priv-icon">✓</span>
-                    <div>
-                        <strong>Admission Enquiry Allotment:</strong> Authorized to assign incoming student leads to telecallers and counselors.
-                    </div>
-                </div>
-                <div class="privilege-item">
-                    <span class="priv-icon">✓</span>
-                    <div>
-                        <strong>Register List &amp; Stage Tracking:</strong> Full visibility across Step 1 to Step 6 admission progress.
-                    </div>
-                </div>
-                <div class="privilege-item">
-                    <span class="priv-icon">✓</span>
-                    <div>
-                        <strong>Coupon &amp; Fee Reconciliation:</strong> Access to verify candidate fee payments and coupon deductions.
-                    </div>
-                </div>
-            </div>
-
-            <!-- Section 4: Audit Trail -->
-            <div class="profile-audit-banner">
-                <div class="audit-item">
-                    <span class="audit-lbl">System Usercode:</span>
-                    <code id="modalEmpAuditCode">03434</code>
-                </div>
-                <div class="audit-item">
-                    <span class="audit-lbl">Authorized Audit IP:</span>
-                    <code id="modalEmpAuditIp">192.168.1.10</code>
-                </div>
-                <div class="audit-item">
-                    <span class="audit-lbl">Last Sync Timestamp:</span>
-                    <span id="modalEmpAuditTime">08 Oct 2026, 09:42 AM</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Footer -->
-        <div class="emp-profile-footer">
-            <button type="button" class="btn-modal-cancel" onclick="closeEmployeeProfile()" style="min-width: 110px;">
-                Close
-            </button>
-        </div>
-    </div>
+<!-- Clean Floating Toast Notification -->
+<div id="teleToast">
+    <span id="toastMsg">Stage updated successfully!</span>
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    const searchInput = document.getElementById('liveFilterSearch');
-    if (searchInput && window.handleEnquiryLiveSearch) {
-        searchInput.addEventListener('input', function() {
-            window.handleEnquiryLiveSearch(this.value);
-        });
-        searchInput.addEventListener('keyup', function() {
-            window.handleEnquiryLiveSearch(this.value);
-        });
-        if (searchInput.value && searchInput.value.trim()) {
-            window.handleEnquiryLiveSearch(searchInput.value);
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+    let currentCandidate = null;
+
+    function showToast(msg, isError = false) {
+        const toast = document.getElementById('teleToast');
+        const toastMsg = document.getElementById('toastMsg');
+        toastMsg.textContent = msg;
+        toast.style.borderLeftColor = isError ? '#ef4444' : '#10b981';
+        toast.style.display = 'flex';
+        setTimeout(() => { toast.style.display = 'none'; }, 2800);
+    }
+
+    function openWizardModal(applinano, name, phone, program, stages = {}, remarks = '', currentStage = '', allowedStages = null) {
+        currentCandidate = { applinano, name, phone, program, stages, remarks: remarks || '', currentStage: currentStage || '' };
+
+        document.getElementById('modalCandidateName').textContent = name || 'Candidate Lead';
+        document.getElementById('modalCandidateAppNo').textContent = (applinano && applinano !== '0') ? `APP: ${applinano}` : `PHONE: ${phone}`;
+        document.getElementById('modalCandidateSub').textContent = `Program: ${program || 'UG'} | Contact: +91 ${phone}`;
+
+        const callTimeInput = document.getElementById('modalStageCallTime');
+        if (callTimeInput) {
+            const now = new Date();
+            const offsetMs = now.getTimezoneOffset() * 60000;
+            callTimeInput.value = new Date(now.getTime() - offsetMs).toISOString().slice(0, 16);
+        }
+
+        const durationInput = document.getElementById('modalCallDuration');
+        if (durationInput && !durationInput.value) durationInput.value = '5 mins';
+
+        const remarksInput = document.getElementById('modalStageRemarks');
+        if (remarksInput) {
+            remarksInput.value = remarks || '';
+        }
+
+        const progUpper = String(program || '').toUpperCase();
+        const appliUpper = String(applinano || '').toUpperCase();
+        const isCandidatePhd = Boolean(
+            progUpper.includes('PHD') || progUpper.includes('DOCTOR') ||
+            appliUpper.startsWith('PHD') ||
+            (allowedStages && allowedStages.is_phd === true)
+        );
+
+        const stageSelect = document.getElementById('modalStageNameSelect');
+        if (stageSelect) {
+            const permissions = (allowedStages && typeof allowedStages === 'object') ? allowedStages : {};
+            for (let i = 0; i < stageSelect.options.length; i++) {
+                const opt = stageSelect.options[i];
+                if (opt.value === 'Telecaller Stage') {
+                    opt.disabled = false;
+                    opt.style.display = '';
+                } else if (opt.value === 'Exam Slot Booking completed') {
+                    if (isCandidatePhd) {
+                        opt.disabled = true;
+                        opt.style.display = 'none';
+                    } else {
+                        opt.disabled = !(permissions[opt.value] === true);
+                        opt.style.display = '';
+                    }
+                } else {
+                    opt.disabled = !(permissions[opt.value] === true);
+                    opt.style.display = '';
+                }
+            }
+            stageSelect.value = 'Telecaller Stage';
+        }
+
+        document.getElementById('wizardModal').classList.add('active');
+        document.body.style.overflow = 'hidden';
+        loadModalStudentHistory(applinano, phone);
+    }
+
+    function escapeHistoryHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function loadModalStudentHistory(applinano, phone) {
+        const section = document.getElementById('modalStudentHistorySection');
+        const list = document.getElementById('modalStudentHistoryList');
+        const countEl = document.getElementById('modalHistoryCount');
+        if (!section || !list) return;
+
+        section.style.display = 'none';
+        list.innerHTML = '';
+        if (countEl) countEl.textContent = '0';
+
+        const targetAppli = (applinano && applinano !== '') ? applinano : '0';
+        const url = `${LEADS_BASE}/${encodeURIComponent(targetAppli)}/history?phone=${encodeURIComponent(phone || '')}`;
+
+        fetch(url, { headers: { 'Accept': 'application/json' } })
+            .then(res => res.ok ? res.json() : null)
+            .then(data => {
+                if (!data || !data.success || !Array.isArray(data.history) || data.history.length === 0) {
+                    section.style.display = 'none';
+                    return;
+                }
+
+                if (countEl) countEl.textContent = String(data.history.length);
+                list.innerHTML = data.history.map(item => `
+                    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.55rem 0.75rem; font-size: 0.76rem;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
+                            <span style="font-weight: 700; color: #0f172a;">${escapeHistoryHtml(item.stage_name)}</span>
+                            <span style="font-size: 0.7rem; color: #64748b; font-family: 'JetBrains Mono', monospace;">
+                                ${escapeHistoryHtml(item.stage_calltime)} &bull; ${escapeHistoryHtml(item.stage_call_duration)}
+                            </span>
+                        </div>
+                        <div style="margin-top: 0.2rem; color: #475569; font-size: 0.73rem;">
+                            <strong>Person:</strong> ${escapeHistoryHtml(item.stage_callperson)}${item.stage_remark ? ` &nbsp;|&nbsp; <strong>Remarks:</strong> ${escapeHistoryHtml(item.stage_remark)}` : ''}
+                        </div>
+                    </div>
+                `).join('');
+                section.style.display = 'block';
+            })
+            .catch(() => {
+                section.style.display = 'none';
+            });
+    }
+
+    const durationRollerState = { hrs: 0, mins: 5, secs: 0, initialized: false };
+
+    function padTwo(val) {
+        return String(val).padStart(2, '0');
+    }
+
+    function formatDurationText(hrs, mins, secs) {
+        const parts = [];
+        if (hrs > 0) parts.push(`${hrs} ${hrs === 1 ? 'hr' : 'hrs'}`);
+        if (mins > 0 || (hrs === 0 && secs === 0)) parts.push(`${mins} ${mins === 1 ? 'min' : 'mins'}`);
+        if (secs > 0) parts.push(`${secs} ${secs === 1 ? 'sec' : 'secs'}`);
+        return parts.join(' ');
+    }
+
+    function parseDurationText(raw) {
+        const str = String(raw || '').trim().toLowerCase();
+        if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(str)) {
+            const segs = str.split(':').map(n => parseInt(n, 10) || 0);
+            if (segs.length === 3) return { hrs: Math.min(23, segs[0]), mins: Math.min(59, segs[1]), secs: Math.min(59, segs[2]) };
+            return { hrs: 0, mins: Math.min(59, segs[0]), secs: Math.min(59, segs[1]) };
+        }
+        const hMatch = str.match(/(\d+)\s*h/);
+        const mMatch = str.match(/(\d+)\s*m/);
+        const sMatch = str.match(/(\d+)\s*s/);
+        const hrs = hMatch ? Math.min(23, parseInt(hMatch[1], 10)) : 0;
+        const mins = mMatch ? Math.min(59, parseInt(mMatch[1], 10)) : 0;
+        const secs = sMatch ? Math.min(59, parseInt(sMatch[1], 10)) : 0;
+        if (!hMatch && !mMatch && !sMatch) return { hrs: 0, mins: 5, secs: 0 };
+        return { hrs, mins, secs };
+    }
+
+    function buildRollerColumn(colId, maxVal, unitKey) {
+        const col = document.getElementById(colId);
+        if (!col) return;
+        col.innerHTML = '';
+        for (let i = 0; i <= maxVal; i++) {
+            const item = document.createElement('div');
+            item.className = 'duration-roller-item';
+            item.dataset.val = String(i);
+            item.textContent = padTwo(i);
+            item.addEventListener('click', (e) => {
+                e.stopPropagation();
+                durationRollerState[unitKey] = i;
+                syncDurationRollerUI(true);
+            });
+            col.appendChild(item);
         }
     }
 
-    // Live search for Register List (Student Tracking)
-    const registerSearchInput = document.getElementById('registerListSearchInput');
-    const registerRows = Array.from(document.querySelectorAll('.register-track-row'));
-    if (registerSearchInput && registerRows.length > 0) {
-        const filterRegister = function () {
-            const query = registerSearchInput.value.trim().toLowerCase();
-            registerRows.forEach(row => {
-                const searchData = (row.getAttribute('data-search') || '').toLowerCase();
-                row.style.display = !query || searchData.includes(query) ? '' : 'none';
-            });
-        };
-        registerSearchInput.addEventListener('input', filterRegister);
-        registerSearchInput.addEventListener('keyup', filterRegister);
-        if (registerSearchInput.value && registerSearchInput.value.trim()) {
-            filterRegister();
-        }
+    let activeDurationInputId = 'modalCallDuration';
+
+    function getActiveDurationInput() {
+        return document.getElementById(activeDurationInputId)
+            || document.getElementById('stageModalCallDuration')
+            || document.getElementById('modalCallDuration');
     }
 
-    // Live search for Coupon Info (Payment & Coupon Tracking)
-    const couponSearchInput = document.getElementById('couponListSearchInput');
-    const couponRows = Array.from(document.querySelectorAll('.coupon-track-row'));
-    if (couponSearchInput && couponRows.length > 0) {
-        const filterCoupons = function () {
-            const query = couponSearchInput.value.trim().toLowerCase();
-            couponRows.forEach(row => {
-                const searchData = (row.getAttribute('data-search') || '').toLowerCase();
-                row.style.display = !query || searchData.includes(query) ? '' : 'none';
-            });
-        };
-        couponSearchInput.addEventListener('input', filterCoupons);
-        couponSearchInput.addEventListener('keyup', filterCoupons);
-        if (couponSearchInput.value && couponSearchInput.value.trim()) {
-            filterCoupons();
-        }
-    }
+    function initDurationRoller() {
+        if (durationRollerState.initialized) return;
+        buildRollerColumn('rollerColHrs', 23, 'hrs');
+        buildRollerColumn('rollerColMins', 59, 'mins');
+        buildRollerColumn('rollerColSecs', 59, 'secs');
+        durationRollerState.initialized = true;
 
-    // Live search for Employee Directory
-    const empSearchInput = document.getElementById('employeeListSearchInput');
-    const empRows = Array.from(document.querySelectorAll('.employee-track-row'));
-    const empCountBadge = document.getElementById('empCountBadge');
-    if (empSearchInput && empRows.length > 0) {
-        empSearchInput.addEventListener('input', function () {
-            const query = this.value.trim().toLowerCase();
-            let visible = 0;
-            empRows.forEach(row => {
-                const searchData = (row.getAttribute('data-search') || '').toLowerCase();
-                const match = !query || searchData.includes(query);
-                row.style.display = match ? '' : 'none';
-                if (match) visible++;
-            });
-            if (empCountBadge) {
-                empCountBadge.textContent = `Showing ${visible} of ${empRows.length} employees`;
+        document.addEventListener('click', (e) => {
+            const pop = document.getElementById('durationRollerPopover');
+            if (!pop || !pop.classList.contains('open')) return;
+            const wrap = document.getElementById('durationInputWrap');
+            const stageWrap = document.getElementById('stageDurationInputWrap');
+            const isClickInWrap = (wrap && wrap.contains(e.target)) || (stageWrap && stageWrap.contains(e.target));
+            if (!pop.contains(e.target) && !isClickInWrap) {
+                closeDurationRoller();
             }
         });
     }
 
-    // =========================================================================
-    // EMPLOYEE PROFILE MODAL
-    // =========================================================================
-    window.openEmployeeProfile = function (data) {
-        if (!data) return;
-        const modal = document.getElementById('employeeProfileModalBackdrop');
-        if (!modal) return;
+    function syncDurationRollerUI(updateInput = false) {
+        const { hrs, mins, secs } = durationRollerState;
+        const map = [
+            { colId: 'rollerColHrs', val: hrs },
+            { colId: 'rollerColMins', val: mins },
+            { colId: 'rollerColSecs', val: secs },
+        ];
+        map.forEach(({ colId, val }) => {
+            const col = document.getElementById(colId);
+            if (!col) return;
+            const items = col.querySelectorAll('.duration-roller-item');
+            items.forEach((el) => {
+                const isSel = parseInt(el.dataset.val, 10) === val;
+                el.classList.toggle('is-selected', isSel);
+                if (isSel) {
+                    const targetTop = Math.max(0, el.offsetTop - 32);
+                    col.scrollTo({ top: targetTop, behavior: 'smooth' });
+                }
+            });
+        });
 
-        const setTxt = (id, val) => {
-            const el = document.getElementById(id);
-            if (el) el.textContent = val || '';
-        };
+        const preview = document.getElementById('durationRollerPreview');
+        if (preview) preview.textContent = `${padTwo(hrs)}:${padTwo(mins)}:${padTwo(secs)}`;
 
-        setTxt('modalEmpAvatar', data.initials || 'VF');
-        setTxt('modalEmpCode', data.emp_code || '');
-        setTxt('modalEmpRole', data.role_tag || 'STAFF');
-        setTxt('modalEmpName', data.full_name || 'Employee');
-        setTxt('modalEmpDesignation', data.designation || 'Admissions Officer');
-        setTxt('modalEmpEmail', data.email || 'N/A');
-        setTxt('modalEmpPersonalMail', data.personal_mail || 'N/A');
-        setTxt('modalEmpPhone', data.phone ? ('+91 ' + data.phone) : 'N/A');
-        setTxt('modalEmpPhoneSec', data.phone_secondary || '0863-2344700');
-        setTxt('modalEmpDepartment', data.department || 'Admissions Directorate');
-        setTxt('modalEmpCampus', data.campus || 'VFSTR Vadlamudi Main Campus');
-        setTxt('modalEmpType', data.emp_type || 'PERMANENT');
-        setTxt('modalEmpJoinDate', data.join_date || 'N/A');
-        setTxt('modalEmpAuditCode', data.emp_code || '');
-        setTxt('modalEmpAuditIp', data.ip_address || '192.168.1.10');
-        setTxt('modalEmpAuditTime', data.audit_time || 'N/A');
-
-        // Style the role pill dynamically
-        const rolePill = document.getElementById('modalEmpRole');
-        if (rolePill) {
-            rolePill.className = 'badge-role-pill';
-            if (data.role_tag === 'CRM DEAN') {
-                rolePill.classList.add('badge-role-dean');
-            } else if (data.role_tag === 'CRM INCHARGE') {
-                rolePill.classList.add('badge-role-incharge');
-            } else {
-                rolePill.classList.add('badge-role-staff');
-            }
+        if (updateInput) {
+            const input = getActiveDurationInput();
+            if (input) input.value = formatDurationText(hrs, mins, secs);
         }
-
-        modal.style.display = 'flex';
-    };
-
-    window.closeEmployeeProfile = function (event) {
-        const modal = document.getElementById('employeeProfileModalBackdrop');
-        if (event && event.target !== modal) return;
-        if (modal) modal.style.display = 'none';
-    };
-
-    // =========================================================================
-    // ALLOTMENT MODAL & ACTIONS
-    // =========================================================================
-    function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text || '';
-        return div.innerHTML;
     }
 
-    window.openAssignBox = function (appliNo, studentName) {
-        const modal = document.getElementById('assignModalBackdrop');
-        const targetAppliInput = document.getElementById('modalTargetAppliNoInput');
-        const targetAppliText = document.getElementById('modalTargetAppliNo');
-        const targetNameText = document.getElementById('modalTargetName');
-        const pill = document.getElementById('modalTargetEnquiryPill');
+    function positionDurationRoller() {
+        const pop = document.getElementById('durationRollerPopover');
+        const input = getActiveDurationInput();
+        if (!pop || !input) return;
+        const rect = input.getBoundingClientRect();
+        const popHeight = 254;
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const topPos = spaceBelow >= popHeight + 12 ? rect.bottom + 6 : Math.max(8, rect.top - popHeight - 6);
+        const leftPos = Math.min(window.innerWidth - 196, Math.max(8, rect.right - 184));
+        pop.style.top = `${topPos}px`;
+        pop.style.left = `${leftPos}px`;
+    }
 
-        if (targetAppliInput) targetAppliInput.value = appliNo || '';
+    function openDurationRoller(targetInputId) {
+        if (targetInputId) {
+            activeDurationInputId = targetInputId;
+        }
+        initDurationRoller();
+        const input = getActiveDurationInput();
+        const parsed = parseDurationText(input ? input.value : '5 mins');
+        durationRollerState.hrs = parsed.hrs;
+        durationRollerState.mins = parsed.mins;
+        durationRollerState.secs = parsed.secs;
+        const pop = document.getElementById('durationRollerPopover');
+        if (pop) {
+            if (pop.parentElement !== document.body) {
+                document.body.appendChild(pop);
+            }
+            positionDurationRoller();
+            pop.classList.add('open');
+            syncDurationRollerUI(false);
+        }
+    }
 
-        if (appliNo) {
-            if (targetAppliText) targetAppliText.textContent = appliNo;
-            if (targetNameText) targetNameText.textContent = studentName ? `(${studentName})` : '';
-            if (pill) pill.style.display = 'flex';
+    function closeDurationRoller() {
+        const pop = document.getElementById('durationRollerPopover');
+        if (pop) pop.classList.remove('open');
+    }
+
+    function toggleDurationRoller(e, targetInputId) {
+        if (e) e.stopPropagation();
+        if (targetInputId) {
+            activeDurationInputId = targetInputId;
+        }
+        const pop = document.getElementById('durationRollerPopover');
+        if (pop && pop.classList.contains('open')) {
+            closeDurationRoller();
         } else {
-            if (targetAppliText) targetAppliText.textContent = 'All Available Enquiries';
-            if (targetNameText) targetNameText.textContent = '(Bulk Allotment)';
-            if (pill) pill.style.display = 'flex';
+            openDurationRoller(targetInputId);
         }
+    }
 
-        if (modal) {
-            modal.style.display = 'flex';
+    function closeWizardModal() {
+        closeDurationRoller();
+        document.getElementById('wizardModal').classList.remove('active');
+        document.body.style.overflow = '';
+    }
+
+    function closeWizardModalOnBackdrop(e) {
+        if (e.target.id === 'wizardModal') {
+            closeWizardModal();
         }
-    };
+    }
 
-    window.closeAssignBox = function (event) {
-        const modal = document.getElementById('assignModalBackdrop');
-        if (event && event.target !== modal) return;
-        if (modal) modal.style.display = 'none';
-    };
+    function saveActiveStageUpdate() {
+        if (!currentCandidate) return;
+        const stageNameVal = document.getElementById('modalStageNameSelect')?.value || 'Telecaller Stage';
+        const callPersonVal = document.getElementById('modalStageCallPerson')?.value || 'Student / Candidate';
+        const callTimeVal = document.getElementById('modalStageCallTime')?.value || '';
+        const callDurationVal = document.getElementById('modalCallDuration')?.value || '';
+        const remarksVal = document.getElementById('modalStageRemarks')?.value || '';
 
-    window.onAllotModeChange = function (mode) {
-        const modeKey = (mode || '').toLowerCase();
-        const dateGroup = document.getElementById('datewiseFieldGroup');
-        const customGroup = document.getElementById('customCountFieldGroup');
-        const helpText = document.getElementById('modeHelpText');
-
-        if (modeKey === 'datewise') {
-            if (dateGroup) dateGroup.style.display = 'flex';
-            if (customGroup) customGroup.style.display = 'none';
-            if (helpText) helpText.textContent = 'Allots enquiries received on the chosen date to the telecaller.';
-        } else if (modeKey === 'unallocated') {
-            if (dateGroup) dateGroup.style.display = 'none';
-            if (customGroup) customGroup.style.display = 'none';
-            if (helpText) helpText.textContent = 'Allots all pending unallocated student leads to the selected telecaller.';
-        } else if (modeKey === 'first 50') {
-            if (dateGroup) dateGroup.style.display = 'none';
-            if (customGroup) customGroup.style.display = 'none';
-            if (helpText) helpText.textContent = 'Allots the first 50 enquiries to the selected telecaller in crm.telecaller_leads.';
-        } else if (modeKey === 'first 100') {
-            if (dateGroup) dateGroup.style.display = 'none';
-            if (customGroup) customGroup.style.display = 'none';
-            if (helpText) helpText.textContent = 'Allots the first 100 enquiries to the selected telecaller in crm.telecaller_leads.';
-        } else if (modeKey === 'custom') {
-            if (dateGroup) dateGroup.style.display = 'none';
-            if (customGroup) customGroup.style.display = 'flex';
-            if (helpText) helpText.textContent = 'Allots the specified custom quantity of enquiries to the telecaller.';
-        }
-    };
-
-    window.submitAllotment = function () {
-        const empSelect = document.getElementById('assignEmployeeSelect');
-        const empOption = empSelect?.options[empSelect.selectedIndex];
-        const empCode = (empOption?.getAttribute('data-code') || empSelect?.value || '').trim();
-        const empName = (empOption?.getAttribute('data-name') || empOption?.textContent?.trim() || empCode).trim();
-
-        if (!empCode) {
-            alert('Please select a telecaller from the dropdown before clicking Allot.');
-            empSelect?.focus();
-            return;
-        }
-
-        const allotModeSelect = document.getElementById('assignAllotModeSelect');
-        const allotMode = allotModeSelect?.value || 'unallocated';
-        const targetAppli = (document.getElementById('modalTargetAppliNoInput')?.value || '').trim();
-        const dateVal = document.getElementById('allotDatewiseInput')?.value || '';
-        const customCount = parseInt(document.getElementById('allotCustomCountInput')?.value || '25', 10);
-        const stageSelect = document.getElementById('assignStageSelect');
-        const stageName = stageSelect?.value || 'Stage 1: Calling & Verification';
-        const remarksInput = document.getElementById('assignRemarksInput');
-        const stageRemark = (remarksInput?.value || '').trim();
-
-        const btnSubmit = document.getElementById('btnSubmitAllotment');
-        if (btnSubmit) {
-            btnSubmit.disabled = true;
-            btnSubmit.innerHTML = 'Allotting...';
-        }
-
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-        fetch('/crm/allot-leads', {
+        fetch(`${LEADS_BASE}/${currentCandidate.applinano}/update-stage`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -5169,145 +4074,2393 @@ document.addEventListener('DOMContentLoaded', function () {
                 'Accept': 'application/json'
             },
             body: JSON.stringify({
-                employee_code: empCode,
-                employee_name: empName,
-                allot_mode: targetAppli ? 'single' : allotMode,
-                application_no: targetAppli,
-                allot_date: dateVal,
-                allot_count: customCount,
-                stage_name: stageName,
-                stage_remark: stageRemark
+                stage_name: stageNameVal,
+                stage_callperson: callPersonVal,
+                stage_calltime: callTimeVal,
+                call_duration: callDurationVal,
+                remarks: remarksVal
             })
         })
         .then(res => res.json())
         .then(data => {
-            if (btnSubmit) {
-                btnSubmit.disabled = false;
-                btnSubmit.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Allot`;
+            if (data.success) {
+                showToast(`✓ ${stageNameVal} saved successfully!`);
+                closeWizardModal();
+
+                // Immediately refresh table in the background live without full page reload
+                fetchLeadsTable(1, false);
+            } else {
+                showToast(data.message || 'Update failed', true);
             }
-
-            if (!data.success) {
-                alert(data.message || 'Error allotting leads.');
-                return;
-            }
-
-            // Close modal
-            closeAssignBox();
-
-            // Update matched row cells
-            const apps = data.applications || (targetAppli ? [targetAppli] : []);
-            const resolvedEmp = data.employee_name || empName;
-            const modeDisplay = (data.mode || allotMode).toUpperCase();
-
-            apps.forEach(appli => {
-                const cell = document.querySelector(`.assign-cell-content[data-appli="${appli}"]`);
-                if (cell) {
-                    cell.innerHTML = `
-                        <div class="assigned-emp-pill">
-                            <div class="assigned-emp-avatar">👤</div>
-                            <div class="assigned-emp-details">
-                                <span class="assigned-emp-name">${escapeHtml(resolvedEmp)}</span>
-                                <span class="assigned-emp-meta">Telecaller • ${escapeHtml(modeDisplay)}</span>
-                            </div>
-                            <button type="button" 
-                                    class="btn-change-emp" 
-                                    onclick="openAssignBox('${escapeHtml(appli)}', '')" 
-                                    title="Change allotment">
-                                Change
-                            </button>
-                        </div>
-                    `;
-                }
-            });
-
-            // Update top metric for unallocated
-            const topMetric = document.getElementById('topMetricUnallocated');
-            if (topMetric && data.count) {
-                const current = parseInt(topMetric.textContent.replace(/,/g, '') || '0', 10);
-                topMetric.textContent = Math.max(0, current - data.count);
-            }
-
-            // Show toast notification
-            showToastNotification(`✓ ${data.message}`);
         })
         .catch(err => {
-            if (btnSubmit) {
-                btnSubmit.disabled = false;
-                btnSubmit.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Allot`;
-            }
-            console.error('Allotment error:', err);
-            alert('Failed to connect to server. Please try again.');
+            showToast('Network error updating stage.', true);
         });
-    };
-
-    function showToastNotification(msg) {
-        const old = document.getElementById('crmToastAlert');
-        if (old) old.remove();
-
-        const toast = document.createElement('div');
-        toast.id = 'crmToastAlert';
-        toast.style.cssText = 'position: fixed; top: 20px; right: 24px; z-index: 9999; background: #065f46; color: #ffffff; padding: 0.85rem 1.4rem; border-radius: 10px; font-size: 0.85rem; font-weight: 700; display: flex; align-items: center; gap: 0.65rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.25); border: 1.5px solid #10b981; animation: fadeInModal 0.2s ease-out;';
-        toast.innerHTML = `<span>✓</span> <span>${escapeHtml(msg)}</span>`;
-        document.body.appendChild(toast);
-
-        setTimeout(() => {
-            toast.style.opacity = '0';
-            toast.style.transition = 'opacity 0.4s ease';
-            setTimeout(() => toast.remove(), 400);
-        }, 4000);
     }
 
-    // Restore any existing allotments from localStorage
-    try {
-        const saved = JSON.parse(localStorage.getItem('crm_allotted_enquiries') || '{}');
-        document.querySelectorAll('.assign-cell-content').forEach(cell => {
-            const appli = cell.getAttribute('data-appli');
-            if (appli && saved[appli]) {
-                const item = saved[appli];
-                const row = cell.closest('tr');
-                const candidateName = row ? row.querySelector('td:nth-child(2) div:first-child')?.textContent?.trim() || 'Candidate' : 'Candidate';
-                cell.innerHTML = `
-                    <div class="assigned-emp-pill">
-                        <div class="assigned-emp-avatar">👤</div>
-                        <div class="assigned-emp-details">
-                            <span class="assigned-emp-name">${escapeHtml(item.employee)}</span>
-                            <span class="assigned-emp-meta">Allotted • ${escapeHtml(item.mode || 'Assigned')}</span>
+    function updateLeadDisposition(applinano, newStatus) {
+        fetch(`${LEADS_BASE}/${applinano}/update-status`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({ status: newStatus })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showToast(`Lead status updated: ${newStatus}`);
+                // Refresh table live
+                fetchLeadsTable(1, false);
+            } else {
+                showToast(data.message || 'Status update failed', true);
+            }
+        })
+        .catch(err => {
+            showToast('Network error updating status.', true);
+        });
+    }
+
+    // ================= LIVE SEARCH & FILTERING WITH DYNAMIC PAGINATION =================
+    let searchDebounceTimer = null;
+    const activeTabName = '{{ $activeTab ?? "input" }}';
+    let activeFilterStatus = '{{ $statusFilter ?? "all" }}';
+    let activeAllocStatus = '{{ $allocStatusFilter ?? "all" }}';
+    let activeCallerFilter = '{{ $callerFilter ?? "all" }}';
+    let activeProgramFilter = '{{ $programFilter ?? "all" }}';
+    let currentSearchTerm = '{{ $searchQuery ?? "" }}';
+    let activePerPage = parseInt('{{ $perPage ?? request("per_page", 25) }}', 10) || 25;
+    const maxTableLimit = parseInt('{{ $maxPageLimit ?? 100 }}', 10) || 100;
+    let currentPage = 1;
+
+    function enforcePageSizeLimit(input) {
+        let val = parseInt(input.value, 10);
+        if (isNaN(val)) return;
+        if (val > maxTableLimit) {
+            input.value = maxTableLimit;
+        } else if (val < 1 && input.value !== '') {
+            input.value = 1;
+        }
+    }
+
+    function handlePageSizeChange(val) {
+        let parsed = parseInt(val, 10);
+        if (isNaN(parsed) || parsed < 1) parsed = 25;
+        if (parsed > maxTableLimit) parsed = maxTableLimit;
+
+        const input = document.getElementById('tablePageSizeInput');
+        if (input) input.value = parsed;
+
+        activePerPage = parsed;
+        fetchLeadsTable(1, true);
+    }
+
+    function resetAllFilters() {
+        currentSearchTerm = '';
+        const searchInput = document.getElementById('liveSearchInput');
+        if (searchInput) searchInput.value = '';
+
+        activeFilterStatus = 'all';
+        document.querySelectorAll('#statusFilterPills .filter-nav-pill').forEach(btn => btn.classList.remove('is-active'));
+        const allBtn = document.querySelector('#statusFilterPills .filter-nav-pill');
+        if (allBtn) allBtn.classList.add('is-active');
+
+        activeAllocStatus = 'all';
+        const allocSelect = document.getElementById('allocStatusFilterSelect');
+        if (allocSelect) allocSelect.value = 'all';
+
+        activeCallerFilter = 'all';
+        const callerSelect = document.getElementById('callerFilterSelect');
+        if (callerSelect) callerSelect.value = 'all';
+
+        activeProgramFilter = 'all';
+        const progSelect = document.getElementById('programFilterSelect');
+        if (progSelect) progSelect.value = 'all';
+
+        activePerPage = 25;
+        const sizeInput = document.getElementById('tablePageSizeInput');
+        if (sizeInput) sizeInput.value = 25;
+
+        fetchLeadsTable(1, true);
+        showToast('✓ All filters reset to default');
+    }
+
+    function handleLiveSearch(query) {
+        clearTimeout(searchDebounceTimer);
+        const spinner = document.getElementById('searchSpinner');
+        if (spinner) spinner.style.display = 'block';
+
+        searchDebounceTimer = setTimeout(() => {
+            currentSearchTerm = query;
+            fetchLeadsTable(1);
+        }, 300);
+    }
+
+    function applyStatusFilter(status, btnElement) {
+        activeFilterStatus = status;
+        document.querySelectorAll('#statusFilterPills .filter-nav-pill').forEach(el => el.classList.remove('is-active'));
+        if (btnElement) btnElement.classList.add('is-active');
+
+        fetchLeadsTable(1);
+    }
+
+    function applyExtraFilter(filterKey, val) {
+        if (filterKey === 'alloc_status') activeAllocStatus = val || 'all';
+        if (filterKey === 'caller') activeCallerFilter = val || 'all';
+        if (filterKey === 'program') activeProgramFilter = val || 'all';
+        fetchLeadsTable(1);
+    }
+
+    function fetchLeadsTable(page = 1, showSpinner = true) {
+        currentPage = page;
+        const spinner = document.getElementById('searchSpinner');
+        if (showSpinner && spinner) spinner.style.display = 'block';
+
+        const url = new URL('{{ route($rp . ".index") }}', window.location.origin);
+        if (activeTabName) {
+            url.searchParams.set('tab', activeTabName);
+        }
+        if (activeFilterStatus && activeFilterStatus !== 'all') {
+            url.searchParams.set('status', activeFilterStatus);
+        }
+        if (activeAllocStatus && activeAllocStatus !== 'all') {
+            url.searchParams.set('alloc_status', activeAllocStatus);
+        }
+        if (activeCallerFilter && activeCallerFilter !== 'all') {
+            url.searchParams.set('caller', activeCallerFilter);
+        }
+        if (activeProgramFilter && activeProgramFilter !== 'all') {
+            url.searchParams.set('program', activeProgramFilter);
+        }
+        if (currentSearchTerm.trim()) {
+            url.searchParams.set('q', currentSearchTerm.trim());
+        }
+        if (activePerPage) {
+            url.searchParams.set('per_page', activePerPage);
+        }
+        if (page > 1) {
+            url.searchParams.set('page', page);
+        }
+
+        const prevScrollLeft = document.getElementById('allottedTableScroll')?.scrollLeft || 0;
+
+        fetch(url.toString(), {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'text/html'
+            }
+        })
+        .then(res => res.text())
+        .then(html => {
+            const container = document.getElementById('leadsTableContainer');
+            if (container) {
+                container.innerHTML = html;
+                attachPaginationListeners();
+                if (typeof initAllottedDualScroll === 'function') {
+                    initAllottedDualScroll();
+                }
+                if (prevScrollLeft > 0) {
+                    const ts = document.getElementById('allottedTableScroll');
+                    const topS = document.getElementById('allottedTopScroll');
+                    if (ts) ts.scrollLeft = prevScrollLeft;
+                    if (topS) topS.scrollLeft = prevScrollLeft;
+                }
+            }
+        })
+        .catch(err => {
+            console.error('Error fetching leads table:', err);
+        })
+        .finally(() => {
+            if (spinner) spinner.style.display = 'none';
+        });
+    }
+
+    function openAddLeadModal() {
+        const modal = document.getElementById('addLeadModal');
+        if (modal) {
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+    }
+
+    function closeAddLeadModal() {
+        const modal = document.getElementById('addLeadModal');
+        if (modal) {
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+    }
+
+    function openAutoAllocateModal() {
+        const modal = document.getElementById('autoAllocateModal');
+        if (modal) {
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            const input = document.getElementById('autoAllocateCountInput');
+            if (input) {
+                input.value = '';
+                setTimeout(() => input.focus(), 100);
+            }
+            const preview = document.getElementById('autoAllocatePreviewBox');
+            if (preview) preview.style.display = 'none';
+        }
+    }
+
+    function closeAutoAllocateModal() {
+        const modal = document.getElementById('autoAllocateModal');
+        if (modal) {
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+    }
+
+    function setAutoAllocatePreset(val) {
+        const input = document.getElementById('autoAllocateCountInput');
+        const maxAvail = parseInt(input?.getAttribute('max') || '0', 10);
+        if (!input) return;
+        if (val === 'max') {
+            input.value = maxAvail;
+        } else {
+            input.value = Math.min(val, maxAvail);
+        }
+        validateAutoAllocateInput(input);
+    }
+
+    function updateTelecallerBucketMeter() {
+        const select = document.getElementById('inchargeTelecallerSelect');
+        const meter = document.getElementById('telecallerBucketMeter');
+        if (!select || !meter) return;
+        meter.style.display = 'none';
+    }
+
+    function validateAutoAllocateInput(input) {
+        const max = parseInt(input.getAttribute('max') || '0', 10);
+        const val = parseInt(input.value || '0', 10);
+        const msg = document.getElementById('autoAllocateValidationMsg');
+        const btn = document.getElementById('btnConfirmAutoAllocate');
+
+        if (isNaN(val) || val <= 0) {
+            if (msg) {
+                msg.style.color = '#ef4444';
+                msg.textContent = 'Please enter a valid count greater than 0.';
+            }
+            if (btn) btn.disabled = true;
+            return false;
+        } else if (val > max) {
+            if (msg) {
+                msg.style.color = '#ef4444';
+                msg.textContent = `Count cannot exceed ${max.toLocaleString()} unallocated leads in queue.`;
+            }
+            if (btn) btn.disabled = true;
+            return false;
+        } else {
+            if (msg) {
+                msg.style.color = '#10b981';
+                msg.textContent = `✓ Ready. ${val.toLocaleString()} lead(s) will be distributed across active telecallers.`;
+            }
+            if (btn) btn.disabled = false;
+            return true;
+        }
+    }
+
+    function executeAutoAllocate() {
+        const input = document.getElementById('autoAllocateCountInput');
+        const val = parseInt(input?.value || '0', 10);
+        const max = parseInt(input?.getAttribute('max') || '0', 10);
+
+        if (!val || val <= 0 || val > max) {
+            validateAutoAllocateInput(input);
+            return;
+        }
+
+        const btn = document.getElementById('btnConfirmAutoAllocate');
+        const spinner = document.getElementById('autoAllocateSpinner');
+        const btnText = document.getElementById('autoAllocateBtnText');
+
+        if (btn) btn.disabled = true;
+        if (spinner) spinner.style.display = 'inline-block';
+        if (btnText) btnText.textContent = 'Allocating...';
+
+        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+            || (typeof csrfToken !== 'undefined' ? csrfToken : '');
+
+        fetch('{{ route($rp . ".autoAllocate") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': token,
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({ count: val })
+        })
+        .then(async response => {
+            let data = null;
+            try {
+                data = await response.json();
+            } catch (jsonErr) {
+                const text = await response.text();
+                throw new Error(text || 'Invalid server response');
+            }
+
+            if (response.ok && data && data.success) {
+                closeAutoAllocateModal();
+                if (typeof showToast === 'function') {
+                    showToast(`✓ ${data.message}`);
+                } else {
+                    alert(data.message);
+                }
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            } else {
+                alert((data && data.message) ? data.message : 'Auto allocation failed. Please try a smaller batch size.');
+                if (btn) btn.disabled = false;
+                if (spinner) spinner.style.display = 'none';
+                if (btnText) btnText.textContent = 'Allocate Leads Now';
+            }
+        })
+        .catch(err => {
+            console.error('Auto allocation error:', err);
+            const errMsg = (err && err.message && !err.message.includes('<html') && !err.message.includes('<!DOCTYPE'))
+                ? err.message
+                : 'Server busy or request timed out while allocating. The leads may still be processing in the background.';
+            alert(errMsg);
+            if (btn) btn.disabled = false;
+            if (spinner) spinner.style.display = 'none';
+            if (btnText) btnText.textContent = 'Allocate Leads Now';
+        });
+    }
+
+    function submitAddLeadModal() {
+        const btn = document.getElementById('btnSubmitNewLead');
+        const notice = document.getElementById('addLeadNotice');
+        if (btn) btn.disabled = true;
+        if (notice) notice.style.display = 'none';
+
+        fetch('{{ route("leads.storeInput") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                name: document.getElementById('newLeadName')?.value || '',
+                phoneno: document.getElementById('newLeadPhone')?.value || '',
+                emailid: document.getElementById('newLeadEmail')?.value || '',
+                program_id: document.getElementById('newLeadProgram')?.value || '',
+                empcode: document.getElementById('newLeadCaller')?.value || ''
+            })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (btn) btn.disabled = false;
+            if (data.success) {
+                closeAddLeadModal();
+                showToast(`✓ ${data.message}`);
+                document.getElementById('newLeadName').value = '';
+                document.getElementById('newLeadPhone').value = '';
+                document.getElementById('newLeadEmail').value = '';
+                fetchLeadsTable(1, true);
+            } else {
+                if (notice) {
+                    notice.style.display = 'block';
+                    notice.style.color = '#dc2626';
+                    notice.textContent = '✕ ' + (data.message || 'Unable to save lead.');
+                }
+            }
+        })
+        .catch(err => {
+            if (btn) btn.disabled = false;
+            if (notice) {
+                notice.style.display = 'block';
+                notice.style.color = '#dc2626';
+                notice.textContent = 'Server error while saving lead.';
+            }
+        });
+    }
+
+    function attachPaginationListeners() {
+        const paginationLinks = document.querySelectorAll('#leadsTableContainer .tele-pagination-links a');
+        paginationLinks.forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const href = this.getAttribute('href');
+                if (href) {
+                    const url = new URL(href, window.location.origin);
+                    const page = url.searchParams.get('page') || 1;
+                    fetchLeadsTable(page);
+                }
+            });
+        });
+    }
+
+    // ================= LEADS INCHARGE ALLOCATION ACTIONS =================
+    function toggleSelectAllLeads(checked) {
+        document.querySelectorAll('.lead-select-chk').forEach(chk => {
+            chk.checked = checked;
+        });
+        updateSelectedLeadsCount();
+    }
+
+    function updateSelectedLeadsCount() {
+        const selected = document.querySelectorAll('.lead-select-chk:checked');
+        const badge = document.getElementById('selectedCountBadge');
+        const badgeBox = document.getElementById('selectedCountBadgeBox');
+        if (badge) {
+            badge.textContent = `${selected.length} Leads Selected`;
+        }
+        if (badgeBox) {
+            if (selected.length > 0) {
+                badgeBox.classList.add('has-selected');
+            } else {
+                badgeBox.classList.remove('has-selected');
+            }
+        }
+    }
+
+    function onInchargeTargetChange(val) {
+        const customGroup = document.getElementById('inchargeCustomCountGroup');
+        if (customGroup) {
+            customGroup.style.display = (val === 'custom') ? 'block' : 'none';
+        }
+    }
+
+    function submitInchargeAllocation() {
+        const empSelect = document.getElementById('inchargeTelecallerSelect');
+        const empCode = empSelect?.value;
+        if (!empCode) {
+            alert('Please choose a telecaller from the dropdown.');
+            document.getElementById('customTelecallerTrigger')?.focus();
+            empSelect?.focus();
+            return;
+        }
+
+        const targetMode = document.getElementById('inchargeTargetSelect')?.value || 'selected';
+        const stageName = 'Stage 1: Calling & Verification';
+        const remarks = 'Allocated via Leads Incharge allocation portal';
+
+        let leadKeys = [];
+        if (targetMode === 'selected') {
+            const checkedBoxes = Array.from(document.querySelectorAll('.lead-select-chk:checked'));
+            if (checkedBoxes.length === 0) {
+                alert('Please select at least one lead from the table using checkboxes, or choose a bucket size (100, 300, 500, 1000).');
+                return;
+            }
+            leadKeys = checkedBoxes.map(chk => ({
+                applino: chk.value,
+                phoneno: chk.getAttribute('data-phone') || ''
+            }));
+        }
+
+        const btn = document.getElementById('btnInchargeAllot');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = 'Allocating...';
+        }
+
+        fetch(`${LEADS_BASE}/allocate`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                empcode: empCode,
+                allot_mode: targetMode,
+                lead_keys: leadKeys,
+                stage_name: stageName,
+                stage_remark: remarks
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<span>📤</span> Allocate to Telecaller';
+            }
+
+            if (data.success) {
+                showToast(`✓ ${data.message}`);
+                // Refresh table live from page 1 so allocated rows move down to last
+                fetchLeadsTable(1, true);
+                // Reset selected checkboxes count
+                const badge = document.getElementById('selectedCountBadge');
+                if (badge) badge.textContent = '0 Leads Selected';
+                const badgeBox = document.getElementById('selectedCountBadgeBox');
+                if (badgeBox) badgeBox.classList.remove('has-selected');
+                const selectAll = document.getElementById('selectAllLeadsCheckbox');
+                if (selectAll) selectAll.checked = false;
+            } else {
+                showToast(data.message || 'Allocation failed', true);
+            }
+        })
+        .catch(err => {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<span>📤</span> Allocate to Telecaller';
+            }
+            console.error('Allocation error:', err);
+            showToast('Server error while allocating leads.', true);
+        });
+    }
+
+    // ===== LEADS DOWNLOAD MODAL FUNCTIONS =====
+    function openLeadDownloadModal() {
+        const modal = document.getElementById('leadDownloadModal');
+        if (modal) {
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            const valMsg = document.getElementById('dlValidationMsg');
+            if (valMsg) valMsg.style.display = 'none';
+        }
+    }
+
+    function closeLeadDownloadModal() {
+        const modal = document.getElementById('leadDownloadModal');
+        if (modal) {
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+    }
+
+    function onDownloadFormatChange(fmt) {
+        const cardExcel = document.getElementById('formatCardExcel');
+        const cardPdf = document.getElementById('formatCardPdf');
+        if (fmt === 'excel') {
+            if (cardExcel) {
+                cardExcel.style.borderColor = '#10b981';
+                cardExcel.style.background = '#f0fdf4';
+            }
+            if (cardPdf) {
+                cardPdf.style.borderColor = '#e2e8f0';
+                cardPdf.style.background = '#f8fafc';
+            }
+        } else {
+            if (cardPdf) {
+                cardPdf.style.borderColor = '#ef4444';
+                cardPdf.style.background = '#fef2f2';
+            }
+            if (cardExcel) {
+                cardExcel.style.borderColor = '#e2e8f0';
+                cardExcel.style.background = '#f8fafc';
+            }
+        }
+    }
+
+    function toggleDownloadAllCheckboxes(allCheckbox) {
+        const chkAlloc = document.getElementById('dl_chk_allocated');
+        const chkUnalloc = document.getElementById('dl_chk_unallocated');
+        if (chkAlloc) chkAlloc.checked = allCheckbox.checked;
+        if (chkUnalloc) chkUnalloc.checked = allCheckbox.checked;
+        const valMsg = document.getElementById('dlValidationMsg');
+        if (valMsg) valMsg.style.display = 'none';
+    }
+
+    function onDownloadChildCheckboxChange() {
+        const chkAll = document.getElementById('dl_chk_all');
+        const chkAlloc = document.getElementById('dl_chk_allocated');
+        const chkUnalloc = document.getElementById('dl_chk_unallocated');
+        if (chkAlloc && chkUnalloc && chkAll) {
+            if (chkAlloc.checked && chkUnalloc.checked) {
+                chkAll.checked = true;
+            } else {
+                chkAll.checked = false;
+            }
+        }
+        const valMsg = document.getElementById('dlValidationMsg');
+        if (valMsg) valMsg.style.display = 'none';
+    }
+
+    function submitLeadDownload() {
+        const formatInput = document.querySelector('input[name="download_format"]:checked');
+        const format = formatInput ? formatInput.value : 'excel';
+
+        const chkAll = document.getElementById('dl_chk_all');
+        const chkAlloc = document.getElementById('dl_chk_allocated');
+        const chkUnalloc = document.getElementById('dl_chk_unallocated');
+
+        let statuses = [];
+        if (chkAll && chkAll.checked) {
+            statuses = ['all'];
+        } else {
+            if (chkAlloc && chkAlloc.checked) statuses.push('allocated');
+            if (chkUnalloc && chkUnalloc.checked) statuses.push('unallocated');
+        }
+
+        if (statuses.length === 0) {
+            const valMsg = document.getElementById('dlValidationMsg');
+            if (valMsg) valMsg.style.display = 'block';
+            return;
+        }
+
+        const url = `${LEADS_BASE}/download?format=${encodeURIComponent(format)}&status=${encodeURIComponent(statuses.join(','))}`;
+        closeLeadDownloadModal();
+        if (typeof showToast === 'function') {
+            showToast('Preparing your leads download...');
+        }
+        window.location.href = url;
+    }
+
+    // ===== ALLOCATE CONFIRMATION MODAL FUNCTIONS =====
+    function openAllocateConfirmModal() {
+        const empSelect = document.getElementById('inchargeTelecallerSelect');
+        const empCode = empSelect?.value;
+        if (!empCode) {
+            alert('Please choose a telecaller from the dropdown.');
+            document.getElementById('customTelecallerTrigger')?.focus();
+            empSelect?.focus();
+            return;
+        }
+
+        const targetSelect = document.getElementById('inchargeTargetSelect');
+        const targetMode = targetSelect?.value || 'selected';
+
+        let targetLabel = '';
+        if (targetMode === 'selected') {
+            const checkedBoxes = Array.from(document.querySelectorAll('.lead-select-chk:checked'));
+            if (checkedBoxes.length === 0) {
+                alert('Please select at least one lead from the table using checkboxes, or choose a bucket size (100, 300, 500, 1000).');
+                return;
+            }
+            targetLabel = `${checkedBoxes.length} Selected Checked Lead(s)`;
+        } else {
+            targetLabel = targetSelect.options[targetSelect.selectedIndex]?.text || targetMode;
+        }
+
+        const telecallerText = empSelect.options[empSelect.selectedIndex]?.text || empCode;
+
+        const nameEl = document.getElementById('allocConfirmTelecallerName');
+        const targetEl = document.getElementById('allocConfirmTargetName');
+        if (nameEl) nameEl.textContent = telecallerText;
+        if (targetEl) targetEl.textContent = targetLabel;
+
+        const modal = document.getElementById('allocateConfirmModal');
+        if (modal) {
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+    }
+
+    function closeAllocateConfirmModal() {
+        const modal = document.getElementById('allocateConfirmModal');
+        if (modal) {
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+    }
+
+    function executeInchargeAllocationConfirmed() {
+        closeAllocateConfirmModal();
+        submitInchargeAllocation();
+    }
+
+    // ===== LIVE 15-SECOND AUTO-ALLOCATION ENGINE =====
+    let isAutoAllocatingQueue = false;
+
+    function updateMetricsAndBuckets(data) {
+        if (!data) return;
+
+        if (data.metrics) {
+            const elTotal = document.getElementById('statTotalLeads');
+            if (elTotal && data.metrics.total_leads !== undefined) elTotal.textContent = Number(data.metrics.total_leads).toLocaleString();
+
+            const elAssigned = document.getElementById('statAssignedLeads');
+            if (elAssigned && data.metrics.assigned_leads !== undefined) elAssigned.textContent = Number(data.metrics.assigned_leads).toLocaleString();
+
+            const elAllocInBuckets = document.getElementById('statAllocatedInBuckets');
+            if (elAllocInBuckets && data.metrics.assigned_leads !== undefined) elAllocInBuckets.textContent = Number(data.metrics.assigned_leads).toLocaleString();
+        }
+
+        if (data.unallocated_count !== undefined) {
+            const elUnalloc = document.getElementById('statUnallocatedQueue');
+            if (elUnalloc) elUnalloc.textContent = Number(data.unallocated_count).toLocaleString();
+
+            const elPending = document.getElementById('statPendingLeads');
+            if (elPending) elPending.textContent = Number(data.unallocated_count).toLocaleString();
+        }
+
+        // Dynamically update telecaller dropdown options and bucket stats
+        if (data.telecallers && Array.isArray(data.telecallers)) {
+            const sel = document.getElementById('inchargeTelecallerSelect');
+            if (sel) {
+                let totalRemainingCap = 0;
+                let totalCurrentAssigned = 0;
+
+                data.telecallers.forEach(tc => {
+                    const empCode = String(tc.emp_code);
+                    const assigned = parseInt(tc.assigned_count || '0', 10);
+                    const remaining = Math.max(0, 10000 - assigned);
+                    const isFull = assigned >= 10000;
+                    totalCurrentAssigned += assigned;
+                    totalRemainingCap += remaining;
+
+                    for (let i = 0; i < sel.options.length; i++) {
+                        if (sel.options[i].value === empCode) {
+                            sel.options[i].setAttribute('data-assigned', assigned);
+                            sel.options[i].text = `${tc.full_name} (${empCode})`;
+                            break;
+                        }
+                    }
+                });
+
+                const elAvailSlots = document.getElementById('statAvailableBucketSlots');
+                if (elAvailSlots) elAvailSlots.textContent = Number(totalRemainingCap).toLocaleString();
+
+                const elAllocInBuckets = document.getElementById('statAllocatedInBuckets');
+                if (elAllocInBuckets) elAllocInBuckets.textContent = Number(totalCurrentAssigned).toLocaleString();
+
+                updateTelecallerBucketMeter();
+            }
+        }
+    }
+
+    function triggerAutoQueueCheck() {
+        if (isAutoAllocatingQueue) return;
+        const stageModalEl = document.getElementById('studentStageDetailModal');
+        const isStageModalOpen = stageModalEl && window.getComputedStyle(stageModalEl).display !== 'none';
+        const modalOpen = isStageModalOpen ||
+                          document.getElementById('wizardModal')?.classList.contains('active') ||
+                          document.getElementById('allocateConfirmModal')?.classList.contains('active') ||
+                          document.getElementById('autoAllocateModal')?.classList.contains('active');
+        if (modalOpen) return;
+
+        // Perform 15s queue auto-allocation if on allocation tab or overview
+        isAutoAllocatingQueue = true;
+        fetch('{{ route($rp . ".autoAllocateQueue") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+
+
+                      }
+        })
+        .then(res => res.json())
+        .then(data => {
+            const allocatedCount = Number(data.allocated_count ?? data.count ?? 0);
+            if (data.success && allocatedCount > 0) {
+                showToast(`⚡ Auto-Engine: Allocated ${allocatedCount.toLocaleString()} new lead(s) equally across telecallers in 10K bucket round-robin!`, 'success');
+                fetchLeadsTable(currentPage, false);
+                updateMetricsAndBuckets(data);
+            }
+        })
+
+
+
+
+
+        .catch(err => {
+            console.warn('15s auto-allocate check notice:', err);
+        })
+        .finally(() => {
+            isAutoAllocatingQueue = false;
+        });
+    }
+
+    // Attach listeners on initial document load
+    document.addEventListener('DOMContentLoaded', () => {
+        attachPaginationListeners();
+
+        const empSel = document.getElementById('inchargeTelecallerSelect');
+        if (empSel) {
+
+
+                    empSel.addEventListener('change', updateTelecallerBucketMeter);
+            updateTelecallerBucketMeter();
+        }
+
+       // Auto-allocation is handled strictly on the server schedule (leads:auto-allocate).
+        // Refresh table/metrics every 60s without triggering duplicate browser-side allocation.
+        setInterval(() => {
+            if (typeof fetchLeadsTable === 'function') {
+                fetchLeadsTable(currentPage, false);
+            }
+        }, 60000);  //-- 15min=900000 ,, 30min=1800000 ,,1hour=3600000,,2hours=7200000 ,, 6hours=21600000 ,, 2min=120000 ,, 5min=300000
+    });
+
+    // ===== CUSTOM DROPDOWN LOGIC (Replaces OS Browser Dropdown) =====
+    window.toggleCustomDropdown = function(containerId) {
+
+
+
+
+
+
+
+
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        const wasOpen = container.classList.contains('is-open');
+
+        // Close any other open custom dropdowns
+        document.querySelectorAll('.custom-select-container.is-open').forEach(c => {
+            if (c.id !== containerId) c.classList.remove('is-open');
+        });
+
+        container.classList.toggle('is-open', !wasOpen);
+    };
+
+    window.selectCustomOption = function(selectId, value, label, containerId) {
+        const select = document.getElementById(selectId);
+        if (select) {
+            select.value = value;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        const container = document.getElementById(containerId);
+        if (container) {
+            const valueSpan = container.querySelector('.custom-select-value');
+            if (valueSpan) {
+                valueSpan.textContent = label;
+                if (value === '') {
+                    valueSpan.classList.add('is-placeholder');
+                } else {
+                    valueSpan.classList.remove('is-placeholder');
+                }
+            }
+
+            container.querySelectorAll('.custom-select-option').forEach(opt => {
+                opt.classList.toggle('is-selected', opt.getAttribute('data-value') === String(value));
+            });
+
+            container.classList.remove('is-open');
+        }
+    };
+
+    // Close on outside click
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.custom-select-container')) {
+            document.querySelectorAll('.custom-select-container.is-open').forEach(c => {
+                c.classList.remove('is-open');
+            });
+        }
+    });
+
+    // Close on Escape key
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.custom-select-container.is-open').forEach(c => {
+                c.classList.remove('is-open');
+            });
+            if (typeof window.closeStudentStageModal === 'function') {
+                window.closeStudentStageModal();
+            }
+        }
+    });
+
+    @php
+        $activeCounsellerCouponsPayload = ($activeCounsellerCoupons ?? collect())->map(function($c) {
+            return [
+                'id' => $c->id,
+                'code' => $c->couponsno ?: ('CNS' . $c->id),
+                'name' => $c->couponname ?: 'Counseller Concession',
+                'discount' => (float) ($c->discountamount ?? 0),
+                'quotaLeft' => ($c->coupcount && $c->coupstdcount) ? max(0, (int)$c->coupcount - (int)($c->coupcurrcount ?? 0)) : null,
+            ];
+        })->values();
+    @endphp
+    // Active Counseller Coupons available from CRM Master (finance.couponinfo where coupontype = 'COUNSELLER')
+    window.ACTIVE_COUNSELLER_COUPONS = {!! json_encode($activeCounsellerCouponsPayload) !!};
+
+    // ================= STUDENT STAGE PARTICULARS DETAIL MODAL CONTROLLER =================
+    window.currentModalStudentData = null;
+    window.currentModalActiveStage = 'registration';
+
+    window.openStudentStageModal = function(leadKey, stage) {
+        stage = stage || 'registration';
+        let row = document.getElementById('student-row-' + leadKey);
+        if (!row) {
+            row = document.querySelector(`tr[data-student*='"leadKey":"${leadKey}"']`);
+        }
+        if (!row) {
+            row = document.querySelector(`tr[data-student*="${leadKey}"]`);
+        }
+        if (!row) {
+            console.error('Lead row not found for leadKey: ' + leadKey);
+            return;
+        }
+
+        const rawData = row.getAttribute('data-student');
+        if (!rawData) {
+            console.error('Student data payload missing on row for leadKey: ' + leadKey);
+            return;
+        }
+
+        try {
+            const student = JSON.parse(rawData);
+            window.currentModalStudentData = student;
+            window.currentModalActiveStage = stage;
+            window.callCompletedForModal = false;
+
+            const iconEl = document.getElementById('modalStageIcon');
+            const titleEl = document.getElementById('modalStageTitle');
+            const subTitleEl = document.getElementById('modalStageSubtitle');
+            const footerNoteEl = document.getElementById('modalStageFooterNote');
+            const body = document.getElementById('modalStageBody');
+
+            const safe = function(val, def) {
+                if (def === undefined) def = '-';
+                return (val !== undefined && val !== null && String(val).trim() !== '' && String(val).trim() !== 'null') ? val : def;
+            };
+
+            // Determine stage completion and mapped task name
+            let isStageCompleted = false;
+            let mappedStageName = 'Telecaller Stage';
+            let stageLabel = 'Stage Assessment';
+
+            if (stage === 'registration') {
+                isStageCompleted = student.isRegistered === true;
+                stageLabel = 'Register Form';
+                mappedStageName = isStageCompleted ? 'Register Form completed' : 'Register Form Follow-up';
+            } else if (stage === 'personal') {
+                isStageCompleted = Boolean(student.personal && student.personal.isFilled);
+                stageLabel = 'Personal Details';
+                mappedStageName = isStageCompleted ? 'Personal Details completed' : 'Personal Details Follow-up';
+            } else if (stage === 'academic') {
+                isStageCompleted = Boolean(student.academic && student.academic.isFilled);
+                stageLabel = 'Academic Info';
+                mappedStageName = isStageCompleted ? 'Academic Info completed' : 'Academic Info Follow-up';
+            } else if (stage === 'docs' || stage === 'application') {
+                isStageCompleted = Boolean(student.docs && student.docs.isUploaded);
+                stageLabel = 'Document Upload';
+                mappedStageName = isStageCompleted ? 'Document Upload completed' : 'Document Upload Follow-up';
+            } else if (stage === 'fee' || stage === 'payment') {
+                const feeObj = student.fee || student.payment || {};
+                isStageCompleted = Boolean(feeObj.isPaid === true || feeObj.isFilled === true);
+                stageLabel = 'Fee Payment';
+                mappedStageName = isStageCompleted ? 'Fee Payment completed' : 'Fee Payment Follow-up';
+            } else if (stage === 'slot' || stage === 'vsat') {
+                isStageCompleted = Boolean(student.slot && (student.slot.isDone || student.slot.isBooked || student.slot.isFilled));
+                stageLabel = 'Exam Slot Booking';
+                mappedStageName = isStageCompleted ? 'Exam Slot Booking completed' : 'Exam Slot Booking Follow-up';
+            }
+
+            // Current Local Datetime ISO for input prefill
+            const now = new Date();
+            const padZ = (n) => String(n).padStart(2, '0');
+            const currentLocalIso = `${now.getFullYear()}-${padZ(now.getMonth() + 1)}-${padZ(now.getDate())}T${padZ(now.getHours())}:${padZ(now.getMinutes())}`;
+
+            // Telecaller recorded task data
+            const tc = student.telecaller || {};
+            const tcCallPerson = safe(tc.callPerson, 'Student / Candidate');
+            const tcCallDateTime = safe(tc.callDateTime, '30-11-2026 08:21 PM');
+            const tcCallDuration = safe(tc.callDuration, '5 mins');
+            const tcRemarks = safe(tc.remarks, '-');
+
+            // Build Telecaller Calling Particulars Widget
+            let telecallerWidgetHtml = `
+                <div class="stage-telecaller-widget" style="margin-top: 1.5rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1.25rem 1.35rem; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+                    <!-- Header -->
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.95rem; border-bottom: 1px dashed #cbd5e1; padding-bottom: 0.65rem;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span style="font-size: 1.15rem;">📞</span>
+                            <span style="font-size: 0.86rem; font-weight: 800; color: #1e293b; text-transform: uppercase; letter-spacing: 0.04em;">Telecaller Calling Particulars</span>
                         </div>
-                        <button type="button" 
-                                class="btn-change-emp" 
-                                onclick="openAssignBox('${escapeHtml(appli)}', '${escapeHtml(candidateName)}')" 
-                                title="Change allotment">
-                            Change
+                        <span class="${isStageCompleted ? 'badge-paid' : 'badge-fee-due'}" style="font-size: 0.72rem; padding: 2px 8px;">
+                            ${isStageCompleted ? '✓ ' + stageLabel + ' Completed' : '⏳ ' + stageLabel + ' Pending'}
+                        </span>
+                    </div>
+            `;
+
+            if (isStageCompleted) {
+                // BLOCK INPUTS: Stage was completed, lock all inputs for this particular step
+                telecallerWidgetHtml += `
+                    <!-- Stage Locked Banner -->
+                    <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 9px; padding: 0.7rem 1rem; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 1rem;">
+                        <div style="display: flex; align-items: center; gap: 8px; color: #166534; font-size: 0.82rem; font-weight: 700;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                            <span>Stage Completed: Telecaller inputs are locked for ${stageLabel}.</span>
+                        </div>
+                        <span class="badge-paid" style="font-size: 0.72rem;">✓ Inputs Blocked</span>
+                    </div>
+
+                    <!-- Locked Form Fields -->
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.85rem;">
+                        <div>
+                            <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">Stage Call Person</label>
+                            <select id="stageModalCallPerson" class="incharge-select" disabled style="height: 38px; font-size: 0.82rem; width: 100%; background: #f1f5f9; cursor: not-allowed; opacity: 0.85; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 10px; font-weight: 600; color: #334155;">
+                                <option value="${tcCallPerson}" selected>${tcCallPerson}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">Stage Call Date &amp; Time</label>
+                            <input type="text" id="stageModalCallTime" class="incharge-input" disabled value="${tcCallDateTime}" style="height: 38px; font-size: 0.82rem; width: 100%; background: #f1f5f9; cursor: not-allowed; opacity: 0.85; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 10px; font-family: 'JetBrains Mono', monospace; font-weight: 600; color: #2563eb;">
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">Call Duration</label>
+                            <input type="text" id="stageModalCallDuration" class="incharge-input" disabled value="${tcCallDuration}" style="height: 38px; font-size: 0.82rem; width: 100%; background: #f1f5f9; cursor: not-allowed; opacity: 0.85; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 10px; font-family: 'JetBrains Mono', monospace; font-weight: 700; color: #059669;">
+                        </div>
+                        <div style="grid-column: 1 / -1;">
+                            <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">Telecaller Calling Remarks</label>
+                            <textarea id="stageModalRemarks" class="remarks-textarea" disabled rows="2" style="width: 100%; background: #f1f5f9; cursor: not-allowed; opacity: 0.85; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; resize: none; color: #334155;">${tcRemarks !== '-' ? tcRemarks : 'No calling remarks recorded.'}</textarea>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 0.85rem;">
+                        <span style="font-size: 0.76rem; color: #64748b; font-weight: 600;">Telecaller inputs locked because this stage is completed.</span>
+                        <button type="button" class="tele-btn-action" disabled style="background: #e2e8f0; color: #94a3b8; border: 1px solid #cbd5e1; cursor: not-allowed; padding: 0.45rem 1rem; border-radius: 7px; font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                            <span>Locked</span>
+                        </button>
+                    </div>
+                `;
+            } else {
+                // ACTIVE INPUTS: Stage is incomplete, allow telecaller to log call & update stage
+                telecallerWidgetHtml += `
+                    <!-- Active Form Fields -->
+                    <div id="callMandatoryNotice" style="display: none; margin-bottom: 0.75rem; padding: 0.55rem 0.8rem; border-radius: 8px; background: #fef3c7; border: 1px solid #fcd34d; color: #92400e; font-size: 0.78rem; font-weight: 700;">
+                        ✓ Call completed — Stage Call Date &amp; Time, Call Duration, and Calling Remarks are now mandatory. Click "Save Stage Status" before closing.
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.85rem;">
+                        <div>
+                            <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">
+                                Stage Call Person <span style="color: #ef4444;">*</span>
+                            </label>
+                            <select id="stageModalCallPerson" class="incharge-select incharge-input-no-icon" style="height: 38px; font-size: 0.82rem; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 10px; background: #ffffff;">
+                                <option value="Student / Candidate" ${tcCallPerson === 'Student / Candidate' ? 'selected' : ''}>Student / Candidate</option>
+                                <option value="Father" ${tcCallPerson === 'Father' ? 'selected' : ''}>Father</option>
+                                <option value="Mother" ${tcCallPerson === 'Mother' ? 'selected' : ''}>Mother</option>
+                                <option value="Guardian" ${tcCallPerson === 'Guardian' ? 'selected' : ''}>Guardian</option>
+                                <option value="Brother / Sister" ${tcCallPerson === 'Brother / Sister' ? 'selected' : ''}>Brother / Sister</option>
+                                <option value="Other Family Member" ${tcCallPerson === 'Other Family Member' ? 'selected' : ''}>Other Family Member</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">
+                                Stage Call Date &amp; Time <span id="callTimeReqStar" style="display: none; color: #ef4444;">*</span>
+                            </label>
+                            <input type="datetime-local" id="stageModalCallTime" class="incharge-input incharge-input-no-icon" value="" style="height: 38px; font-size: 0.82rem; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 10px; background: #ffffff;">
+                        </div>
+                        <div>
+                            <label for="stageModalCallDuration" style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;">
+                                Call Duration <span id="callDurReqStar" style="display: none; color: #ef4444;">*</span>
+                            </label>
+                            <div class="duration-input-wrap" id="stageDurationInputWrap" style="position: relative; width: 100%;">
+                                <input type="text" id="stageModalCallDuration" class="incharge-input incharge-input-no-icon" style="height: 38px; font-size: 0.82rem; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding-right: 2.2rem; cursor: pointer; background: #ffffff; font-family: inherit; font-weight: 600; color: #0f172a;" placeholder="Auto-filled after call (or select)" value="" onfocus="openDurationRoller('stageModalCallDuration')" onclick="openDurationRoller('stageModalCallDuration')">
+                                <button type="button" class="duration-roller-trigger" onclick="toggleDurationRoller(event, 'stageModalCallDuration')" title="Select call duration">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <polyline points="12 6 12 12 16 14"></polyline>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div style="grid-column: 1 / -1;">
+                            <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 6px;">
+                                ${IS_BULK_MODE ? 'BulkCounsellor Calling Remarks' : 'Telecaller Calling Remarks'}
+                            </label>
+                            <div id="callRadioGroup" style="display: flex; flex-wrap: wrap; gap: 0.55rem; margin-bottom: 0.55rem;">
+                                ${['Interested', 'Not Interested', 'Call Me Later', 'Not Answered', 'Not Reachable / Switch Off'].map((opt, idx) => `
+                                    <label style="display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 7px; background: #ffffff; font-size: 0.78rem; font-weight: 600; color: #0f172a; cursor: pointer;">
+                                        <input type="radio" name="callDisposition" value="${opt}" ${idx === 0 ? 'checked' : ''} onchange="onCallDispositionChange(this.value)" style="accent-color: #7f1d1d; cursor: pointer;">
+                                        <span>${opt}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                            <div id="callFollowupDateWrap" style="display: none; margin-bottom: 0.55rem;">
+                                <label style="display: block; font-size: 0.74rem; font-weight: 700; color: #7f1d1d; margin-bottom: 4px;">
+                                    Call Me Later Date (Today or Future Required) <span style="color: #dc2626;">*</span>
+                                </label>
+                                <input type="date" id="stageModalFollowupDate" min="${new Date().toISOString().split('T')[0]}" style="width: 220px; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 6px 10px; font-size: 0.82rem; font-weight: 600; background: #ffffff; color: #0f172a;">
+                            </div>
+                            <div id="callRemarksWrap" style="display: none;">
+                                <textarea id="stageModalRemarks" class="remarks-textarea" rows="2" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; background: #ffffff; resize: vertical;" placeholder="Enter reason / callback notes..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Button -->
+                    <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.65rem; flex-wrap: wrap; margin-top: 0.85rem;">
+                        ${(student.phone && student.phone !== '-' && student.phone !== '0') ? `
+                            <button type="button" id="widgetCallStudentBtn" class="widget-call-btn" style="height: 38px;" onclick="initiateWidgetCall()">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                                </svg>
+                                <span>Call to student</span>
+                            </button>
+                        ` : ''}
+                        <button type="button" class="tele-btn-action tele-btn-wizard" onclick="saveStageModalUpdate('${student.leadKey}', '${mappedStageName}')" style="height: 38px; padding: 0 1.4rem; font-weight: 700; display: inline-flex; align-items: center; gap: 7px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                                <polyline points="7 3 7 8 15 8"></polyline>
+                            </svg>
+                            <span>Save Stage Status</span>
                         </button>
                     </div>
                 `;
             }
-        });
-    } catch (e) {}
-});
 
-window.previewCrmDocument = function(url, label, fileName) {
-    const pane = document.getElementById('crmDocPreviewPane');
-    const titleEl = document.getElementById('crmDocPreviewTitle');
-    const openLink = document.getElementById('crmDocPreviewOpenLink');
-    const contentEl = document.getElementById('crmDocPreviewContent');
-    if (!pane || !contentEl || !url) return;
+            // Previous Telecaller History Section
+            telecallerWidgetHtml += `
+                    <!-- Telecaller Previous History -->
+                    <div style="margin-top: 1.25rem; border-top: 1px solid #e2e8f0; padding-top: 0.85rem;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.65rem;">
+                            <div style="display: flex; align-items: center; gap: 7px; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #1e293b;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <polyline points="12 6 12 12 14 14"></polyline>
+                                </svg>
+                                <span>Previous Telecaller History</span>
+                            </div>
+                            <span id="stageModalHistoryCount" style="font-size: 0.7rem; font-weight: 700; color: #475569; background: #e2e8f0; padding: 1px 7px; border-radius: 999px;">...</span>
+                        </div>
+                        <div id="stageModalHistoryList" style="display: flex; flex-direction: column; gap: 0.45rem; max-height: 190px; overflow-y: auto;">
+                            <div style="font-size: 0.74rem; color: #94a3b8; padding: 0.35rem 0;">Loading history...</div>
+                        </div>
+                    </div>
+                </div>
+            `;
 
-    if (titleEl) titleEl.textContent = (label || 'Document') + (fileName ? ' — ' + fileName : '');
-    if (openLink) openLink.href = url;
+            let mainContentHtml = '';
 
-    const cleanUrl = url.split('?')[0].toLowerCase();
-    if (/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/.test(cleanUrl)) {
-        contentEl.innerHTML = `<img src="${url}" alt="${label || 'Preview'}" style="max-width: 100%; max-height: 440px; border-radius: 8px; box-shadow: 0 2px 10px rgba(15,23,42,0.12); object-fit: contain;">`;
-    } else if (/\.pdf$/.test(cleanUrl)) {
-        contentEl.innerHTML = `<iframe src="${url}" style="width: 100%; height: 460px; border: 1px solid #cbd5e1; border-radius: 8px;"></iframe>`;
-    } else {
-        contentEl.innerHTML = `<div style="padding: 1.5rem; color: #475569;">Preview is not supported inline for this file type. <a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #1e40af; font-weight: 700;">Click here to open/download</a>.</div>`;
+            if (stage === 'registration') {
+                if (iconEl) iconEl.textContent = '📝';
+                if (titleEl) titleEl.textContent = 'Registration Form Details';
+                if (subTitleEl) subTitleEl.textContent = 'Candidate Assessment & Basic Profile';
+                if (footerNoteEl) footerNoteEl.textContent = 'Verified candidate registration form particulars.';
+
+                const isReg = student.isRegistered === true;
+                mainContentHtml = `
+                    <div class="stage-info-grid">
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Application Number</span>
+                            <span class="card-val font-mono" style="color: #1e40af; font-weight: 700;">${safe(student.appliNo)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Student Full Name</span>
+                            <span class="card-val" style="font-weight: 700;">${safe(student.name)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Primary Mobile Number</span>
+                            <span class="card-val font-mono">+91 ${safe(student.phone)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Email Address</span>
+                            <span class="card-val">${safe(student.email)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Campus Applied</span>
+                            <span class="card-val" style="color: #4338ca; font-weight: 700;">${safe(student.campus)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Program Level / Program</span>
+                            <span class="card-val">${safe(student.programLevel)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Branch / Specialization</span>
+                            <span class="card-val">${safe(student.branch)}</span>
+                        </div>
+
+
+                                                <div class="stage-info-card">
+                            <span class="card-lbl">Registration Date</span>
+                            <span class="card-val font-mono">${safe(student.regDate)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Referee By</span>
+                            <span class="card-val">${safe(student.referredBy)}${student.referredEmpCode && student.referredEmpCode !== '-' ? ' (Emp: ' + safe(student.referredEmpCode) + ')' : ''}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Registration Status</span>
+                            <span class="card-val">
+                                ${isReg
+
+
+
+
+                                    ? '<span class="badge-paid">✓ Completed / Registered</span>'
+                                    : '<span class="badge-fee-due">⏳ Pending Registration</span>'}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            } else if (stage === 'personal') {
+                if (iconEl) iconEl.textContent = '👤';
+                if (titleEl) titleEl.textContent = 'Personal Details';
+                if (subTitleEl) subTitleEl.textContent = 'Candidate Family, Identity, and Residential Particulars';
+                if (footerNoteEl) footerNoteEl.textContent = 'Candidate family, identity, and residential particulars.';
+
+                const per = student.personal || {};
+                mainContentHtml = `
+                    ${!per.isFilled ? `
+                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.75rem 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 1rem;">
+                            <span style="font-size: 0.84rem; color: #64748b;">Candidate personal particulars have not been submitted yet.</span>
+                            <span class="badge-fee-due">⏳ Personal Details Pending</span>
+                        </div>
+                    ` : ''}
+                    <div class="stage-info-grid">
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Application Number</span>
+                            <span class="card-val font-mono" style="color: #1e40af; font-weight: 700;">${safe(student.appliNo)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Student Full Name</span>
+                            <span class="card-val" style="font-weight: 700;">${safe(student.name)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Father / Guardian Name</span>
+                            <span class="card-val">${safe(per.parentName)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Parent Mobile Number</span>
+                            <span class="card-val font-mono">${per.parentPhone && per.parentPhone !== '-' ? '+91 ' + safe(per.parentPhone) : '-'}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Date of Birth</span>
+                            <span class="card-val">${safe(per.dob)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Gender</span>
+                            <span class="card-val">${safe(per.gender)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Caste Category</span>
+                            <span class="card-val">${safe(per.caste)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Village / Street</span>
+                            <span class="card-val">${safe(per.village)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">City / Mandal</span>
+                            <span class="card-val">${safe(per.city)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">District</span>
+                            <span class="card-val">${safe(per.district)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">State</span>
+                            <span class="card-val">${safe(per.state)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">PIN Code</span>
+                            <span class="card-val font-mono">${safe(per.pincode)}</span>
+                        </div>
+                        <div class="stage-info-card" style="grid-column: 1 / -1;">
+                            <span class="card-lbl">Referred By / Portal Channel</span>
+                            <span class="card-val">${safe(per.referredBy)}</span>
+                        </div>
+                    </div>
+                `;
+            } else if (stage === 'academic') {
+                if (iconEl) iconEl.textContent = '🎓';
+                if (titleEl) titleEl.textContent = 'Academic Details';
+                if (subTitleEl) subTitleEl.textContent = 'Candidate Qualification, School/College Records & Scores';
+                if (footerNoteEl) footerNoteEl.textContent = 'Candidate qualification, school/college records, and score particulars.';
+
+                const aca = student.academic || {};
+                const hasTenthMarks = aca.tenthMarks && aca.tenthMarks !== '-' && aca.tenthMarks !== 'null';
+                const hasInterMarks = aca.interMarks && aca.interMarks !== '-' && aca.interMarks !== 'null';
+                const tenthBadge = hasTenthMarks
+                    ? `<span class="badge-paid">${safe(aca.tenthMarks)}</span>`
+                    : `<span class="badge-fee-due" style="background: #f8fafc; color: #64748b; border: 1px solid #cbd5e1; font-weight: 600;">Not Filled</span>`;
+                const interBadge = hasInterMarks
+                    ? `<span class="badge-paid">${safe(aca.interMarks)}</span>`
+                    : `<span class="badge-fee-due" style="background: #f8fafc; color: #64748b; border: 1px solid #cbd5e1; font-weight: 600;">Not Filled</span>`;
+                const tenthScoreVal = hasTenthMarks
+                    ? `<span class="card-val font-mono" style="color: #15803d; font-weight: 700;">${safe(aca.tenthMarks)}</span>`
+                    : `<span class="card-val" style="color: #64748b;">-</span>`;
+                const interScoreVal = hasInterMarks
+                    ? `<span class="card-val font-mono" style="color: #15803d; font-weight: 700;">${safe(aca.interMarks)}</span>`
+                    : `<span class="card-val" style="color: #64748b;">-</span>`;
+
+                mainContentHtml = `
+                    <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+                        ${!aca.isFilled ? `
+                            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.75rem 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                                <span style="font-size: 0.84rem; color: #64748b;">Academic qualification records have not been submitted by the candidate yet.</span>
+                                <span class="badge-fee-due">⏳ Details Pending</span>
+                            </div>
+                        ` : ''}
+
+                        <!-- Class 10 / Secondary Section -->
+                        <div class="academic-card-block">
+                            <div class="academic-card-header">
+                                <span style="display: flex; align-items: center; gap: 8px;">
+                                    <span>🏫</span>
+                                    <span>Class 10 / Secondary School Particulars</span>
+                                </span>
+                                ${tenthBadge}
+                            </div>
+                            <div style="padding: 1rem 1.15rem;">
+                                <div class="stage-info-grid">
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">School Name</span>
+                                        <span class="card-val" style="font-weight: 700;">${safe(aca.tenthSchool)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Board of Education</span>
+                                        <span class="card-val">${safe(aca.tenthBoard)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">School City / Location</span>
+                                        <span class="card-val">${safe(aca.tenthCity)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Passing Year</span>
+                                        <span class="card-val font-mono">${safe(aca.tenthYear)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Score / CGPA</span>
+                                        ${tenthScoreVal}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Class 12 / Intermediate Section -->
+                        <div class="academic-card-block">
+                            <div class="academic-card-header">
+                                <span style="display: flex; align-items: center; gap: 8px;">
+                                    <span>🏛️</span>
+                                    <span>Class 12 / Intermediate / PU-2 Particulars</span>
+                                </span>
+                                ${interBadge}
+                            </div>
+                            <div style="padding: 1rem 1.15rem;">
+                                <div class="stage-info-grid">
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">College / Junior College</span>
+                                        <span class="card-val" style="font-weight: 700;">${safe(aca.interCollege)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Study Board</span>
+                                        <span class="card-val">${safe(aca.interBoard)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">College City</span>
+                                        <span class="card-val">${safe(aca.interCity)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Passing Year</span>
+                                        <span class="card-val font-mono">${safe(aca.interYear)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Score / Percentage</span>
+                                        ${interScoreVal}
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Result Status</span>
+                                        <span class="card-val">${safe(aca.interStatus)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        ${aca.ugCollege && aca.ugCollege !== '-' ? `
+                        <!-- Undergraduate Degree Section -->
+                        <div class="academic-card-block">
+                            <div class="academic-card-header">
+                                <span style="display: flex; align-items: center; gap: 8px;">
+                                    <span>🎓</span>
+                                    <span>Undergraduate Degree Particulars</span>
+                                </span>
+                                <span class="badge-paid">${safe(aca.ugMarks)}</span>
+                            </div>
+                            <div style="padding: 1rem 1.15rem;">
+                                <div class="stage-info-grid">
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">College Name</span>
+                                        <span class="card-val" style="font-weight: 700;">${safe(aca.ugCollege)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">University / Board</span>
+                                        <span class="card-val">${safe(aca.ugUniversity)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Passing Year</span>
+                                        <span class="card-val font-mono">${safe(aca.ugYear)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Score / CGPA</span>
+                                        <span class="card-val font-mono" style="color: #15803d; font-weight: 700;">${safe(aca.ugMarks)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        ` : ''}
+
+                        ${aca.pgCollege && aca.pgCollege !== '-' ? `
+                        <!-- Postgraduate Degree Section -->
+                        <div class="academic-card-block">
+                            <div class="academic-card-header">
+                                <span style="display: flex; align-items: center; gap: 8px;">
+                                    <span>🏛️</span>
+                                    <span>Postgraduate (PG / Master's) Degree Particulars</span>
+                                </span>
+                                <span class="badge-paid">${safe(aca.pgMarks)}</span>
+                            </div>
+                            <div style="padding: 1rem 1.15rem;">
+                                <div class="stage-info-grid">
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">PG College Name</span>
+                                        <span class="card-val" style="font-weight: 700;">${safe(aca.pgCollege)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">University / Board</span>
+                                        <span class="card-val">${safe(aca.pgUniversity)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Passing Year</span>
+                                        <span class="card-val font-mono">${safe(aca.pgYear)}</span>
+                                    </div>
+                                    <div class="stage-info-card">
+                                        <span class="card-lbl">Score / CGPA</span>
+                                        <span class="card-val font-mono" style="color: #15803d; font-weight: 700;">${safe(aca.pgMarks)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+            } else if (stage === 'docs' || stage === 'application') {
+                if (iconEl) iconEl.textContent = '📁';
+                if (titleEl) titleEl.textContent = 'Document Uploads & Certificates';
+                if (subTitleEl) subTitleEl.textContent = 'Candidate Verified Certificate and Document Uploads';
+                if (footerNoteEl) footerNoteEl.textContent = 'Candidate certificate and identity document records.';
+
+                const doc = student.docs || {};
+                const isUploaded = doc.isUploaded === true;
+
+                mainContentHtml = `
+                    <div class="stage-info-grid">
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Application Number</span>
+                            <span class="card-val font-mono" style="color: #1e40af; font-weight: 700;">${safe(student.appliNo)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Student Full Name</span>
+                            <span class="card-val" style="font-weight: 700;">${safe(student.name)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">10th Class Memo</span>
+                            <span class="card-val">${doc.tenthDoc && doc.tenthDoc !== '-' ? '<span class="badge-paid">✓ ' + safe(doc.tenthDoc) + '</span>' : '<span style="color: #94a3b8;">-</span>'}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">12th / Inter Memo</span>
+                            <span class="card-val">${doc.interDoc && doc.interDoc !== '-' ? '<span class="badge-paid">✓ ' + safe(doc.interDoc) + '</span>' : '<span style="color: #94a3b8;">-</span>'}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Aadhar Card</span>
+                            <span class="card-val">${doc.aadharDoc && doc.aadharDoc !== '-' ? '<span class="badge-paid">✓ ' + safe(doc.aadharDoc) + '</span>' : '<span style="color: #94a3b8;">-</span>'}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Transfer Certificate</span>
+                            <span class="card-val">${doc.transferDoc && doc.transferDoc !== '-' ? '<span class="badge-paid">✓ ' + safe(doc.transferDoc) + '</span>' : '<span style="color: #94a3b8;">-</span>'}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Upload Status</span>
+                            <span class="card-val">
+                                ${isUploaded
+                                    ? '<span class="badge-paid">✓ Uploaded & Completed</span>'
+                                    : '<span class="badge-fee-due">⏳ Documents Pending</span>'}
+                            </span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Upload Date & Time</span>
+                            <span class="card-val">${safe(doc.uploadDate, '-')}</span>
+                        </div>
+                    </div>
+                `;
+            } else if (stage === 'fee' || stage === 'payment') {
+                if (iconEl) iconEl.textContent = '💳';
+                if (titleEl) titleEl.textContent = 'Fee Payment Details';
+                if (subTitleEl) subTitleEl.textContent = 'Application Fee Payment & Verification Records';
+                if (footerNoteEl) footerNoteEl.textContent = 'Fee payment and transaction verification particulars.';
+
+                const pay = student.payment || student.fee || {};
+                const isPaid = Boolean(pay.isPaid === true || pay.isFilled === true);
+                const statusBadge = isPaid
+                    ? `<span class="badge-paid">✓ ${safe(pay.status, 'Paid & Verified')}</span>`
+                    : `<span class="badge-fee-due">✕ ${safe(pay.status, 'Fee Due / Unpaid')}</span>`;
+
+                const hasPerCoupon = Boolean(pay.perCoupon && String(pay.perCoupon).trim() !== '' && pay.perCoupon !== '-');
+                const isCounsellerCouponApplied = hasPerCoupon && String(pay.perCouponType || '').toUpperCase() === 'COUNSELLER';
+                const counsellerBadge = isCounsellerCouponApplied && pay.counsellerId
+                    ? `<span style="display:inline-block; margin-left:6px; font-size:0.7rem; background:#e0e7ff; color:#3730a3; border:1px solid #c7d2fe; padding:1px 6px; border-radius:4px; font-family:'JetBrains Mono',monospace;">Counseller ID: ${safe(pay.counsellerId)}</span>`
+                    : '';
+
+                const availableCoupons = Array.isArray(window.ACTIVE_COUNSELLER_COUPONS) ? window.ACTIVE_COUNSELLER_COUPONS : [];
+                const isPhdStudent = Boolean(
+                    student.isPhd === true ||
+                    pay.isPhd === true ||
+                    (student.crmid && String(student.crmid).toUpperCase().startsWith('PHD')) ||
+                    (student.appliNo && String(student.appliNo).toUpperCase().startsWith('PHD')) ||
+                    (student.programLevel && String(student.programLevel).replace(/\./g, '').toUpperCase().includes('PHD'))
+                );
+                let counsellerSelectionHtml = '';
+
+                if (!isPaid) {
+                    if (isPhdStudent) {
+                        counsellerSelectionHtml = `
+                            <div style="margin-top: 1.15rem; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px; padding: 0.75rem 1rem; font-size: 0.8rem; color: #9a3412; font-weight: 600;">
+                                Coupons are not applicable for Ph.D candidates.
+                            </div>
+                        `;
+                    } else if (student.appliNo && student.appliNo !== '-' && student.appliNo !== '0') {
+                        if (availableCoupons.length > 0 || isCounsellerCouponApplied) {
+                            const couponOptions = availableCoupons.map(c => {
+                                const selectedAttr = (pay.sourceCouponId == c.id || (isCounsellerCouponApplied && pay.perCoupon === c.code)) ? 'selected' : '';
+                                return `<option value="${c.id}" ${selectedAttr}>${c.code} — ${c.name} (-₹${Number(c.discount).toLocaleString('en-IN')})</option>`;
+                            }).join('');
+
+                            counsellerSelectionHtml = `
+                                <div style="margin-top: 1.15rem; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 12px; padding: 1rem 1.15rem;">
+                                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 0.7rem;">
+                                        <div style="display: flex; align-items: center; gap: 7px;">
+                                            <span style="font-size: 1.05rem;">🎟️</span>
+                                            <span style="font-size: 0.82rem; font-weight: 800; color: #312e81; text-transform: uppercase; letter-spacing: 0.03em;">Counseller Coupon Concession</span>
+                                        </div>
+                                        ${isCounsellerCouponApplied
+                                            ? `<span class="badge-paid" style="font-size: 0.72rem; background:#e0e7ff; color:#3730a3; border-color:#a5b4fc;">✓ Applied (${safe(pay.perCoupon)}) • Counseller ID: ${safe(pay.counsellerId)}</span>`
+                                            : (hasPerCoupon ? `<span class="badge-paid" style="font-size: 0.72rem;">Personal Coupon Active: ${safe(pay.perCoupon)}</span>` : `<span style="font-size:0.74rem; color:#4338ca; font-weight:700;">Available to Apply</span>`)}
+                                    </div>
+                                    ${availableCoupons.length > 0 ? `
+                                        <div style="display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center;">
+                                            <select id="stageModalCounsellerCouponSelect" class="incharge-select incharge-input-no-icon" style="flex: 1; min-width: 220px; height: 38px; font-size: 0.82rem; border: 1px solid #a5b4fc; border-radius: 8px; padding: 0 10px; background: #ffffff; color: #1e293b; font-weight: 600;">
+                                                <option value="">-- Select Counseller Coupon --</option>
+                                                ${couponOptions}
+                                            </select>
+                                            <button type="button" onclick="applyStageCounsellerCoupon('${student.leadKey}', '${student.appliNo}', this)" style="height: 38px; padding: 0 1.15rem; background: #4338ca; color: #ffffff; border: none; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                                <span>${isCounsellerCouponApplied ? 'Update Coupon' : 'Apply Coupon'}</span>
+                                            </button>
+                                            ${isCounsellerCouponApplied ? `
+                                                <button type="button" onclick="removeStageCounsellerCoupon('${student.leadKey}', '${student.appliNo}', this)" style="height: 38px; padding: 0 0.9rem; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">
+                                                    Remove
+                                                </button>
+                                            ` : ''}
+                                        </div>
+                                        <div style="font-size: 0.74rem; color: #4338ca; margin-top: 6px;">
+                                            Selecting and applying reflects immediately on the student's Fee Payment page with your Counseller ID.
+                                        </div>
+                                    ` : `
+                                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                                            <span style="font-size:0.8rem; color:#3730a3; font-weight:600;">Counseller coupon <strong>${safe(pay.perCoupon)}</strong> (-₹${safe(pay.perDiscount, '0.00')}) is active for this candidate.</span>
+                                            <button type="button" onclick="removeStageCounsellerCoupon('${student.leadKey}', '${student.appliNo}', this)" style="height: 34px; padding: 0 0.9rem; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 8px; font-size: 0.76rem; font-weight: 700; cursor: pointer;">
+                                                Remove
+                                            </button>
+                                        </div>
+                                    `}
+                                </div>
+                            `;
+                        } else {
+                            counsellerSelectionHtml = `
+                                <div style="margin-top: 1.15rem; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 0.75rem 1rem; font-size: 0.78rem; color: #64748b;">
+                                    No active Counseller Coupon is currently available in CRM Discount Coupon Master.
+                                </div>
+                            `;
+                        }
+                    } else {
+                        counsellerSelectionHtml = `
+                            <div style="margin-top: 1.15rem; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 0.75rem 1rem; font-size: 0.78rem; color: #64748b;">
+                                Counseller Coupon can be selected once this candidate completes Register Form (Application Number required).
+                            </div>
+                        `;
+                    }
+                }
+
+                mainContentHtml = `
+                    <div class="stage-info-grid">
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Application Number</span>
+                            <span class="card-val font-mono" style="color: #1e40af; font-weight: 700;">${safe(student.appliNo)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Student Full Name</span>
+                            <span class="card-val" style="font-weight: 700;">${safe(student.name)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Payment Status</span>
+                            <span class="card-val">${statusBadge}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Base Fee</span>
+                            <span class="card-val font-mono" style="font-weight: 700; color: #0f172a;">₹ ${safe(pay.feePayable, '1,200.00')}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">${isPaid ? 'Amount Paid' : 'Net Payable'}</span>
+                            <span class="card-val font-mono" style="font-weight: 700; color: ${isPaid ? '#15803d' : '#b91c1c'};">₹ ${isPaid ? safe(pay.amountPaid, '0.00') : safe(pay.netPayable, safe(pay.feePayable, '1,200.00'))}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Default Coupon</span>
+                            <span class="card-val font-mono" style="color: #059669; font-weight: 700;">${safe(pay.defCoupon, 'None')} (-₹ ${safe(pay.defDiscount, '0.00')})</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">${isCounsellerCouponApplied ? 'Counseller Coupon' : 'Personal / Counseller Coupon'}</span>
+                            <span class="card-val font-mono" style="color: #4338ca; font-weight: 700;">
+                                ${hasPerCoupon ? `${safe(pay.perCoupon)} (-₹ ${safe(pay.perDiscount, '0.00')})` : 'None'}
+                                ${counsellerBadge}
+                            </span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Transaction Reference</span>
+                            <span class="card-val font-mono" style="color: #4338ca;">${safe(pay.txnId)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Payment Method</span>
+                            <span class="card-val">${safe(pay.payType, 'Online (PayU Payment Gateway)')}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Transaction Date & Time</span>
+                            <span class="card-val">${safe(pay.txnDate)}</span>
+                        </div>
+                    </div>
+                    ${counsellerSelectionHtml}
+                `;
+            } else if (stage === 'slot' || stage === 'vsat') {
+                if (iconEl) iconEl.textContent = '📅';
+                if (titleEl) titleEl.textContent = 'Exam Slot & Schedule Details';
+                if (subTitleEl) subTitleEl.textContent = 'V-SAT Examination Slot Particulars';
+
+                const slot = student.slot || {};
+                const isDone = slot.isDone === true || slot.isBooked === true || slot.isFilled === true;
+
+                if (footerNoteEl) {
+                    footerNoteEl.textContent = isDone
+                        ? 'Candidate examination slot booking and schedule particulars.'
+                        : 'Candidate examination schedule is pending.';
+                }
+
+                mainContentHtml = `
+                    <div class="stage-info-grid">
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Application Number</span>
+                            <span class="card-val font-mono" style="color: #1e40af; font-weight: 700;">${safe(student.appliNo)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Student Full Name</span>
+                            <span class="card-val" style="font-weight: 700;">${safe(student.name)}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Exam Slot Selected</span>
+                            <span class="card-val font-mono" style="color: #4338ca; font-weight: 700;">${safe(slot.slotName, '-')}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Examination Date</span>
+                            <span class="card-val font-mono">${safe(slot.examDate, '-')}</span>
+                        </div>
+                        <div class="stage-info-card">
+                            <span class="card-lbl">Booking Status</span>
+                            <span class="card-val">
+                                ${isDone
+                                    ? '<span class="badge-paid">✓ ' + (slot.slotName && slot.slotName.includes('Exempted') ? 'Exempted' : 'Booked / Confirmed') + '</span>'
+                                    : '<span class="badge-fee-due">⏳ Slot Pending</span>'}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (body) {
+                body.innerHTML = mainContentHtml + telecallerWidgetHtml;
+            }
+
+            const modalEl = document.getElementById('studentStageDetailModal');
+            if (modalEl) {
+                modalEl.style.display = 'flex';
+                document.body.style.overflow = 'hidden';
+            }
+
+            // Immediately load previous history for this student
+            loadStageModalHistory(student.appliNo, student.phone);
+
+        } catch (e) {
+            console.error('Error opening student stage modal:', e);
+        }
+    };
+
+    window.closeStudentStageModal = function(forceClose) {
+        if (window.callCompletedForModal && !forceClose) {
+            alert('Call completed! Please fill the widget details and click "Save Stage Status" before closing.');
+            return;
+        }
+        closeDurationRoller();
+        const modalEl = document.getElementById('studentStageDetailModal');
+        if (modalEl) {
+            modalEl.style.display = 'none';
+        }
+        document.body.style.overflow = '';
+    };
+
+    // Load previous history asynchronously for the stage modal
+    function loadStageModalHistory(applinano, phone) {
+        const list = document.getElementById('stageModalHistoryList');
+        const countEl = document.getElementById('stageModalHistoryCount');
+        if (!list) return;
+
+        const targetAppli = (applinano && applinano !== '-' && applinano !== '0') ? applinano : '0';
+        const cleanPhone = (phone && phone !== '-' && phone !== '0') ? phone : '';
+        const url = `${LEADS_BASE}/${encodeURIComponent(targetAppli)}/history?phone=${encodeURIComponent(cleanPhone)}`;
+
+        fetch(url, { headers: { 'Accept': 'application/json' } })
+            .then(res => res.ok ? res.json() : null)
+            .then(data => {
+                if (!data || !data.success || !Array.isArray(data.history) || data.history.length === 0) {
+                    list.innerHTML = '<div style="font-size: 0.75rem; color: #94a3b8; font-style: italic; padding: 0.4rem 0;">No previous history records logged for this candidate.</div>';
+                    if (countEl) countEl.textContent = '0';
+                    return;
+                }
+
+                if (countEl) countEl.textContent = String(data.history.length);
+                list.innerHTML = data.history.map(item => `
+                    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.55rem 0.8rem; font-size: 0.76rem; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
+                            <span style="font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 5px;">
+                                <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #2563eb;"></span>
+                                ${escapeHistoryHtml(item.stage_name)}
+                            </span>
+                            <span style="font-size: 0.7rem; color: #64748b; font-family: 'JetBrains Mono', monospace;">
+                                ${escapeHistoryHtml(item.stage_calltime)} &bull; ${escapeHistoryHtml(item.stage_call_duration)}
+                            </span>
+                        </div>
+                        <div style="margin-top: 0.25rem; color: #475569; font-size: 0.73rem;">
+                            <strong>Person:</strong> ${escapeHistoryHtml(item.stage_callperson)}${item.stage_remark ? ` &nbsp;|&nbsp; <strong>Remarks:</strong> ${escapeHistoryHtml(item.stage_remark)}` : ''}
+                        </div>
+                    </div>
+                `).join('');
+            })
+            .catch(() => {
+                list.innerHTML = '<div style="font-size: 0.75rem; color: #94a3b8; font-style: italic; padding: 0.4rem 0;">No history records available.</div>';
+                if (countEl) countEl.textContent = '0';
+            });
     }
 
-    pane.style.display = 'block';
-    pane.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-};
+    // Save stage update from inside the interactive stage modal
+    window.onCallDispositionChange = function(val) {
+        const remarksWrap = document.getElementById('callRemarksWrap');
+        const dateWrap = document.getElementById('callFollowupDateWrap');
+        const showRemarks = (val === 'Not Interested' || val === 'Call Me Later');
+        const showDate = (val === 'Call Me Later');
+        if (remarksWrap) {
+            remarksWrap.style.display = showRemarks ? 'block' : 'none';
+            if (!showRemarks) {
+                const ta = document.getElementById('stageModalRemarks');
+                if (ta) ta.value = '';
+            }
+        }
+        if (dateWrap) {
+            dateWrap.style.display = showDate ? 'block' : 'none';
+            const dt = document.getElementById('stageModalFollowupDate');
+            if (dt) {
+                const todayYmd = new Date().toISOString().split('T')[0];
+                dt.min = todayYmd;
+                if (!showDate) dt.value = '';
+            }
+        }
+    };
+
+    window.saveStageModalUpdate = function(leadKey, stageName) {
+        const student = window.currentModalStudentData;
+        if (!student) return;
+
+        const callPersonVal = document.getElementById('stageModalCallPerson')?.value || 'Student / Candidate';
+        const callTimeInput = document.getElementById('stageModalCallTime');
+        const callDurationInput = document.getElementById('stageModalCallDuration');
+        const callTimeVal = callTimeInput?.value || '';
+        const callDurationVal = callDurationInput?.value || '';
+        const disp = document.querySelector('input[name="callDisposition"]:checked')?.value || 'Interested';
+
+        if (window.callCompletedForModal) {
+            if (!callTimeVal.trim()) {
+                alert('Call completed: Stage Call Date & Time is mandatory.');
+                if (callTimeInput) callTimeInput.focus();
+                return;
+            }
+            if (!callDurationVal.trim()) {
+                alert('Call completed: Call Duration is mandatory.');
+                if (callDurationInput) callDurationInput.focus();
+                return;
+            }
+        }
+        const rawNote = document.getElementById('stageModalRemarks')?.value || '';
+        const needsNote = (disp === 'Not Interested' || disp === 'Call Me Later');
+        let followupDateVal = null;
+
+        if (disp === 'Call Me Later') {
+            const dtInput = document.getElementById('stageModalFollowupDate');
+            const todayYmd = new Date().toISOString().split('T')[0];
+            followupDateVal = dtInput ? dtInput.value.trim() : '';
+            if (!followupDateVal || followupDateVal < todayYmd) {
+                alert('Please select today or a future date for "Call Me Later".');
+                if (dtInput) dtInput.focus();
+                return;
+            }
+        }
+
+        const remarksVal = (needsNote && rawNote.trim() !== '') ? `${disp}: ${rawNote.trim()}` : disp;
+
+        const targetAppli = (student.appliNo && student.appliNo !== '-' && student.appliNo !== '0')
+            ? student.appliNo
+            : (student.phone || leadKey);
+
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+            || document.querySelector('input[name="_token"]')?.value;
+
+        const btn = event?.currentTarget || document.activeElement;
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<span>Saving...</span>';
+        }
+
+        fetch(`${LEADS_BASE}/${encodeURIComponent(targetAppli)}/update-stage`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                stage_name: stageName,
+                stage_callperson: callPersonVal,
+                stage_calltime: callTimeVal,
+                call_duration: callDurationVal,
+                remarks: remarksVal,
+                followup_date: followupDateVal
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                window.callCompletedForModal = false;
+                if (typeof showToast === 'function') {
+                    showToast(`✓ ${stageName} saved successfully!`);
+                }
+                closeStudentStageModal(true);
+                if (typeof fetchLeadsTable === 'function') {
+                    fetchLeadsTable(1, false);
+                } else {
+                    window.location.reload();
+                }
+            } else {
+                if (typeof showToast === 'function') {
+                    showToast(data.message || 'Update failed', true);
+                } else {
+                    alert(data.message || 'Update failed');
+                }
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<span>Save Stage Status</span>';
+                }
+            }
+        })
+        .catch(err => {
+            console.error('Error saving stage status:', err);
+            if (typeof showToast === 'function') {
+                showToast('Network error updating stage.', true);
+            }
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<span>Save Stage Status</span>';
+            }
+        });
+    };
+
+    // Apply Counseller Coupon from inside Fee Payment Details modal
+    window.applyStageCounsellerCoupon = function(leadKey, appliNo, btnEl) {
+        const select = document.getElementById('stageModalCounsellerCouponSelect');
+        const couponId = select ? select.value : '';
+        if (!couponId) {
+            if (typeof showToast === 'function') {
+                showToast('Please select a Counseller Coupon from the dropdown first.', true);
+            } else {
+                alert('Please select a Counseller Coupon first.');
+            }
+            return;
+        }
+
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+            || document.querySelector('input[name="_token"]')?.value;
+
+        if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.textContent = 'Applying...';
+        }
+
+        fetch(`${LEADS_BASE}/${encodeURIComponent(appliNo)}/apply-counseller-coupon`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({ coupon_id: parseInt(couponId, 10) })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success && data.breakdown) {
+                const b = data.breakdown;
+                const row = document.getElementById('student-row-' + leadKey) || document.querySelector(`tr[data-student*="${leadKey}"]`);
+                if (row) {
+                    try {
+                        const studentObj = JSON.parse(row.getAttribute('data-student'));
+                        const fmt = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                        studentObj.payment = Object.assign({}, studentObj.payment || {}, {
+                            defCoupon: b.def_coupon || 'None',
+                            defDiscount: fmt(b.def_discount),
+                            perCoupon: b.per_coupon || '',
+                            perDiscount: fmt(b.per_discount),
+                            perCouponType: b.per_coupon_type || 'COUNSELLER',
+                            counsellerId: b.counseller_id || data.counseller_id || '',
+                            sourceCouponId: parseInt(couponId, 10),
+                            couponAmount: fmt(b.total_discount),
+                            netPayable: fmt(b.net_payable),
+                            coupon: [b.def_coupon, b.per_coupon].filter(Boolean).join(' + ') || 'None'
+                        });
+                        studentObj.fee = studentObj.payment;
+                        row.setAttribute('data-student', JSON.stringify(studentObj));
+                    } catch (err) {}
+                }
+                if (typeof showToast === 'function') {
+                    showToast(data.message || 'Counseller coupon applied!');
+                }
+                openStudentStageModal(leadKey, 'fee');
+                if (typeof fetchLeadsTable === 'function') {
+                    fetchLeadsTable(1, false);
+                }
+            } else {
+                if (typeof showToast === 'function') {
+                    showToast(data.message || 'Could not apply coupon', true);
+                } else {
+                    alert(data.message || 'Could not apply coupon');
+                }
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.textContent = 'Apply Coupon';
+                }
+            }
+        })
+        .catch(() => {
+            if (typeof showToast === 'function') {
+                showToast('Network error applying Counseller coupon.', true);
+            }
+            if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.textContent = 'Apply Coupon';
+            }
+        });
+    };
+
+    // Remove Counseller Coupon from inside Fee Payment Details modal
+    window.removeStageCounsellerCoupon = function(leadKey, appliNo, btnEl) {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+            || document.querySelector('input[name="_token"]')?.value;
+
+        if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.textContent = 'Removing...';
+        }
+
+        fetch(`${LEADS_BASE}/${encodeURIComponent(appliNo)}/remove-counseller-coupon`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({})
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success && data.breakdown) {
+                const b = data.breakdown;
+                const row = document.getElementById('student-row-' + leadKey) || document.querySelector(`tr[data-student*="${leadKey}"]`);
+                if (row) {
+                    try {
+                        const studentObj = JSON.parse(row.getAttribute('data-student'));
+                        const fmt = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                        studentObj.payment = Object.assign({}, studentObj.payment || {}, {
+                            defCoupon: b.def_coupon || 'None',
+                            defDiscount: fmt(b.def_discount),
+                            perCoupon: '',
+                            perDiscount: '0.00',
+                            perCouponType: '',
+                            counsellerId: '',
+                            sourceCouponId: null,
+                            couponAmount: fmt(b.total_discount),
+                            netPayable: fmt(b.net_payable),
+                            coupon: b.def_coupon || 'None'
+                        });
+                        studentObj.fee = studentObj.payment;
+                        row.setAttribute('data-student', JSON.stringify(studentObj));
+                    } catch (err) {}
+                }
+                if (typeof showToast === 'function') {
+                    showToast(data.message || 'Counseller coupon removed.');
+                }
+                openStudentStageModal(leadKey, 'fee');
+                if (typeof fetchLeadsTable === 'function') {
+                    fetchLeadsTable(1, false);
+                }
+            } else {
+                if (typeof showToast === 'function') {
+                    showToast(data.message || 'Could not remove coupon', true);
+                }
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.textContent = 'Remove';
+                }
+            }
+        })
+        .catch(() => {
+            if (typeof showToast === 'function') {
+                showToast('Network error removing Counseller coupon.', true);
+            }
+            if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.textContent = 'Remove';
+            }
+        });
+    };
+
+    // Dual Horizontal Scrollbar Sync (Top + Bottom) for Allotted Leads Table
+    window.initAllottedDualScroll = function() {
+        const topScroll = document.getElementById('allottedTopScroll');
+        const topInner = document.getElementById('allottedTopScrollInner');
+        const tableScroll = document.getElementById('allottedTableScroll');
+        const table = document.getElementById('allottedLeadsTable');
+
+        if (!topScroll || !topInner || !tableScroll || !table) return;
+
+        const syncWidth = function() {
+            const width = table.scrollWidth;
+            topInner.style.width = width + 'px';
+            topScroll.style.display = width > tableScroll.clientWidth ? 'block' : 'none';
+        };
+
+        let activeDriver = null;
+        let driverTimer = null;
+        const lockDriver = function(name) {
+            activeDriver = name;
+            if (driverTimer) clearTimeout(driverTimer);
+            driverTimer = setTimeout(function() { activeDriver = null; }, 180);
+        };
+
+        ['pointerdown', 'mousedown', 'touchstart', 'wheel', 'keydown'].forEach(function(evt) {
+            topScroll.addEventListener(evt, function() { lockDriver('top'); }, { passive: true });
+            tableScroll.addEventListener(evt, function() { lockDriver('table'); }, { passive: true });
+        });
+
+        topScroll.onscroll = function() {
+            if (activeDriver && activeDriver !== 'top') return;
+            lockDriver('top');
+            const target = Math.round(topScroll.scrollLeft);
+            if (Math.abs(tableScroll.scrollLeft - target) >= 2) {
+                tableScroll.scrollLeft = target;
+            }
+        };
+
+        tableScroll.onscroll = function() {
+            if (activeDriver && activeDriver !== 'table') return;
+            lockDriver('table');
+            const target = Math.round(tableScroll.scrollLeft);
+            if (Math.abs(topScroll.scrollLeft - target) >= 2) {
+                topScroll.scrollLeft = target;
+            }
+        };
+
+        syncWidth();
+        if (typeof ResizeObserver !== 'undefined') {
+            if (window._allottedScrollObserver) {
+                window._allottedScrollObserver.disconnect();
+            }
+            window._allottedScrollObserver = new ResizeObserver(syncWidth);
+            window._allottedScrollObserver.observe(tableScroll);
+            window._allottedScrollObserver.observe(table);
+        } else {
+            window.removeEventListener('resize', syncWidth);
+            window.addEventListener('resize', syncWidth);
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        initAllottedDualScroll();
+    });
+
+    window.initiateWidgetCall = function() {
+        const student = window.currentModalStudentData;
+        const btn = document.getElementById('widgetCallStudentBtn');
+        if (!student || !student.phone) return;
+        window.initiateTelephonyCall(btn, student.phone, student.leadKey || null);
+    };
+
+    function formatCallDuration(totalSeconds) {
+        const sec = Math.max(1, Math.round(Number(totalSeconds) || 0));
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        if (m > 0 && s > 0) return `${m} min${m > 1 ? 's' : ''} ${s} sec${s > 1 ? 's' : ''}`;
+        if (m > 0) return `${m} min${m > 1 ? 's' : ''}`;
+        return `${s} sec${s > 1 ? 's' : ''}`;
+    }
+
+    function toLocalDatetimeInputValue(d) {
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function renderFloatingCallWidget(phone, statusText, isTestMode) {
+        let el = document.getElementById('floatingCallWidget');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'floatingCallWidget';
+            el.className = 'fcw-card';
+            document.body.appendChild(el);
+        }
+        el.style.display = 'block';
+        el.innerHTML = `
+            <div class="fcw-head">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="width:10px;height:10px;border-radius:50%;background:#22c55e;display:inline-block;"></span>
+                    <strong style="font-size:0.95rem;">Active Call</strong>
+                </div>
+                <span id="fcwTimer" style="font-family:monospace;font-size:1.05rem;font-weight:800;color:#93c5fd;">00:00</span>
+            </div>
+            <div class="fcw-body">
+                <div id="fcwStatus" style="font-size:0.88rem;line-height:1.45;color:#e2e8f0;margin-bottom:0.9rem;">${statusText}</div>
+                <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+                    ${isTestMode ? `<button type="button" class="fcw-btn fcw-btn-test" onclick="completeCallFromWidget(true)">✓ Complete Test Call</button>` : ''}
+                    <button type="button" class="fcw-btn fcw-btn-ghost" onclick="hideFloatingCallWidget()">Hide</button>
+                </div>
+            </div>
+        `;
+    }
+
+    window.hideFloatingCallWidget = function() {
+        const el = document.getElementById('floatingCallWidget');
+        if (el) el.style.display = 'none';
+    };
+
+    window.completeCallFromWidget = function(isTest, durationSecondsOverride) {
+        if (window._fcwTimerInterval) {
+            clearInterval(window._fcwTimerInterval);
+            window._fcwTimerInterval = null;
+        }
+        const startedAt = window._activeCallStartedAt || new Date();
+        const elapsedSec = durationSecondsOverride != null
+            ? Number(durationSecondsOverride)
+            : Math.max(1, Math.round((Date.now() - startedAt.getTime()) / 1000));
+
+        const timeInput = document.getElementById('stageModalCallTime');
+        const durInput = document.getElementById('stageModalCallDuration');
+        if (timeInput) timeInput.value = toLocalDatetimeInputValue(startedAt);
+        if (durInput) durInput.value = formatCallDuration(elapsedSec);
+
+        window.callCompletedForModal = true;
+        const notice = document.getElementById('callMandatoryNotice');
+        if (notice) notice.style.display = 'block';
+        const s1 = document.getElementById('callTimeReqStar');
+        const s2 = document.getElementById('callDurReqStar');
+        if (s1) s1.style.display = 'inline';
+        if (s2) s2.style.display = 'inline';
+
+        const statusEl = document.getElementById('fcwStatus');
+        if (statusEl) statusEl.textContent = (isTest ? 'Test call completed' : 'Call completed') + ` (${formatCallDuration(elapsedSec)}). Fill & save modal.`;
+
+        const btn = document.getElementById('widgetCallStudentBtn');
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span>Call to student</span>`;
+        }
+        setTimeout(() => hideFloatingCallWidget(), 3000);
+    };
+
+    // ================= CLICK-TO-CALL THROUGH THE QUEUE (Call -> Cancel / Hang up) =================
+    window._queueCall = null;   // the call in progress: { ref, leadKey, phone, status, clickedAt, answeredAt, timer, btnHtml }
+
+    function queueCallRequest(method, url, body) {
+        return fetch(url, {
+            method: method,
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+            },
+            body: body ? JSON.stringify(body) : undefined
+        }).then(async function(res) {
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                const expired = res.status === 401 || res.status === 419;
+                throw new Error(expired ? 'Session expired, please reload the page.' : (data.message || ('Call error (HTTP ' + res.status + ')')));
+            }
+            return data;
+        });
+    }
+
+    function showQueueCallWidget(call) {
+        let el = document.getElementById('floatingCallWidget');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'floatingCallWidget';
+            el.className = 'fcw-card';
+            document.body.appendChild(el);
+        }
+        el.style.display = 'block';
+        el.innerHTML = `
+            <div class="fcw-head">
+                <strong id="fcwPhone" style="font-size:0.95rem;"></strong>
+                <span id="fcwTimer" style="font-family:monospace;font-size:1.05rem;font-weight:800;color:#93c5fd;">00:00</span>
+            </div>
+            <div class="fcw-body">
+                <div id="fcwStatus" style="font-size:0.88rem;line-height:1.45;color:#e2e8f0;margin-bottom:0.9rem;"></div>
+                <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+                    <button type="button" id="fcwHangupBtn" class="fcw-btn fcw-btn-end" onclick="hangupQueueCall()">Cancel</button>
+                    <button type="button" class="fcw-btn fcw-btn-ghost" onclick="hideFloatingCallWidget()">Hide</button>
+                </div>
+            </div>
+        `;
+        document.getElementById('fcwPhone').textContent = 'Call: ' + call.phone;
+        updateQueueCallWidget(call);
+    }
+
+    function updateQueueCallWidget(call) {
+        const labels = {
+            sending: 'Adding to queue...',
+            queued: 'In queue...',
+            claimed: 'Your phone is ringing, please answer it.',
+            originated: 'Calling the student / in call.'
+        };
+        const statusEl = document.getElementById('fcwStatus');
+        const hangBtn = document.getElementById('fcwHangupBtn');
+        if (statusEl) statusEl.textContent = labels[call.status] || call.status;
+        if (hangBtn) {
+            hangBtn.disabled = !call.ref;
+            hangBtn.textContent = call.status === 'originated' ? 'Hang up' : 'Cancel';
+        }
+        if (call.hangupAt) {                        // hangup sent, call not over yet
+            const waiting = Date.now() - call.hangupAt < 10000;
+            if (hangBtn) hangBtn.disabled = waiting;
+            if (statusEl) statusEl.textContent = waiting ? 'Hanging up...' : 'The call is still active. Please try again or cut it on your phone.';
+        }
+    }
+
+    // The call is over. talked = the telecaller answered, so the stage form must be filled in.
+    function finishQueueCall(call, talked, message) {
+        if (window._queueCall !== call) return;
+        window._queueCall = null;
+        clearTimeout(call.timer);
+        clearInterval(window._fcwTimerInterval);
+        window._fcwTimerInterval = null;
+
+        const hangBtn = document.getElementById('fcwHangupBtn');
+        if (hangBtn) hangBtn.style.display = 'none';
+        const btn = document.getElementById('widgetCallStudentBtn');
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = call.btnHtml;
+        }
+
+        const openStudent = window.currentModalStudentData;
+        const sameStudent = openStudent && String(openStudent.leadKey) === String(call.leadKey);
+        if (talked && sameStudent) {
+            window._activeCallStartedAt = call.answeredAt || call.clickedAt;
+            const seconds = Math.max(1, Math.round((Date.now() - window._activeCallStartedAt.getTime()) / 1000));
+            completeCallFromWidget(false, seconds);
+            return;
+        }
+        const statusEl = document.getElementById('fcwStatus');
+        if (statusEl) statusEl.textContent = message;
+        setTimeout(function() { if (!window._queueCall) hideFloatingCallWidget(); }, 5000);
+    }
+
+    function applyQueueCallStatus(call, status, error) {
+        if (window._queueCall !== call) return;
+        if (status === 'originated' && !call.answeredAt) call.answeredAt = new Date();
+        if (['queued', 'claimed', 'originated'].includes(status)) {
+            call.status = status;
+            updateQueueCallWidget(call);
+            call.timer = setTimeout(function() { pollQueueCall(call); }, status === 'originated' && !call.hangupAt ? 2000 : 1000);
+        } else if (status === 'ended') {
+            finishQueueCall(call, true, 'Call ended.');
+        } else if (status === 'cancelled') {
+            finishQueueCall(call, false, 'Call cancelled.');
+        } else if (status === 'expired') {
+            finishQueueCall(call, false, 'Phone system is offline. Please try again.');
+        } else {
+            finishQueueCall(call, false, 'Call failed' + (error ? ': ' + error : '.'));
+        }
+    }
+
+    function pollQueueCall(call) {
+        queueCallRequest('GET', '/telephony/call/' + call.ref)
+            .then(function(s) { applyQueueCallStatus(call, s.status, s.error); })
+            .catch(function(err) {
+                if (window._queueCall !== call) return;
+                const statusEl = document.getElementById('fcwStatus');
+                if (statusEl) statusEl.textContent = err.message;
+                call.timer = setTimeout(function() { pollQueueCall(call); }, 3000);
+            });
+    }
+
+    window.hangupQueueCall = function() {
+        const call = window._queueCall;
+        if (!call || !call.ref) return;
+        const hangBtn = document.getElementById('fcwHangupBtn');
+        if (hangBtn) hangBtn.disabled = true;
+        queueCallRequest('POST', '/telephony/hangup/' + call.ref)
+            .then(function(data) {
+                if (window._queueCall !== call) return;
+                if (data.result === 'cancelled') {
+                    finishQueueCall(call, false, 'Call cancelled.');
+                    return;
+                }
+                call.hangupAt = Date.now();         // polling shows the end once the phone system confirms it
+                updateQueueCallWidget(call);
+            })
+            .catch(function(err) {
+                if (hangBtn) hangBtn.disabled = false;
+                const statusEl = document.getElementById('fcwStatus');
+                if (statusEl) statusEl.textContent = err.message;
+            });
+    };
+
+    window.initiateTelephonyCall = async function(btn, phone, leadId) {
+        if (!phone) return;
+        if (window._queueCall) {                    // one call at a time: show the one in progress
+            const el = document.getElementById('floatingCallWidget');
+            if (el) el.style.display = 'block';
+            return;
+        }
+        const call = {
+            ref: null, leadKey: leadId, phone: phone, status: 'sending',
+            clickedAt: new Date(), answeredAt: null, timer: null, btnHtml: btn ? btn.innerHTML : 'Call to student'
+        };
+        window._queueCall = call;
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<span>Calling...</span>';
+        }
+        showQueueCallWidget(call);
+
+        clearInterval(window._fcwTimerInterval);
+        window._fcwTimerInterval = setInterval(function() {
+            const tEl = document.getElementById('fcwTimer');
+            if (!tEl || !call.answeredAt) return;   // counts from when the telecaller answers
+            const sec = Math.floor((Date.now() - call.answeredAt.getTime()) / 1000);
+            tEl.textContent = String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+        }, 1000);
+
+        try {
+            const data = await queueCallRequest('POST', '/telephony/call', {
+                phone: String(phone),
+                lead_id: Number.isInteger(leadId) ? leadId : null
+            });
+            call.ref = data.ref;
+            applyQueueCallStatus(call, data.status);
+        } catch (err) {
+            finishQueueCall(call, false, err.message);
+        }
+    };
 </script>
 </body>
 </html>
