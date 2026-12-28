@@ -180,7 +180,7 @@
 
                 <!-- Fixed-Format Table (Columns A to U) -->
                 <div class="vsat-table-wrap">
-                    <table class="vsat-table" id="vsatUploadTable">
+                    <table class="vsat-table mobile-cards" id="vsatUploadTable">
                         <thead>
                             <tr>
                                 @foreach(['A (App No)','B (Name)','C (App No)','D (DOB)','E','F','G','H','I','J','K','L','M','N','O','P (Phone)','Q','R','S (Exam Date)','T (Slot)','U (Mode)'] as $colLabel)

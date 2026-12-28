@@ -1,0 +1,648 @@
+/*
+ * Phone layout for the CRM pages. Loaded by layouts/crm-sidebar after the page styles.
+ * Everything is inside a phone-width media query, so desktop pages are not affected.
+ * Many pages use inline styles, which is why most rules need !important.
+ */
+.cell-weekday {
+    display: none;
+}
+
+/* The closed drawer must not leave its shadow on the left edge */
+@media (max-width: 991px) {
+    .app-sidebar:not(.mobile-open) {
+        box-shadow: none !important;
+    }
+}
+
+@media (max-width: 768px) {
+    /* ---------- Page frame ---------- */
+    .main-body {
+        padding: 0.75rem !important;
+    }
+
+    .top-bar-left,
+    .topbar-page-breadcrumb {
+        min-width: 0;
+    }
+
+    .topbar-page-breadcrumb {
+        overflow: hidden;
+    }
+
+    .breadcrumb-active-tag {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        box-sizing: border-box;
+    }
+
+    /* No room for the page name next to a shortcut button */
+    .top-bar:has(.btn-header-action) .topbar-page-breadcrumb {
+        display: none;
+    }
+
+    /* Sign Out is also in the name menu */
+    .topbar-quick-logout-btn {
+        display: none !important;
+    }
+
+    .topbar-toggle-sidebar-btn {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .app-sidebar .submenu-link,
+    .app-sidebar .accordion-header,
+    .role-menu-item,
+    .role-menu-logout-btn {
+        min-height: 44px;
+        align-items: center;
+    }
+
+    /* Phones zoom into the page when a field has text smaller than 16px */
+    .main-body input:not([type="checkbox"]):not([type="radio"]),
+    .main-body select,
+    .main-body textarea,
+    .stage-detail-modal-body input:not([type="checkbox"]):not([type="radio"]),
+    .stage-detail-modal-body select,
+    .stage-detail-modal-body textarea,
+    .slot-input {
+        font-size: 16px !important;
+        min-height: 42px;
+    }
+
+    /* ---------- Tables as cards (labels come from public/js/mobile.js) ---------- */
+    .allotted-top-scroll,
+    .crm-top-scroll,
+    .td-top-scroll {
+        display: none !important;
+    }
+
+    div:has(> table.mobile-cards):not(.ned-modal-body) {
+        max-height: none !important;
+        overflow: visible !important;
+        border: 0 !important;
+    }
+
+    table.mobile-cards,
+    table.mobile-cards > tbody {
+        display: block;
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    table.mobile-cards > thead {
+        display: none;
+    }
+
+    table.mobile-cards > tbody {
+        padding: 0.65rem;
+        box-sizing: border-box;
+    }
+
+    table.mobile-cards > tbody > tr {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 0.65rem 0.6rem;
+        padding: 0.85rem;
+        margin-bottom: 0.65rem;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+    }
+
+    table.mobile-cards > tbody > tr:last-child {
+        margin-bottom: 0;
+    }
+
+    table.mobile-cards > tbody > tr > td {
+        display: block;
+        grid-column: span 3;
+        position: static !important;
+        width: auto !important;
+        max-width: none !important;
+        min-width: 0;
+        padding: 0 !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        text-align: left !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+    }
+
+    table.mobile-cards > tbody > tr > td::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 3px;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #64748b;
+    }
+
+    table.mobile-cards > tbody > tr > td.is-blank {
+        display: none;
+    }
+
+    table.mobile-cards > tbody > tr > td[colspan] {
+        grid-column: 1 / -1;
+        text-align: center !important;
+    }
+
+    table.mobile-cards > tbody > tr > td > div {
+        text-align: left !important;
+    }
+
+    /* Long text and buttons take the full card width */
+    #examScheduleTable > tbody > tr > td:nth-child(3),
+    #examScheduleTable > tbody > tr > td:nth-child(7),
+    #totalDetailsTable > tbody > tr > td:nth-child(4),
+    #totalDetailsTable > tbody > tr > td:nth-child(7),
+    #totalDetailsTable > tbody > tr > td:last-child,
+    #vsatUploadTable > tbody > tr > td:nth-child(2),
+    .fu-table > tbody > tr > td:nth-child(8),
+    .data-table > tbody > tr > td:nth-child(6),
+    .data-table > tbody > tr > td:nth-child(7) {
+        grid-column: 1 / -1 !important;
+    }
+
+    /* Row numbers are not useful on a card */
+    #examScheduleTable > tbody > tr > td:first-child:not([colspan]),
+    #totalDetailsTable > tbody > tr > td:first-child:not([colspan]),
+    .fu-table > tbody > tr > td:first-child:not([colspan]) {
+        display: none;
+    }
+
+    #totalDetailsTable > tbody > tr > td:last-child button {
+        width: 100%;
+        min-height: 44px;
+        font-size: 0.85rem !important;
+    }
+
+    /* Student stages: three wide buttons in a row */
+    #allottedLeadsTable > tbody > tr > td:nth-child(n + 5):not([colspan]),
+    #registerListTable > tbody > tr > td:nth-child(n + 4):not([colspan]) {
+        grid-column: span 2;
+    }
+
+    #registerListTable > tbody > tr > td:nth-child(3):not([colspan]) {
+        grid-column: 1 / -1;
+    }
+
+    #allottedLeadsTable > tbody > tr > td:nth-child(n + 5) .tracking-pill,
+    #registerListTable > tbody > tr > td:nth-child(n + 4) .tracking-pill,
+    #registerListTable > tbody > tr > td:last-child .btn-action-sm {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-width: 0;
+        min-height: 42px;
+        padding: 0 4px !important;
+        box-sizing: border-box;
+        text-align: center;
+        white-space: normal;
+    }
+
+    #allottedLeadsTable .pill-na,
+    #registerListTable .pill-na {
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+    }
+
+    #allottedLeadsTable > tbody > tr > td:nth-child(n + 5):not([colspan]) {
+        align-self: end;
+    }
+
+    #allottedLeadsTable > tbody > tr > td:nth-child(4) > span {
+        white-space: normal !important;
+    }
+
+    [data-theme-mode="dark"] #allottedLeadsTable .pill-na,
+    [data-theme-mode="dark"] #registerListTable .pill-na {
+        background: #1e293b;
+        border-color: #475569;
+    }
+
+    [data-theme-mode="dark"] table.mobile-cards > tbody > tr {
+        background: #0b1120;
+        border-color: #1e293b;
+    }
+
+    [data-theme-mode="dark"] table.mobile-cards > tbody > tr > td::before {
+        color: #94a3b8;
+    }
+
+    /* Pages set dark text inline; on a dark card it would be invisible */
+    [data-theme-mode="dark"] table.mobile-cards > tbody > tr > td,
+    [data-theme-mode="dark"] table.mobile-cards > tbody > tr > td [style*="color: #0f172a"] {
+        color: #e2e8f0 !important;
+    }
+
+    .tele-pagination-bar {
+        flex-direction: column;
+        gap: 0.6rem;
+        align-items: center !important;
+    }
+
+    .tele-pagination-links .pagination {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    /* ---------- Search and filter bars ---------- */
+    .leads-dir-toolbar {
+        flex-wrap: wrap !important;
+    }
+
+    .leads-dir-toolbar .leads-search-wrapper {
+        flex: 1 1 100% !important;
+    }
+
+    .leads-dir-toolbar #btnResetFilters {
+        min-height: 42px;
+        flex: 1 1 auto !important;
+        justify-content: center;
+    }
+
+    .filter-panel > div,
+    .filter-panel > div > div,
+    .total-details-filters-group {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem !important;
+        width: 100%;
+        overflow: visible !important;
+    }
+
+    .filter-panel > div > div {
+        grid-column: 1 / -1;
+    }
+
+    .filter-panel > div > div > *,
+    .filter-panel .filter-select,
+    .total-details-filters-group > *,
+    .total-details-filters-group input {
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        min-height: 42px;
+        box-sizing: border-box;
+        justify-content: center;
+    }
+
+    .filter-panel input[type="text"],
+    .filter-panel .btn-reset-action,
+    .total-details-filters-group > div:first-child {
+        grid-column: 1 / -1;
+    }
+
+    .filter-panel input.filter-select {
+        background-image: none !important;
+    }
+
+    #registerListSearchInput {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .register-search-form,
+    .register-list-tools {
+        flex: 1 1 100% !important;
+        min-width: 0;
+        max-width: 100% !important;
+    }
+
+    .register-list-tools {
+        flex-wrap: wrap;
+    }
+
+    .register-list-tools > * {
+        flex: 1 1 auto;
+        justify-content: center;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .fu-head form {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    .fu-head form > * {
+        width: 100% !important;
+        height: 42px !important;
+        line-height: 40px !important;
+        box-sizing: border-box;
+        text-align: center;
+    }
+
+    .fu-head form > input {
+        grid-column: 1 / -1;
+        text-align: left;
+    }
+
+    .fu-pills {
+        flex-wrap: nowrap !important;
+        overflow-x: auto;
+    }
+
+    .fu-pills .fu-pill {
+        flex: 0 0 auto;
+    }
+
+    /* ---------- Student pop-up: full screen, call buttons always in reach ---------- */
+    .stage-detail-modal-backdrop {
+        width: 100% !important;
+        height: 100dvh !important;
+        padding: 0 !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        animation: none !important;
+    }
+
+    .stage-detail-modal-card {
+        width: 100% !important;
+        max-width: none !important;
+        height: 100% !important;
+        max-height: none !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        animation: none !important;
+    }
+
+    .stage-detail-modal-header {
+        padding: 0.75rem 1rem !important;
+    }
+
+    .stage-detail-modal-header .reg-modal-close-icon-btn {
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+    }
+
+    .stage-detail-modal-body {
+        max-height: none !important;
+        min-height: 0 !important;
+        padding: 0.85rem !important;
+    }
+
+    /* The header already has a close button */
+    .stage-detail-modal-footer {
+        display: none !important;
+    }
+
+    .stage-info-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.5rem !important;
+    }
+
+    .stage-info-card {
+        padding: 0.55rem 0.7rem !important;
+    }
+
+    .stage-call-choice {
+        min-height: 42px;
+        box-sizing: border-box;
+    }
+
+    .stage-detail-modal-body:has(.stage-call-actions) {
+        padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important;
+    }
+
+    .stage-call-actions {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 5;
+        margin: 0 !important;
+        padding: 0.7rem 0.85rem calc(0.7rem + env(safe-area-inset-bottom));
+        flex-wrap: nowrap !important;
+        background: #ffffff;
+        border-top: 1px solid #e2e8f0;
+        box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.08);
+    }
+
+    .stage-call-actions > button {
+        flex: 1 1 0;
+        height: 48px !important;
+        padding: 0 0.5rem !important;
+        justify-content: center;
+    }
+
+    [data-theme-mode="dark"] .stage-call-actions {
+        background: #0f172a;
+        border-top-color: #1e293b;
+    }
+
+    /* The running call sits above the pinned buttons */
+    .fcw-card {
+        left: 12px !important;
+        right: 12px !important;
+        bottom: calc(80px + env(safe-area-inset-bottom)) !important;
+        width: auto !important;
+        max-width: none !important;
+    }
+
+    .fcw-btn {
+        height: 44px !important;
+        flex: 1 1 0;
+        justify-content: center;
+    }
+
+    /* ---------- Exam calendars: one day per line ---------- */
+    .calendar-weekdays,
+    .ned-dow,
+    .calendar-cell.outside-month,
+    .ned-cell.is-muted {
+        display: none !important;
+    }
+
+    .calendar-grid,
+    .ned-grid {
+        display: block !important;
+    }
+
+    .calendar-cell,
+    .ned-cell {
+        display: grid !important;
+        grid-template-columns: 92px minmax(0, 1fr);
+        align-items: center;
+        gap: 0.6rem !important;
+        min-height: 0 !important;
+        padding: 0.6rem 0.75rem !important;
+        border-right: 0 !important;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .cell-weekday {
+        display: inline;
+        margin-left: 4px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #64748b;
+    }
+
+    .calendar-cell .cell-header {
+        display: block !important;
+        margin: 0 !important;
+    }
+
+    .calendar-cell .cell-total-badge {
+        display: inline-block;
+        margin-top: 4px;
+    }
+
+    .calendar-cell .cell-slots,
+    .ned-cell > div:last-child:not(.ned-day-top) {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem !important;
+        margin: 0 !important;
+    }
+
+    .calendar-cell .slot-row,
+    .ned-stu-btn,
+    .ned-lock-btn,
+    .ned-locked-badge {
+        min-height: 42px;
+        padding: 0 0.6rem !important;
+        font-size: 0.8rem !important;
+        display: flex !important;
+        align-items: center;
+        box-sizing: border-box;
+    }
+
+    .ned-lock-btn,
+    .ned-locked-badge {
+        justify-content: center;
+    }
+
+    .calendar-nav {
+        flex-wrap: wrap !important;
+    }
+
+    .emp-month-totals {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    .slot-modal-box,
+    .advance-alert-box {
+        max-height: calc(100dvh - 2rem);
+        overflow-y: auto !important;
+    }
+
+    /* ---------- Telecaller KPI ---------- */
+    .telecaller-charts-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    div:has(> .telecaller-filter-wrapper) {
+        flex-wrap: wrap;
+        flex-shrink: 1 !important;
+    }
+
+    #telecallerDropdownFilter {
+        min-width: 0 !important;
+        width: 100%;
+    }
+
+    /* ---------- SMS tracker ---------- */
+    .main-content {
+        padding: 0.75rem !important;
+        box-sizing: border-box;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    .page-header {
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 0.75rem;
+    }
+
+    .page-title {
+        font-size: 1.2rem !important;
+        white-space: normal !important;
+    }
+
+    .page-subtitle {
+        white-space: normal !important;
+    }
+
+    .header-actions-group {
+        flex-wrap: wrap !important;
+    }
+
+    .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.6rem !important;
+    }
+
+    .metric-card {
+        padding: 0.75rem !important;
+        min-width: 0;
+    }
+
+    .filter-form-single-row {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    .filter-form-single-row > * {
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: 42px;
+        box-sizing: border-box;
+    }
+
+    .filter-form-single-row .filter-search-box {
+        grid-column: 1 / -1;
+    }
+
+    /* ---------- Bulk counsellor attendance ---------- */
+    .att-kpi-card {
+        flex-wrap: wrap;
+        gap: 0.35rem;
+    }
+
+    .att-actions {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    .att-actions > button {
+        min-height: 44px;
+        height: auto !important;
+    }
+
+    .att-actions > button:last-child {
+        grid-column: 1 / -1;
+    }
+
+    .att-matrix {
+        grid-template-columns: minmax(0, 1fr) !important;
+        padding: 0.75rem !important;
+    }
+
+    .att-tile {
+        min-height: 48px;
+    }
+
+    .att-chk {
+        width: 22px !important;
+        height: 22px !important;
+    }
+}
+
+/* Smallest phones: no room for the SMS card icons */
+@media (max-width: 350px) {
+    .metric-icon-disc {
+        display: none !important;
+    }
+}

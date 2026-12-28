@@ -282,7 +282,7 @@
                 </div>
 
                 <div class="table-responsive">
-                    <table class="crm-table" id="financeTable">
+                    <table class="crm-table mobile-cards" id="financeTable">
                         <thead>
                             <tr>
                                 <th style="white-space: nowrap;">Payu Txn-ID</th>

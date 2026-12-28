@@ -399,7 +399,7 @@
                 <div class="content-card">
                     <!-- Search Toolbar & CSV Export -->
                     <div style="padding: 1.25rem 1.5rem; background: #ffffff; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
-                        <form method="GET" action="{{ $isTrackingPage ? route('crm.crmdatatracking') : route('crm.stdsearch') }}" style="display: flex; gap: 0.75rem; flex: 1; max-width: 580px;">
+                        <form class="register-search-form" method="GET" action="{{ $isTrackingPage ? route('crm.crmdatatracking') : route('crm.stdsearch') }}" style="display: flex; gap: 0.75rem; flex: 1; max-width: 580px;">
                             @if(!$isTrackingPage)
                                 <input type="hidden" name="tab" value="stdsearch">
                             @endif
@@ -414,7 +414,7 @@
                             </button>
                         </form>
 
-                        <div style="display: flex; align-items: center; gap: 0.85rem;">
+                        <div class="register-list-tools" style="display: flex; align-items: center; gap: 0.85rem;">
                             <div id="registerListCountBadge" style="font-size: 0.85rem; font-weight: 700; color: #334155; background: #f8fafc; padding: 8px 14px; border-radius: 8px; border: 1px solid #e2e8f0; white-space: nowrap;">
                                 Total Records: {{ $allStudents->count() }}
                             </div>
@@ -532,7 +532,7 @@
                     </div>
 
                     <div class="crm-table-scroll" id="registerTableScroll">
-                        <table class="crm-table" id="registerListTable">
+                        <table class="crm-table mobile-cards" id="registerListTable">
                             <thead>
                                 <tr>
                                     <th class="sticky-appno-col" style="white-space: nowrap;">App No</th>

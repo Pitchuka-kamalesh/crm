@@ -471,7 +471,7 @@
                 </div>
 
                 <div class="td-table-scroll" id="totalDetailsTableScroll">
-                    <table class="student-table" id="totalDetailsTable" style="width:100%; border-collapse:collapse;">
+                    <table class="student-table mobile-cards" id="totalDetailsTable" style="width:100%; border-collapse:collapse;">
                         <thead>
                             <tr>
                                 <th style="text-align:center; width:45px;">S.No</th>

@@ -146,7 +146,11 @@
         }
         window.callCompletedForModal = true;
         const notice = byId('callMandatoryNotice');
-        if (notice) notice.style.display = 'block';
+        if (notice) {
+            notice.style.display = 'block';
+            // on a phone the form is far below the student details
+            if (window.matchMedia('(max-width: 768px)').matches) notice.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        }
         ['callTimeReqStar', 'callDurReqStar'].forEach(function (id) {
             const star = byId(id);
             if (star) star.style.display = 'inline';

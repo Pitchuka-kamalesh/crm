@@ -221,7 +221,7 @@
                         </span>
                     </div>
 
-                    <div style="display: flex; align-items: center; gap: 0.55rem;">
+                    <div class="att-actions" style="display: flex; align-items: center; gap: 0.55rem;">
                         <button type="button" onclick="toggleAllAttendance(true)" {{ $allMarkedToday ? 'disabled' : '' }} style="height: 34px; padding: 0 0.75rem; border: 1px solid #cbd5e1; background: #ffffff; border-radius: 7px; font-size: 0.78rem; font-weight: 700; cursor: {{ $allMarkedToday ? 'not-allowed' : 'pointer' }}; opacity: {{ $allMarkedToday ? '0.6' : '1' }};">
                             Tick All
                         </button>

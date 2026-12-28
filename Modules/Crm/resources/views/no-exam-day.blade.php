@@ -112,7 +112,7 @@
                         @endphp
                         <div class="ned-cell {{ !$inMonth ? 'is-muted' : '' }} {{ $isLocked ? 'is-locked' : '' }} {{ $dStr === $todayStr ? 'is-today' : '' }}" data-date="{{ $dStr }}">
                             <div class="ned-day-top">
-                                <span>{{ $d->day }}</span>
+                                <span>{{ $d->day }}<span class="cell-weekday">{{ $d->format('D') }}</span></span>
                                 @if($isLocked)
                                     <span title="Permanently Locked">🔒</span>
                                 @endif
@@ -207,7 +207,7 @@
                 body.innerHTML = '<div style="padding: 1.5rem; text-align: center; color: #64748b; font-weight: 600;">No students booked on this date.</div>';
                 return;
             }
-            let html = `<table class="ned-table"><thead><tr><th>S.No</th><th>App No</th><th>CRM ID</th><th>Student Name</th><th>Phone</th><th>Program / Branch</th><th>Slot</th></tr></thead><tbody>`;
+            let html = `<table class="ned-table mobile-cards"><thead><tr><th>S.No</th><th>App No</th><th>CRM ID</th><th>Student Name</th><th>Phone</th><th>Program / Branch</th><th>Slot</th></tr></thead><tbody>`;
             data.students.forEach((s, idx) => {
                 html += `<tr><td>${idx + 1}</td><td><strong>${s.applino}</strong></td><td>${s.crmid}</td><td>${s.name}</td><td>${s.phoneno}</td><td>${s.program} / ${s.branch}</td><td>${s.exam_slot}</td></tr>`;
             });

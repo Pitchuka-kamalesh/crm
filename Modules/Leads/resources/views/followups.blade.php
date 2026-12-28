@@ -106,7 +106,7 @@
                 </div>
 
                 <div style="overflow-x: auto;">
-                    <table class="fu-table">
+                    <table class="fu-table mobile-cards">
                         <thead>
                             <tr>
                                 <th>S.No</th>

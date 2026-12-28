@@ -1634,7 +1634,7 @@
             </div>
 
             <div class="table-responsive">
-                <table class="data-table">
+                <table class="data-table mobile-cards">
                     <thead>
                         <tr>
                             <th style="white-space: nowrap;">ID &amp; Time</th>

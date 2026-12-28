@@ -381,7 +381,7 @@
 
         <main class="main-body" style="padding: 1.25rem 1.75rem;">
             <!-- Month Summary Metrics -->
-            <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.65rem; margin-bottom: 0.9rem;">
+            <div class="emp-month-totals" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.65rem; margin-bottom: 0.9rem;">
                 <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.45rem 0.85rem; display: flex; align-items: center; justify-content: space-between; height: 40px;">
                     <span style="font-size: 0.74rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Month Total</span>
                     <span style="font-size: 1.1rem; font-weight: 800; color: #0f172a; font-family: 'JetBrains Mono', monospace;">{{ $monthTotal }}</span>
@@ -439,7 +439,7 @@
                             <div class="calendar-cell {{ !$cell['inMonth'] ? 'outside-month' : '' }} {{ $cell['isToday'] ? 'is-today' : '' }} {{ $c ? 'has-bookings' : '' }}"
                                  onclick="openSlotModal('{{ $cell['date'] }}', 'Slot 1')">
                                 <div class="cell-header">
-                                    <span class="cell-day">{{ $cell['day'] }}</span>
+                                    <span class="cell-day">{{ $cell['day'] }}<span class="cell-weekday">{{ \Carbon\Carbon::parse($cell['date'])->format('D') }}</span></span>
                                     @if($c)
                                         <span class="cell-total-badge" title="Total Students">Total: {{ $c['total'] }}</span>
                                     @endif

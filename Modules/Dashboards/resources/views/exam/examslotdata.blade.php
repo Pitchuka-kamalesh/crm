@@ -497,7 +497,7 @@
 
                 <!-- Table Content -->
                 <div class="exam-table-scroll" id="examTableScroll">
-                    <table class="crm-table" id="examScheduleTable" style="width: 100%; border-collapse: collapse; font-size: 0.83rem;">
+                    <table class="crm-table mobile-cards" id="examScheduleTable" style="width: 100%; border-collapse: collapse; font-size: 0.83rem;">
                         <thead>
                             <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; text-align: left; color: #475569; font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em;">
                                 <th style="padding: 0.75rem 0.85rem; width: 45px; text-align: center;">#</th>

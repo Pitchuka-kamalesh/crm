@@ -12,6 +12,10 @@
     })();
 </script>
 
+<!-- Phone layout (loaded here so every CRM page gets it after its own styles) -->
+<link rel="stylesheet" href="{{ asset('css/mobile.css') }}?v={{ filemtime(public_path('css/mobile.css')) }}">
+<script src="{{ asset('js/mobile.js') }}?v={{ filemtime(public_path('js/mobile.js')) }}" defer></script>
+
 <!-- EXACT LMS/CRM PORTAL DARK SIDEBAR (MATCHING USER SCREENSHOT) -->
 <aside class="app-sidebar" id="appSidebar">
     <!-- 1. Top Brand Header -->

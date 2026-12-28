@@ -106,7 +106,7 @@
         <div id="allottedTopScrollInner" style="height: 1px;"></div>
     </div>
     <div id="allottedTableScroll" class="table-responsive allotted-table-scroll">
-        <table class="tele-table" id="allottedLeadsTable">
+        <table class="tele-table mobile-cards" id="allottedLeadsTable">
             <thead>
                 <tr>
                     <th class="sticky-phone-col" style="white-space: nowrap;">Phone Number</th>

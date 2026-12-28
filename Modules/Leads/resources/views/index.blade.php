@@ -5130,7 +5130,7 @@
                                     const selectedList = String(tcCallPerson || '').split(',').map(s => s.trim());
                                     const isChecked = selectedList.includes(personOpt) || (selectedList.filter(Boolean).length === 0 && idx === 0);
                                     return `
-                                        <label style="display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 7px; background: #ffffff; font-size: 0.78rem; font-weight: 600; color: #0f172a; cursor: pointer;">
+                                        <label class="stage-call-choice" style="display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 7px; background: #ffffff; font-size: 0.78rem; font-weight: 600; color: #0f172a; cursor: pointer;">
                                             <input type="checkbox" name="stageCallPerson" value="${personOpt}" ${isChecked ? 'checked' : ''} style="accent-color: #7f1d1d; cursor: pointer;">
                                             <span>${personOpt}</span>
                                         </label>
@@ -5156,7 +5156,7 @@
                             </label>
                             <div id="callRadioGroup" style="display: flex; flex-wrap: wrap; gap: 0.55rem; margin-bottom: 0.55rem;">
                                 ${['Interested', 'Not Interested', 'Call Me Later', 'Not Answered', 'Not Reachable / Switch Off'].map((opt) => `
-                                    <label style="display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 7px; background: #ffffff; font-size: 0.78rem; font-weight: 600; color: #0f172a; cursor: pointer;">
+                                    <label class="stage-call-choice" style="display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 7px; background: #ffffff; font-size: 0.78rem; font-weight: 600; color: #0f172a; cursor: pointer;">
                                         <input type="radio" name="callDisposition" value="${opt}" onchange="onCallDispositionChange(this.value)" style="accent-color: #7f1d1d; cursor: pointer;">
                                         <span>${opt}</span>
                                     </label>
@@ -5175,7 +5175,7 @@
                     </div>
 
                     <!-- Action Button -->
-                    <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.65rem; flex-wrap: wrap; margin-top: 0.85rem;">
+                    <div class="stage-call-actions" style="display: flex; justify-content: flex-end; align-items: center; gap: 0.65rem; flex-wrap: wrap; margin-top: 0.85rem;">
                         ${(student.phone && student.phone !== '-' && student.phone !== '0') ? `
                             <button type="button" id="widgetCallStudentBtn" class="widget-call-btn" style="height: 38px;" onclick="initiateWidgetCall()">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">

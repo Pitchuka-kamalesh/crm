@@ -183,7 +183,7 @@
                             <h2 class="ck-section-title">Telecallers</h2>
                             <p class="ck-section-note">Most talk time first. Select a name to see only that person.</p>
                             <div class="ck-scroll">
-                                <table class="ck-table">
+                                <table class="ck-table mobile-cards">
                                     <thead>
                                         <tr>
                                             <th>Telecaller</th>
@@ -232,7 +232,7 @@
                         <h2 class="ck-section-title">Call list</h2>
                         <p class="ck-section-note">Newest first</p>
                         <div class="ck-scroll">
-                            <table class="ck-table">
+                            <table class="ck-table mobile-cards">
                                 <thead>
                                     <tr>
                                         <th>Time</th>
