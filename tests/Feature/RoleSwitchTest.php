@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Route;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\RoleAssigned;
+use Modules\Auth\Services\RoleService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -71,6 +72,19 @@ class RoleSwitchTest extends TestCase
 
         $this->actingAs($user)->post('/switch-role', ['role_id' => 4])->assertSessionHasNoErrors();
         $this->assertSame(4, $user->getActiveRoleId());
+    }
+
+    public function test_assigned_roles_count_whatever_their_end_date(): void
+    {
+        $user = $this->makeUser([2, 7], 1);
+        RoleAssigned::where('emp_id', 'T9201')->update(['end_date' => now()->subMonth()]);
+
+        $this->assertSame([2, 7], $user->getAssignedRoleIds());
+        $this->assertEqualsCanonicalizing([2, 7], array_column(RoleService::getAssignedRoles('T9201'), 'role_id'));
+        $this->assertTrue(RoleService::userHasRole('T9201', 7));
+
+        $this->actingAs($user)->post('/switch-role', ['role_id' => 7])->assertSessionHasNoErrors();
+        $this->assertSame(7, $user->getActiveRoleId());
     }
 
     public function test_student_cannot_switch(): void

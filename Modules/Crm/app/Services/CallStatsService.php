@@ -44,9 +44,7 @@ class CallStatsService
 
         return User::with('employee')
             ->where(fn (Builder $q) => $q->where('role_id', 4)->where('is_active', true))
-            ->orWhereIn('usercode', RoleAssigned::select('emp_id')
-                ->where('roles_role_id', 4)
-                ->where(fn (Builder $q) => $q->whereNull('end_date')->orWhere('end_date', '>=', now()->toDateString())))
+            ->orWhereIn('usercode', RoleAssigned::select('emp_id')->where('roles_role_id', 4))
             ->orWhereIn($digits, CallLog::selectRaw('user_id::text'))
             ->get()
             ->map(fn (User $user) => (object) [

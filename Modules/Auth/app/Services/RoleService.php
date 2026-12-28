@@ -101,10 +101,6 @@ class RoleService
         try {
             return RoleAssigned::with('role')
                 ->where('emp_id', $employeeId)
-                ->where(function ($q) {
-                    $q->whereNull('end_date')
-                        ->orWhere('end_date', '>=', now()->toDateString());
-                })
                 ->whereHas('role', fn ($rq) => $rq->where('role_status', 1))
                 ->get()
                 ->map(fn ($ra) => [
@@ -125,10 +121,6 @@ class RoleService
         try {
             return RoleAssigned::where('emp_id', $employeeId)
                 ->where('roles_role_id', $roleId)
-                ->where(function ($q) {
-                    $q->whereNull('end_date')
-                        ->orWhere('end_date', '>=', now()->toDateString());
-                })
                 ->exists();
         } catch (\Throwable $e) {
             Log::warning('RoleService::userHasRole failed: ' . $e->getMessage());

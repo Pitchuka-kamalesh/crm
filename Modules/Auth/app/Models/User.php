@@ -148,10 +148,6 @@ class User extends Authenticatable
 
         try {
             $ids = \Modules\Auth\Models\RoleAssigned::where('emp_id', $this->usercode)
-                ->where(function ($q) {
-                    $q->whereNull('end_date')
-                        ->orWhere('end_date', '>=', now()->toDateString());
-                })
                 ->orderBy('roles_role_id')
                 ->pluck('roles_role_id')
                 ->map(fn ($id): int => (int) $id)
@@ -192,10 +188,6 @@ class User extends Authenticatable
 
         try {
             $assigned = \Modules\Auth\Models\RoleAssigned::where('emp_id', $this->usercode)
-                ->where(function ($q) {
-                    $q->whereNull('end_date')
-                        ->orWhere('end_date', '>=', now()->toDateString());
-                })
                 ->orderBy('roles_role_id')
                 ->first();
 
