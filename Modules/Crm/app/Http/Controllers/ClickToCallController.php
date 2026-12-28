@@ -14,11 +14,6 @@ use Modules\Leads\Services\LeadOwnershipService;
 /** Call / Cancel / Hang up buttons in the CRM (logged-in telecallers). */
 class ClickToCallController extends Controller
 {
-    private function resolveUserId($user): int
-    {
-        return (int) ($user->id ?? preg_replace('/\D/', '', (string) ($user->phnno ?? $user->usercode ?? 0)));
-    }
-
     /** Call button: put the call in the queue. */
     public function call(Request $r): JsonResponse
     {
@@ -27,7 +22,7 @@ class ClickToCallController extends Controller
             'lead_ref' => 'nullable|string|max:50',
         ]);
         $user = $r->user();
-        $userId = $this->resolveUserId($user);
+        $userId = TelephonyQueue::userIdOf($user);
 
         $phone = TelephonyQueue::normalizePhone($data['phone']);
         if ($phone === null) {
@@ -56,7 +51,7 @@ class ClickToCallController extends Controller
     /** Polled by the page to show progress. */
     public function status(Request $r, string $ref): JsonResponse
     {
-        $userId = $this->resolveUserId($r->user());
+        $userId = TelephonyQueue::userIdOf($r->user());
         $row = $this->findCall($ref, $userId);
         if ($row?->is_stale && in_array($row->status, TelephonyQueue::ACTIVE, true)) {
             TelephonyQueue::closeStale();
@@ -72,7 +67,7 @@ class ClickToCallController extends Controller
     {
         TelephonyQueue::closeStale();
         $row = DB::table('crm.call_requests')
-            ->where('user_id', $this->resolveUserId($r->user()))
+            ->where('user_id', TelephonyQueue::userIdOf($r->user()))
             ->whereIn('status', TelephonyQueue::ACTIVE)
             ->first();
 
@@ -82,7 +77,7 @@ class ClickToCallController extends Controller
     /** Cancel / Hang up button. */
     public function hangup(Request $r, string $ref): JsonResponse
     {
-        $userId = $this->resolveUserId($r->user());
+        $userId = TelephonyQueue::userIdOf($r->user());
 
         return response()->json(['result' => TelephonyQueue::requestHangup($ref, $userId)]);
     }

@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Crm\Http\Controllers\CrmController;
 use Modules\Crm\Http\Controllers\CallController;
+use Modules\Crm\Http\Controllers\CallKpiController;
 use Modules\Crm\Http\Controllers\CallWebhookController;
 use Modules\Crm\Http\Controllers\StudentKpiController;
 use Modules\Crm\Http\Controllers\TelecallerKpiController;
@@ -57,6 +58,11 @@ Route::middleware(['auth', 'role:4,2,3,6,7,8'])->group(function () {
    Route::get('/kpi/errors', [ErrorKpiController::class, 'index'])->name('kpi.errors');
     Route::get('/kpi/errors/export', [ErrorKpiController::class, 'export'])->name('kpi.errors.export');
       Route::post('/kpi/errors/clear', [ErrorKpiController::class, 'clearLogs'])->name('kpi.errors.clear');
+});
+
+// Call dashboard: telecallers see their own calls, the CRM incharge sees everyone
+Route::middleware(['auth', 'role:2,4'])->group(function () {
+    Route::get('/kpi/callkpi', [CallKpiController::class, 'index'])->name('kpi.callkpi');
 });
 
 // Exam Slots Calendar View (/exam/Emp-slots)

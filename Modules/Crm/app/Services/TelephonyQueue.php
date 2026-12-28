@@ -158,4 +158,10 @@ class TelephonyQueue
         );
         self::closeLogs(array_column($rows, 'custom_ref'), $error);
     }
+
+    /** The id a user has in crm.call_requests and crm.call_logs: the digits of their login phone number. */
+    public static function userIdOf(object $user): int
+    {
+        return (int) ($user->id ?? preg_replace('/\\D/', '', (string) ($user->phnno ?? $user->usercode ?? 0)));
+    }
 }
