@@ -8,6 +8,8 @@ use App\Models\PayDetail;
 use App\Models\ReceiptDetail;
 use Modules\Finance\Services\CouponService;
 use Modules\Finance\Services\PayUService;
+use Modules\Finance\Services\PaymentRecorder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,7 +20,7 @@ use Illuminate\View\View;
 
 class PayUController extends Controller
 {
-    public function __construct(protected PayUService $payuService) {}
+    public function __construct(protected PayUService $payuService, protected PaymentRecorder $recorder) {}
 
     /* ─────────────────────────────────────────────
      |  1. INITIATE (auth + role:5)
@@ -40,6 +42,13 @@ class PayUController extends Controller
         }
 
         $applino = (string) $crmStudent->applinano;
+        if ($this->confirmEarlierPayment($applino)) {
+            return redirect()->route('payu.payu_receipt');
+        }
+        if ($crmStudent->stage4 === 'paid' || ReceiptDetail::where('applino', $applino)->exists()) {
+            return redirect()->route('dashboards.index', ['step' => 4])->with('status', 'Your fee is already paid.');
+        }
+
         $name    = substr(trim((string) preg_replace('/[^a-zA-Z0-9\s]/', '', $crmStudent->name ?? $user?->name ?? 'Candidate')), 0, 50) ?: 'Candidate';
         $email   = filter_var(trim((string) ($crmStudent->emailid ?? '')), FILTER_VALIDATE_EMAIL) ?: 'admissions@vignan.ac.in';
         $phone   = strlen($cleanPhone) >= 10 ? $cleanPhone : '9999999999';
@@ -52,9 +61,8 @@ class PayUController extends Controller
 
         // 100% concession — no gateway
         if ($amount <= 0) {
-            DB::transaction(fn () => $this->recordSuccessfulPayment(
-                $request, $applino, $txnid, 'COUPON_' . $txnid, 0.00,
-                'Coupon', 'Coupon', '100% Concession', $breakdown, $defCoupon, $perCoupon
+            DB::transaction(fn () => $this->recorder->recordSuccess(
+                $request->ip(), $applino, $txnid, 'COUPON_' . $txnid, 0.00, 'Coupon', '100% Concession', $breakdown
             ));
             return redirect()->to($this->receiptUrl($txnid));
         }
@@ -122,73 +130,22 @@ class PayUController extends Controller
      ───────────────────────────────────────────── */
     public function handleResponse(Request $request): RedirectResponse
     {
-        $payload = $request->all();
-        $status  = strtolower((string) $request->input('status', ''));
-        $txnid   = (string) $request->input('txnid', '');
-        $applino = (string) $request->input('udf1', '');
-        $amount  = round((float) $request->input('amount', 0), 2);
+        $result = $this->settleSignedResult($request, 'Callback');
+        if ($result === PaymentRecorder::NOT_FOUND) abort(404, 'Transaction not found.');
 
-        Log::info('[PayU Callback]', ['txnid' => $txnid, 'status' => $status, 'mihpayid' => $request->input('mihpayid')]);
-
-        // 1. Verify PayU hash
-        if (empty($payload['hash']) || !$this->payuService->verifyHash($payload)) {
-            Log::warning('[PayU] Hash mismatch', ['txnid' => $txnid]);
-            return redirect()->route('dashboards.index', ['step' => 4]);
-        }
-
-        $result = DB::transaction(function () use ($request, $status, $txnid, $applino, $amount) {
-            // 2. Find + lock transaction
-            $payDetail = PayDetail::where('txncrmid', $txnid)->lockForUpdate()->first();
-            if (!$payDetail) {
-                Log::error('[PayU] Transaction not found', ['txnid' => $txnid]);
-                return 'notfound';
-            }
-
-            // 3. Duplicate callback
-            if (in_array($payDetail->txnstatus, ['success', 'failed'], true)) {
-                return $payDetail->txnstatus;
-            }
-
-            // 4. Failed / cancelled
-            if ($status !== 'success') {
-                $payDetail->update([
-                    'txnstatus' => 'failed',
-                    'txnerror'  => (string) $request->input('error_Message', 'Cancelled'),
-                    'log_timestamp' => now(),
-                ]);
-                return 'failed';
-            }
-
-            // 5. Amount + applino must match what initiate() stored
-            $expected = round((float) $payDetail->feepayable - (float) $payDetail->totalcouponamount, 2);
-            if ($amount !== $expected || $payDetail->applino !== $applino) {
-                Log::warning('[PayU] Amount/applino mismatch', [
-                    'txnid' => $txnid, 'expected' => $expected, 'got' => $amount,
-                    'db_applino' => $payDetail->applino, 'udf1' => $applino,
-                ]);
-                $payDetail->update(['txnstatus' => 'failed', 'txnerror' => 'Amount/applino mismatch', 'log_timestamp' => now()]);
-                return 'failed';
-            }
-
-            // 6. Record success
-            $breakdown = CouponService::calculateFeeBreakdown($applino, CouponService::DEFAULT_ADMISSION_FEE);
-            $this->recordSuccessfulPayment(
-                $request, $applino, $txnid,
-                (string) $request->input('mihpayid', ''), $amount,
-                'Online', 'Online',
-                'Bank Ref: ' . (string) $request->input('bank_ref_num', ''),
-                $breakdown,
-                (string) $request->input('udf4', ''),
-                (string) $request->input('udf5', '')
-            );
-            return 'success';
-        });
-
-        if ($result === 'notfound') abort(404, 'Transaction not found.');
-
-        return $result === 'success'
-            ? redirect()->to($this->receiptUrl($txnid))
+        return $result === PaymentRecorder::SUCCESS
+            ? redirect()->to($this->receiptUrl((string) $request->input('txnid')))
             : redirect()->route('dashboards.index', ['step' => 4]);
+    }
+
+    /* ─────────────────────────────────────────────
+     |  2b. PAYU WEBHOOK (PayU's server calls this, so it works when the student closed the browser)
+     ───────────────────────────────────────────── */
+    public function webhook(Request $request): JsonResponse
+    {
+        $result = $this->settleSignedResult($request, 'Webhook');
+
+        return response()->json(['result' => $result ?? 'invalid hash'], $result === null ? 400 : 200);
     }
 
     /* ─────────────────────────────────────────────
@@ -263,96 +220,46 @@ class PayUController extends Controller
         ]);
     }
 
+    /** Check the hash of a result sent by PayU and save it. Returns null when the hash is wrong. */
+    private function settleSignedResult(Request $request, string $source): ?string
+    {
+        $txnid = (string) $request->input('txnid', '');
+        Log::info("[PayU {$source}]", ['txnid' => $txnid, 'status' => $request->input('status'), 'mihpayid' => $request->input('mihpayid')]);
 
-
-    
-
-    private function recordSuccessfulPayment(
-        Request $request,
-        string $applino,
-        string $txnid,
-        string $mihpayid,
-        float $amount,
-        string $payType,
-        string $receiptPayType,
-        string $txnRemark,
-        array $breakdown,
-        string $defCoupon,
-        string $perCoupon
-    ): string {
-        $baseFee       = (float) ($breakdown['base_fee'] ?? 0);
-        $defDiscount   = (float) ($breakdown['def_discount'] ?? 0);
-        $perDiscount   = (float) ($breakdown['per_discount'] ?? 0);
-        $totalDiscount = (float) ($breakdown['total_discount'] ?? 0);
-
-        // 1. Update / create PayDetail
-        $payAttrs = [
-           
-        
-                'feepayable'        => $baseFee,
-            'defcoupon'         => $defCoupon,
-            'defcouponamount'   => $defDiscount,
-            'percoupon'         => $perCoupon,
-            'percoupon_type'    => $breakdown['per_coupon_type'] ?? null,
-            'percouponamount'   => $perDiscount,
-            'counseller_id'     => $breakdown['counseller_id'] ?? null,
-            'totalcouponamount' => $totalDiscount,
-            'paidamount'        => $amount,
-            'paytype'           => $payType,
-            'txnpayuid'         => $mihpayid,
-
-
-            'txnstatus'         => 'success',
-            'txnremark'         => $txnRemark,
-            'log_timestamp'     => now(),
-        ];
-
-        $payDetail = PayDetail::where('txncrmid', $txnid)->first();
-        if ($payDetail) {
-            $payDetail->update($payAttrs);
-        } else {
-            PayDetail::create(array_merge($payAttrs, [
-                'feeid'         => (PayDetail::max('feeid') ?? 0) + 1,
-                'applino'       => $applino,
-                'txndatetime'   => now(),
-                'txncrmid'      => $txnid,
-                'log_userid'    => $applino,
-                'log_ipaddress' => $request->ip(),
-           
-                            ]));
+        if (!$this->payuService->verifyHash($request->all())) {
+            Log::warning('[PayU] Hash mismatch', ['txnid' => $txnid]);
+            return null;
         }
 
-        // 2. Coupon usage
-        CouponService::recordCouponUsage($defCoupon, $perCoupon, $applino);
+        return $this->recorder->settle([
+            'txnid'    => $txnid,
+            'status'   => (string) $request->input('status', ''),
+            'applino'  => (string) $request->input('udf1', ''),
+            'amounts'  => [(float) $request->input('amount', 0)],
+            'mihpayid' => (string) $request->input('mihpayid', ''),
+            'bank_ref' => (string) $request->input('bank_ref_num', ''),
+            'error'    => (string) $request->input('error_Message', ''),
+        ], $request->ip());
+    }
 
-        // 3. Receipt
-        $receiptNo = 'REC-' . date('Y') . '-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
-        ReceiptDetail::create([
-
-        
-            'id'                => (ReceiptDetail::max('id') ?? 0) + 1,
-            'applino'           => $applino,
-            'receiptno'         => $receiptNo,
-            'paytype'           => $receiptPayType,
-            'feepayable'        => $amount,
-            'defcouponamount'   => $defDiscount,
-            'percouponamount'   => $perDiscount,
-            'totalcouponamount' => $totalDiscount,
-            'txndatetime'       => now(),
-            'receiptdatetime'   => now(),
-            'log_userid'        => $applino,
-            'log_ipaddress'     => $request->ip(),
-            'log_timestamp'     => now(),
-        ]);
-
-        // 4. Student stage — never auto-create an admitted student
-        $studentReg = CrmStudentRegistration::where('applinano', $applino)->first();
-        if ($studentReg) {
-            $studentReg->update(['stage1' => 'paid', 'stage4' => 'paid', 'log_timestamp' => now()]);
-        } else {
-            Log::error('[PayU] Paid but no registration', ['applino' => $applino, 'txnid' => $txnid]);
+    /** Has this student paid already? Asks PayU about payments of the last day that never came back. */
+    private function confirmEarlierPayment(string $applino): bool
+    {
+        $payments = PayDetail::where('applino', $applino);
+        if ((clone $payments)->where('txnstatus', PaymentRecorder::SUCCESS)->exists()) {
+            return true;
         }
 
-        return $receiptNo;
+        $unfinished = $payments->whereIn('txnstatus', ['initiated', PaymentRecorder::FAILED])
+            ->where('txndatetime', '>=', now()->subDay())->orderByDesc('feeid')->limit(10)->get();
+        if ($unfinished->isEmpty()) {
+            return false;
+        }
+        try {
+            return in_array(PaymentRecorder::SUCCESS, array_column($this->recorder->checkWithPayU($unfinished), 'result'), true);
+        } catch (\Throwable $e) {
+            Log::warning('[PayU] Earlier payments not checked', ['applino' => $applino, 'error' => $e->getMessage()]);
+            return false;       // a problem at PayU must not stop everybody from paying
+        }
     }
 }

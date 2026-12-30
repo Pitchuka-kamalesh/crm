@@ -138,3 +138,37 @@ Artisan::command('telephony:extension {emp_code? : Employee code (login usercode
     $this->info("{$empCode} now uses extension {$extension}.");
     return 0;
 })->purpose('List or set the Asterisk extension of a telecaller');
+
+/**
+ * Ask PayU about payments that never came back to the CRM (student paid and closed the browser).
+ *
+ * Usage:
+ *   php artisan payu:check-payments                         # Payments of the last 2 hours
+ *   php artisan payu:check-payments --hours=720 --dry-run   # Last 30 days, only show what PayU says
+ */
+Artisan::command('payu:check-payments {--hours=2 : How far back to look} {--dry-run : Show the answers of PayU without saving them}', function () {
+    $payments = \App\Models\PayDetail::whereIn('txnstatus', ['initiated', 'failed'])
+        ->whereNotNull('txncrmid')
+        ->where('txndatetime', '>=', now()->subHours(max(1, (int) $this->option('hours'))))
+        ->orderBy('feeid')
+        ->get();
+    $dryRun = (bool) $this->option('dry-run');
+    try {
+        $results = app(\Modules\Finance\Services\PaymentRecorder::class)->checkWithPayU($payments, !$dryRun);
+    } catch (\Throwable $e) {
+        \Illuminate\Support\Facades\Log::error('[PayU] Payment check failed', ['error' => $e->getMessage()]);
+        $this->error('PayU could not be asked: ' . $e->getMessage());
+        return 1;
+    }
+
+    $paid = array_keys(array_filter($results, fn ($r) => $r['result'] === 'success'));
+    $rows = $payments->whereIn('txncrmid', $paid)->map(fn ($p) => [$p->txncrmid, $p->applino, $p->txndatetime]);
+    if ($rows->isNotEmpty()) {
+        $this->table(['Transaction', 'Application', 'Started'], $rows->all());
+    }
+    $this->info(count($results) . ' payments checked, ' . count($paid) . ($dryRun ? ' are paid at PayU (nothing saved).' : ' found paid and saved.'));
+    return 0;
+})->purpose('Save PayU payments whose result never reached the CRM');
+
+Schedule::command('payu:check-payments --hours=2')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('payu:check-payments --hours=168')->hourlyAt(17)->withoutOverlapping();
